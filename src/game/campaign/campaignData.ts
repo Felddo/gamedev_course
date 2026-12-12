@@ -21,7 +21,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Оцените обстановку на внешнем рубеже. Отразите первую разведывательную волну дронов противника.',
     isBoss: false,
     targetDuration: 120, // 2:00
-    targetKills: 15,
+    targetKills: 70,
     enemyConfig: {
       spawnIntensity: 0.45,
       healthMultiplier: 1.0,
@@ -45,10 +45,10 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Вражеские звенья усиливают давление. На рубеже замечены звенья тяжёлых штурмовиков.',
     isBoss: false,
     targetDuration: 120, // 2:00
-    targetKills: 20,
+    targetKills: 90,
     enemyConfig: {
       spawnIntensity: 0.55,
-      healthMultiplier: 1.1,
+      healthMultiplier: 1.25,
       speedMultiplier: 1.0,
       scoutRatio: 0.55,
       interceptorRatio: 0.35,
@@ -69,10 +69,10 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Корабль входит в плотный метеоритный пояс. Избегайте столкновений с астероидами и сдерживайте напор врагов.',
     isBoss: false,
     targetDuration: 130, // 2:10
-    targetKills: 25,
+    targetKills: 114,
     enemyConfig: {
       spawnIntensity: 0.65,
-      healthMultiplier: 1.2,
+      healthMultiplier: 1.5,
       speedMultiplier: 1.02,
       scoutRatio: 0.45,
       interceptorRatio: 0.40,
@@ -93,10 +93,10 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Главные силы первого эшелона противника выходят на перехват. Высокая плотность скоростных перехватчиков и штурмовиков.',
     isBoss: false,
     targetDuration: 140, // 2:20
-    targetKills: 30,
+    targetKills: 136,
     enemyConfig: {
       spawnIntensity: 0.75,
-      healthMultiplier: 1.3,
+      healthMultiplier: 1.75,
       speedMultiplier: 1.05,
       scoutRatio: 0.35,
       interceptorRatio: 0.40,
@@ -117,10 +117,10 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Внимание: в сектор входит тяжёлый Ракетный крейсер, стреляющий веером из пяти снарядов. Уничтожьте его, чтобы открыть путь во второй сектор!',
     isBoss: true,
     targetDuration: 180, // 3:00
-    targetKills: 35,
+    targetKills: 160,
     enemyConfig: {
       spawnIntensity: 0.85,
-      healthMultiplier: 1.4,
+      healthMultiplier: 2.0,
       speedMultiplier: 1.05,
       scoutRatio: 0.30,
       interceptorRatio: 0.40,
@@ -136,14 +136,14 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
       title: 'СЕКТОРНЫЙ БОСС // РАКЕТНЫЙ КРЕЙСЕР',
       texture: 'boss_rocket_001',
       pattern: 'spread',
-      hp: 220,
+      hp: 260,
       speed: 50,
       scale: 0.95,
       shootCooldown: 2.2,
       bulletDamage: 16,
       bulletSpeed: 380,
       spawnDelay: 60,
-      spawnKills: 35,
+      spawnKills: 120,
       spreadCount: 5,
       tint: 0xff8844,
     },
@@ -164,10 +164,10 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Вход во второй сектор. Противник применяет ракетные фрегаты с дальнобойными плазменными орудиями.',
     isBoss: false,
     targetDuration: 130, // 2:10
-    targetKills: 40,
+    targetKills: 180,
     enemyConfig: {
       spawnIntensity: 0.9,
-      healthMultiplier: 1.5,
+      healthMultiplier: 2.3,
       speedMultiplier: 1.08,
       scoutRatio: 0.25,
       interceptorRatio: 0.35,
@@ -188,10 +188,10 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Вражеские эскадрильи пытаются зажать корабль в кольцо. Усиленный натиск стреляющих фрегатов и тяжелых эсминцев.',
     isBoss: false,
     targetDuration: 135, // 2:15
-    targetKills: 45,
+    targetKills: 204,
     enemyConfig: {
       spawnIntensity: 1.0,
-      healthMultiplier: 1.65,
+      healthMultiplier: 2.6,
       speedMultiplier: 1.1,
       scoutRatio: 0.20,
       interceptorRatio: 0.30,
@@ -212,10 +212,10 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Экстремальная концентрация астероидов и плазменных залпов. Растёт доля тяжёлых эсминцев с веерным огнём.',
     isBoss: false,
     targetDuration: 140, // 2:20
-    targetKills: 50,
+    targetKills: 226,
     enemyConfig: {
       spawnIntensity: 1.1,
-      healthMultiplier: 1.8,
+      healthMultiplier: 2.9,
       speedMultiplier: 1.12,
       scoutRatio: 0.15,
       interceptorRatio: 0.25,
@@ -236,10 +236,10 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Массированная атака вражеского флота перед подходом Ударного авианосца.',
     isBoss: false,
     targetDuration: 150, // 2:30
-    targetKills: 55,
+    targetKills: 250,
     enemyConfig: {
       spawnIntensity: 1.2,
-      healthMultiplier: 1.95,
+      healthMultiplier: 3.2,
       speedMultiplier: 1.15,
       scoutRatio: 0.10,
       interceptorRatio: 0.20,
@@ -260,10 +260,10 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Тревога! В сектор входит Ударный авианосец, ведущий огонь компактными параллельными группами из 4 снарядов. Ликвидируйте босса для прорыва к Цитадели!',
     isBoss: true,
     targetDuration: 200, // 3:20
-    targetKills: 60,
+    targetKills: 270,
     enemyConfig: {
       spawnIntensity: 1.3,
-      healthMultiplier: 2.1,
+      healthMultiplier: 3.5,
       speedMultiplier: 1.16,
       scoutRatio: 0.10,
       interceptorRatio: 0.15,
@@ -279,14 +279,14 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
       title: 'СЕКТОРНЫЙ БОСС // УДАРНЫЙ АВИАНОСЕЦ',
       texture: 'boss_rocket_002',
       pattern: 'compact',
-      hp: 480,
+      hp: 560,
       speed: 65,
       scale: 1.05,
       shootCooldown: 1.8,
       bulletDamage: 20,
       bulletSpeed: 410,
       spawnDelay: 65,
-      spawnKills: 60,
+      spawnKills: 200,
       spreadCount: 4,
       tint: 0xff3366,
     },
@@ -307,10 +307,10 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Вы вошли в центральный сектор вражеской армады. Враги предельно агрессивны, броня кораблей максимальна.',
     isBoss: false,
     targetDuration: 140, // 2:20
-    targetKills: 65,
+    targetKills: 294,
     enemyConfig: {
       spawnIntensity: 1.4,
-      healthMultiplier: 2.3,
+      healthMultiplier: 3.9,
       speedMultiplier: 1.20,
       scoutRatio: 0.08,
       interceptorRatio: 0.17,
@@ -331,10 +331,10 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Пробивайтесь сквозь эшелонированную оборону главного боевого ретранслятора.',
     isBoss: false,
     targetDuration: 145, // 2:25
-    targetKills: 70,
+    targetKills: 316,
     enemyConfig: {
       spawnIntensity: 1.5,
-      healthMultiplier: 2.5,
+      healthMultiplier: 4.3,
       speedMultiplier: 1.22,
       scoutRatio: 0.05,
       interceptorRatio: 0.15,
@@ -355,10 +355,10 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Непрерывные волны фрегатов и эсминцев. Не останавливайтесь ни на секунду.',
     isBoss: false,
     targetDuration: 150, // 2:30
-    targetKills: 75,
+    targetKills: 340,
     enemyConfig: {
       spawnIntensity: 1.6,
-      healthMultiplier: 2.7,
+      healthMultiplier: 4.7,
       speedMultiplier: 1.25,
       scoutRatio: 0.05,
       interceptorRatio: 0.10,
@@ -379,10 +379,10 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Преддверие финальной битвы. Враг бросает в бой все резервы: максимальная концентрация тяжелых эсминцев. Выдержите этот натиск!',
     isBoss: false,
     targetDuration: 155, // 2:35
-    targetKills: 80,
+    targetKills: 360,
     enemyConfig: {
       spawnIntensity: 1.75,
-      healthMultiplier: 2.9,
+      healthMultiplier: 5.1,
       speedMultiplier: 1.28,
       scoutRatio: 0.03,
       interceptorRatio: 0.10,
@@ -403,10 +403,10 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'ФИНАЛ: Флагманский линкор армады лично возглавил оборону ядра. Уничтожьте его, чтобы завершить кампанию и освободить все 3 сектора!',
     isBoss: true,
     targetDuration: 220, // 3:40
-    targetKills: 85,
+    targetKills: 384,
     enemyConfig: {
       spawnIntensity: 1.85,
-      healthMultiplier: 3.1,
+      healthMultiplier: 5.5,
       speedMultiplier: 1.30,
       scoutRatio: 0.02,
       interceptorRatio: 0.08,
@@ -422,7 +422,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
       title: 'ВЕРХОВНЫЙ ФЛАГМАН // ФЛАГМАНСКИЙ ЛИНКОР',
       texture: 'boss_rocket_003',
       pattern: 'flagship',
-      hp: 850,
+      hp: 1000,
       speed: 70,
       scale: 1.2,
       shootCooldown: 2.8,
@@ -430,7 +430,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
       bulletDamage: 26,
       bulletSpeed: 440,
       spawnDelay: 70,
-      spawnKills: 85,
+      spawnKills: 288,
       spreadCount: 7,
       tint: 0xff1144,
     },

@@ -51,6 +51,8 @@ export class EnemyManager {
   private isSpawningStopped = false;
   private bossSpawned = false;
   private activeBoss: EnemyShip | null = null;
+  private totalRegularToSpawn = 0;
+  private spawnedRegularCount = 0;
 
   public onBossSpawned?: (boss: EnemyShip) => void;
   public onBossDestroyed?: (boss: EnemyShip) => void;
@@ -66,6 +68,24 @@ export class EnemyManager {
     this.isSpawningStopped = false;
     this.bossSpawned = false;
     this.activeBoss = null;
+    const totalEnemies =
+      mission.targetKills ??
+      Math.round((15 + ((mission.sector - 1) * 5 + (mission.mission - 1)) * 5) * 1.5);
+    this.totalRegularToSpawn = mission.isBoss ? Math.max(0, totalEnemies - 1) : totalEnemies;
+    this.spawnedRegularCount = 0;
+  }
+
+  public getMissionTotalEnemies(): number {
+    if (!this.currentMission) return 0;
+    return this.totalRegularToSpawn + (this.currentMission.isBoss ? 1 : 0);
+  }
+
+  public areAllMissionEnemiesSpawned(): boolean {
+    if (!this.currentMission) return false;
+    if (this.currentMission.isBoss) {
+      return this.spawnedRegularCount >= this.totalRegularToSpawn && this.bossSpawned;
+    }
+    return this.spawnedRegularCount >= this.totalRegularToSpawn;
   }
 
   public getCurrentMission(): CampaignMission | null {
@@ -167,6 +187,8 @@ export class EnemyManager {
     this.isSpawningStopped = false;
     this.bossSpawned = false;
     this.activeBoss = null;
+    this.totalRegularToSpawn = 0;
+    this.spawnedRegularCount = 0;
   }
 
   private destroyEnemySprites(enemy: EnemyShip): void {
@@ -213,28 +235,49 @@ export class EnemyManager {
       const spawnDelay = this.currentMission.bossConfig.spawnDelay ?? 60;
       const spawnKills =
         this.currentMission.bossConfig.spawnKills ??
-        (this.currentMission.targetKills ?? 20);
-      if (survivalTime >= spawnDelay || killsCount >= spawnKills) {
+        Math.max(1, Math.round(this.totalRegularToSpawn * 0.75));
+      if (
+        survivalTime >= spawnDelay ||
+        killsCount >= spawnKills ||
+        this.spawnedRegularCount >= this.totalRegularToSpawn
+      ) {
         this.spawnBoss(cam, this.currentMission.bossConfig);
         this.bossSpawned = true;
       }
     }
 
-    // 2. Периодический спавн рядовых вражеских звеньев
+    // 2. Постепенный спавн фиксированного числа рядовых вражеских звеньев
+    if (this.currentMission && this.spawnedRegularCount >= this.totalRegularToSpawn) {
+      return;
+    }
+
     this.spawnTimer += seconds;
     let spawnIntensity = 1.0;
     if (this.currentMission) {
       spawnIntensity = Math.max(0.1, this.currentMission.enemyConfig.spawnIntensity);
-      this.currentSpawnInterval = Math.max(0.08, (0.42 - Math.min(60, survivalTime) * 0.003) / spawnIntensity);
+      this.currentSpawnInterval = Math.max(
+        0.25,
+        (0.58 - Math.min(60, survivalTime) * 0.0025) / Math.max(0.55, Math.sqrt(spawnIntensity)),
+      );
+      if (this.spawnTimer >= this.currentSpawnInterval) {
+        this.spawnTimer = Math.min(this.spawnTimer - this.currentSpawnInterval, this.currentSpawnInterval * 0.5);
+        const remaining = this.totalRegularToSpawn - this.spawnedRegularCount;
+        const minBatch = this.currentMission.sector >= 2 ? 2 : 1;
+        const maxBatch = this.currentMission.sector >= 3 ? 4 : 3;
+        const batchCount = Math.min(remaining, Phaser.Math.Between(minBatch, maxBatch));
+        for (let i = 0; i < batchCount; i++) {
+          this.spawnRandomEnemy(cam, survivalTime);
+          this.spawnedRegularCount += 1;
+        }
+      }
     } else {
       const phaseInfo = this.getCurrentPhaseInfo();
       spawnIntensity = Math.max(0.05, phaseInfo.spawnIntensity || 1.0);
       this.currentSpawnInterval = Math.max(0.05, (0.4 - survivalTime * 0.005) / spawnIntensity);
-    }
-
-    while (this.spawnTimer >= this.currentSpawnInterval) {
-      this.spawnTimer -= this.currentSpawnInterval;
-      this.spawnRandomEnemy(cam, survivalTime);
+      while (this.spawnTimer >= this.currentSpawnInterval) {
+        this.spawnTimer -= this.currentSpawnInterval;
+        this.spawnRandomEnemy(cam, survivalTime);
+      }
     }
   }
 
@@ -470,17 +513,9 @@ export class EnemyManager {
         playerY,
       );
 
-      // В ограниченной карте: удаляем корабли только если они вылетели далеко за пределы карты
-      if (
-        enemy.sprite.x < -400 ||
-        enemy.sprite.x > MAP_WIDTH + 400 ||
-        enemy.sprite.y < -400 ||
-        enemy.sprite.y > MAP_HEIGHT + 400
-      ) {
-        this.destroyEnemySprites(enemy);
-        this.enemies.splice(i, 1);
-        continue;
-      }
+      // В ограниченной карте: удерживаем корабли в пределах боевой зоны, чтобы ни один враг не потерялся
+      enemy.sprite.x = Phaser.Math.Clamp(enemy.sprite.x, -120, MAP_WIDTH + 120);
+      enemy.sprite.y = Phaser.Math.Clamp(enemy.sprite.y, -120, MAP_HEIGHT + 120);
 
       const angle = Phaser.Math.Angle.Between(
         enemy.sprite.x,
@@ -1117,9 +1152,6 @@ export class EnemyManager {
       particleManager.spawnBigExplosion(enemy.sprite.x, enemy.sprite.y);
       particleManager.spawnBigExplosion(enemy.sprite.x + 28, enemy.sprite.y - 20);
       particleManager.spawnBigExplosion(enemy.sprite.x - 28, enemy.sprite.y + 20);
-      if (this.onBossDestroyed) {
-        this.onBossDestroyed(enemy);
-      }
     } else if (enemy.type === 'destroyer' || enemy.type === 'frigate') {
       particleManager.spawnBigExplosion(enemy.sprite.x, enemy.sprite.y);
     } else {
@@ -1132,11 +1164,16 @@ export class EnemyManager {
     const enemyType = enemy.type;
     const isBoss = !!enemy.isBoss;
 
+    this.destroyEnemySprites(enemy);
+    this.enemies.splice(index, 1);
+
+    if (isBoss && this.onBossDestroyed) {
+      this.onBossDestroyed(enemy);
+    }
+
     if (onEnemyKilled) {
       onEnemyKilled(scoreVal, ex, ey, enemyType, isBoss);
     }
-    this.destroyEnemySprites(enemy);
-    this.enemies.splice(index, 1);
   }
 
   public checkPlayerCollisions(

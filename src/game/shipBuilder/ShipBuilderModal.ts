@@ -252,6 +252,169 @@ function doPartsTouch(a: DroppedPartInstance, b: DroppedPartInstance, margin = 5
   return true;
 }
 
+/**
+ * Поиск детали по ее partId в переданном каталоге
+ */
+function findPartInCatalog(catalog: CategoryData[], id: string): PartItem | null {
+  for (const cat of catalog) {
+    const direct = cat.directItems.find((p) => p.id === id);
+    if (direct) return direct;
+    for (const folder of cat.folders) {
+      const found = folder.items.find((p) => p.id === id);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+/**
+ * Восстановление инстансов деталей из сохраненной сборки кампании с проверкой разблокировки и лимитов
+ */
+function restoreDroppedPartsFromSaved(
+  saved: SavedDroppedPart[] | undefined,
+  catalog: CategoryData[],
+): DroppedPartInstance[] | null {
+  if (!saved || saved.length === 0) return null;
+
+  const restored: DroppedPartInstance[] = [];
+  const catCounts: Record<string, number> = {};
+  for (const s of saved) {
+    const part = findPartInCatalog(catalog, s.partId);
+    if (!part) return null;
+
+    // Проверяем, разблокирован ли модуль
+    const mod = getModuleByPartId(part.id);
+    if (mod && !campaignManager.isModuleUnlocked(mod.id)) {
+      return null;
+    }
+
+    // Не восстанавливаем детали сверх текущего лимита категории
+    const currentCatCount = catCounts[part.category] || 0;
+    const maxLimit = CATEGORY_LIMITS[part.category]?.max || 1;
+    if (currentCatCount >= maxLimit) {
+      continue;
+    }
+    catCounts[part.category] = currentCatCount + 1;
+
+    restored.push({
+      uid: s.uid,
+      part,
+      x: s.x,
+      y: s.y,
+      zIndex: s.zIndex,
+      rotation: s.rotation,
+      flipX: s.flipX,
+      width: s.width || 70,
+      height: s.height || 70,
+    });
+  }
+
+  return restored.length > 0 ? restored : null;
+}
+
+/**
+ * Построение экспортируемой модели сборки для передачи в Phaser из списка деталей
+ */
+export function buildCustomShipAssembly(parts: DroppedPartInstance[]): CustomShipAssembly {
+  if (parts.length === 0) {
+    return {
+      modules: [],
+      bounds: { width: 70, height: 70 },
+      engineOffsets: [],
+      gunOffsets: [],
+    };
+  }
+
+  // Якорная точка (центр сборки)
+  let anchorX = 0;
+  let anchorY = 0;
+  const bodyPart = parts.find((p) => p.part.category === 'body');
+  const pilotPart = parts.find((p) => p.part.category === 'pilot');
+
+  if (bodyPart) {
+    anchorX = bodyPart.x;
+    anchorY = bodyPart.y;
+  } else if (pilotPart) {
+    anchorX = pilotPart.x;
+    anchorY = pilotPart.y;
+  } else {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    parts.forEach((p) => {
+      minX = Math.min(minX, p.x);
+      maxX = Math.max(maxX, p.x);
+      minY = Math.min(minY, p.y);
+      maxY = Math.max(maxY, p.y);
+    });
+    anchorX = (minX + maxX) / 2;
+    anchorY = (minY + maxY) / 2;
+  }
+
+  const scale = 0.5;
+  const modules: CustomShipModule[] = [];
+  const engineOffsets: Array<{ x: number; y: number; angleOffset: number }> = [];
+  const gunOffsets: Array<{ x: number; y: number; angleOffset: number }> = [];
+
+  parts.forEach((p) => {
+    const offsetX = (p.x - anchorX) * scale;
+    const offsetY = (p.y - anchorY) * scale;
+
+    modules.push({
+      id: p.uid,
+      category: p.part.category,
+      textureKey: p.part.id,
+      url: p.part.url,
+      offsetX,
+      offsetY,
+      rotationDeg: p.rotation,
+      flipX: p.flipX,
+      zIndex: p.zIndex,
+    });
+
+    if (p.part.category === 'engines') {
+      const rad = (p.rotation * Math.PI) / 180;
+      const nozzleLocalY = 18 * scale;
+      const nozzleRelX = -Math.sin(rad) * nozzleLocalY;
+      const nozzleRelY = Math.cos(rad) * nozzleLocalY;
+      engineOffsets.push({
+        x: offsetX + nozzleRelX,
+        y: offsetY + nozzleRelY,
+        angleOffset: p.rotation,
+      });
+    }
+
+    if (p.part.category === 'guns') {
+      const rad = (p.rotation * Math.PI) / 180;
+      const muzzleLocalY = -20 * scale;
+      const muzzleRelX = -Math.sin(rad) * muzzleLocalY;
+      const muzzleRelY = Math.cos(rad) * muzzleLocalY;
+      gunOffsets.push({
+        x: offsetX + muzzleRelX,
+        y: offsetY + muzzleRelY,
+        angleOffset: p.rotation,
+      });
+    }
+  });
+
+  return {
+    modules,
+    bounds: { width: 100, height: 100 },
+    engineOffsets,
+    gunOffsets,
+  };
+}
+
+/**
+ * Построение CustomShipAssembly напрямую из сохраненной в localStorage сборки корабля
+ * (используется при прямом запуске боя без открытия окна конструктора после перезагрузки)
+ */
+export function buildSavedCustomShipAssembly(): CustomShipAssembly | null {
+  const saved = campaignManager.getSavedShipAssembly();
+  if (!saved || saved.length === 0) return null;
+  const restored = restoreDroppedPartsFromSaved(saved, buildPartsCatalog());
+  if (!restored) return null;
+  return buildCustomShipAssembly(restored);
+}
+
 export class ShipBuilderModal {
   private container: HTMLElement;
   private catalog: CategoryData[];
@@ -314,6 +477,7 @@ export class ShipBuilderModal {
   // Callbacks
   public onLaunch: ((assembly: CustomShipAssembly) => void) | null = null;
   public onReturnToMenu: (() => void) | null = null;
+  public onToggleFullscreen: (() => void) | null = null;
 
   constructor() {
     this.container = document.body;
@@ -376,6 +540,12 @@ export class ShipBuilderModal {
             </div>
           </div>
           <div class="shipyard-header-actions">
+            <button id="shipyard-btn-fullscreen" class="shipyard-action-btn btn-fullscreen" type="button" title="Переключить полноэкранный режим" aria-label="Переключить полноэкранный режим">
+              <svg class="shipyard-fs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+              </svg>
+              <span class="btn-fs-text">ЭКРАН</span>
+            </button>
             <button id="shipyard-btn-launch-top" class="shipyard-action-btn btn-launch" type="button" title="Завершить сборку и начать бой">
               <span class="btn-glow-pulse"></span>
               <span class="btn-text">В БОЙ // ЗАПУСК</span>
@@ -592,6 +762,12 @@ export class ShipBuilderModal {
       btn?.addEventListener('click', () => {
         this.tryLaunch();
       });
+    });
+
+    // 1.1 Кнопка полноэкранного режима
+    const fullscreenBtn = this.modalEl.querySelector('#shipyard-btn-fullscreen');
+    fullscreenBtn?.addEventListener('click', () => {
+      this.onToggleFullscreen?.();
     });
 
     // 2. Кнопки возврата в меню
@@ -1057,92 +1233,7 @@ export class ShipBuilderModal {
    * Получение экспортируемой модели сборки для передачи в Phaser
    */
   public getShipAssembly(): CustomShipAssembly {
-    const parts = this.droppedParts;
-    if (parts.length === 0) {
-      return {
-        modules: [],
-        bounds: { width: 70, height: 70 },
-        engineOffsets: [],
-        gunOffsets: [],
-      };
-    }
-
-    // Якорная точка (центр сборки)
-    let anchorX = 0;
-    let anchorY = 0;
-    const bodyPart = parts.find((p) => p.part.category === 'body');
-    const pilotPart = parts.find((p) => p.part.category === 'pilot');
-
-    if (bodyPart) {
-      anchorX = bodyPart.x;
-      anchorY = bodyPart.y;
-    } else if (pilotPart) {
-      anchorX = pilotPart.x;
-      anchorY = pilotPart.y;
-    } else {
-      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      parts.forEach((p) => {
-        minX = Math.min(minX, p.x);
-        maxX = Math.max(maxX, p.x);
-        minY = Math.min(minY, p.y);
-        maxY = Math.max(maxY, p.y);
-      });
-      anchorX = (minX + maxX) / 2;
-      anchorY = (minY + maxY) / 2;
-    }
-
-    const scale = 0.5;
-    const modules: CustomShipModule[] = [];
-    const engineOffsets: Array<{ x: number; y: number; angleOffset: number }> = [];
-    const gunOffsets: Array<{ x: number; y: number; angleOffset: number }> = [];
-
-    parts.forEach((p) => {
-      const offsetX = (p.x - anchorX) * scale;
-      const offsetY = (p.y - anchorY) * scale;
-
-      modules.push({
-        id: p.uid,
-        category: p.part.category,
-        textureKey: p.part.id,
-        url: p.part.url,
-        offsetX,
-        offsetY,
-        rotationDeg: p.rotation,
-        flipX: p.flipX,
-        zIndex: p.zIndex,
-      });
-
-      if (p.part.category === 'engines') {
-        const rad = (p.rotation * Math.PI) / 180;
-        const nozzleLocalY = 18 * scale;
-        const nozzleRelX = -Math.sin(rad) * nozzleLocalY;
-        const nozzleRelY = Math.cos(rad) * nozzleLocalY;
-        engineOffsets.push({
-          x: offsetX + nozzleRelX,
-          y: offsetY + nozzleRelY,
-          angleOffset: p.rotation,
-        });
-      }
-
-      if (p.part.category === 'guns') {
-        const rad = (p.rotation * Math.PI) / 180;
-        const muzzleLocalY = -20 * scale;
-        const muzzleRelX = -Math.sin(rad) * muzzleLocalY;
-        const muzzleRelY = Math.cos(rad) * muzzleLocalY;
-        gunOffsets.push({
-          x: offsetX + muzzleRelX,
-          y: offsetY + muzzleRelY,
-          angleOffset: p.rotation,
-        });
-      }
-    });
-
-    return {
-      modules,
-      bounds: { width: 100, height: 100 },
-      engineOffsets,
-      gunOffsets,
-    };
+    return buildCustomShipAssembly(this.droppedParts);
   }
 
   /**
@@ -1310,6 +1401,26 @@ export class ShipBuilderModal {
 
   public isOpen(): boolean {
     return !this.modalEl.classList.contains('hidden');
+  }
+
+  public setFullscreenState(state: {
+    isFullscreen: boolean;
+    isStandalone: boolean;
+    needsIosGuide: boolean;
+  }): void {
+    const btn = this.modalEl.querySelector('#shipyard-btn-fullscreen') as HTMLButtonElement | null;
+    if (!btn) return;
+    const textEl = btn.querySelector('.btn-fs-text');
+    btn.classList.toggle('active', state.isFullscreen);
+    if (textEl) {
+      if (state.isFullscreen) {
+        textEl.textContent = state.isStandalone ? 'ПОЛНЫЙ ЭКРАН' : 'ВЫЙТИ';
+      } else if (state.needsIosGuide) {
+        textEl.textContent = 'ПОЛНЫЙ ЭКРАН';
+      } else {
+        textEl.textContent = 'ЭКРАН';
+      }
+    }
   }
 
   /**
@@ -2178,15 +2289,7 @@ export class ShipBuilderModal {
    * Поиск детали по ее partId во всем каталоге
    */
   public findPartById(id: string): PartItem | null {
-    for (const cat of this.catalog) {
-      const direct = cat.directItems.find((p) => p.id === id);
-      if (direct) return direct;
-      for (const folder of cat.folders) {
-        const found = folder.items.find((p) => p.id === id);
-        if (found) return found;
-      }
-    }
-    return null;
+    return findPartInCatalog(this.catalog, id);
   }
 
   /**
@@ -2194,42 +2297,8 @@ export class ShipBuilderModal {
    */
   public loadSavedShipAssembly(): boolean {
     const saved = campaignManager.getSavedShipAssembly();
-    if (!saved || saved.length === 0) return false;
-
-    const restored: DroppedPartInstance[] = [];
-    const catCounts: Record<string, number> = {};
-    for (const s of saved) {
-      const part = this.findPartById(s.partId);
-      if (!part) return false;
-
-      // Проверяем, разблокирован ли модуль
-      const mod = getModuleByPartId(part.id);
-      if (mod && !campaignManager.isModuleUnlocked(mod.id)) {
-        return false;
-      }
-
-      // Не восстанавливаем детали сверх текущего лимита категории
-      const currentCatCount = catCounts[part.category] || 0;
-      const maxLimit = CATEGORY_LIMITS[part.category]?.max || 1;
-      if (currentCatCount >= maxLimit) {
-        continue;
-      }
-      catCounts[part.category] = currentCatCount + 1;
-
-      restored.push({
-        uid: s.uid,
-        part,
-        x: s.x,
-        y: s.y,
-        zIndex: s.zIndex,
-        rotation: s.rotation,
-        flipX: s.flipX,
-        width: s.width || 70,
-        height: s.height || 70,
-      });
-    }
-
-    if (restored.length === 0) return false;
+    const restored = restoreDroppedPartsFromSaved(saved, this.catalog);
+    if (!restored) return false;
 
     this.droppedParts = restored;
     if (this.droppedParts.length > 0) {

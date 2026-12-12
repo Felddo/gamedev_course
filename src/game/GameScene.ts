@@ -52,7 +52,7 @@ import { ScrapManager } from './ScrapManager';
 import { NeonBarrierManager } from './NeonBarrierManager';
 import { getEnemyScrapDrop } from './campaign/scrapConfig';
 import { buildPartsCatalog } from './shipBuilder/partsCatalog';
-import { CustomShipAssembly } from './shipBuilder/ShipBuilderModal';
+import { buildSavedCustomShipAssembly, CustomShipAssembly } from './shipBuilder/ShipBuilderModal';
 import { CampaignMission } from './campaign/types';
 import { campaignManager } from './campaign/CampaignManager';
 import { isMobilePhone, getGameDpr } from './deviceUtils';
@@ -92,6 +92,13 @@ export class GameScene extends Phaser.Scene {
   private wasBossKilled = false;
   private currentPhase = 1;
   private isGameOver = false;
+  private gameOverModalDelayTimer = 0;
+  private pendingGameOverDetail: {
+    time: string;
+    kills: number;
+    score: number;
+    reason?: string;
+  } | null = null;
   public isMissionWon = false;
   public currentMission: CampaignMission | null = null;
 
@@ -262,7 +269,8 @@ export class GameScene extends Phaser.Scene {
     this.enemyManager = new EnemyManager(this);
     this.enemyManager.onBossDestroyed = (_boss) => {
       if (this.currentMission?.isBoss && !this.isGameOver && !this.isMissionWon) {
-        this.triggerMissionVictory();
+        this.wasBossKilled = true;
+        this.checkMissionVictory();
       }
     };
     this.enemyManager.onBossSpawned = (_boss) => {
@@ -345,10 +353,13 @@ export class GameScene extends Phaser.Scene {
   public initMenuMode(): void {
     this.isMenuMode = true;
     this.isGameOver = false;
+    this.gameOverModalDelayTimer = 0;
+    this.pendingGameOverDetail = null;
     this.isMissionWon = false;
     this.playerShip.setVisible(false);
     this.playerShip.setAutopilot(false);
     this.hudManager.setVisible(false);
+    this.particleManager?.reset();
     this.meteorManager?.reset();
     this.flyingShopManager?.reset();
     this.scrapManager?.reset();
@@ -364,6 +375,8 @@ export class GameScene extends Phaser.Scene {
   public enterMenuMode(): void {
     this.isMenuMode = true;
     this.isGameOver = false;
+    this.gameOverModalDelayTimer = 0;
+    this.pendingGameOverDetail = null;
     this.isMissionWon = false;
     this.hudManager?.setVisible(false);
     this.playerShip?.setVisible(false);
@@ -376,6 +389,7 @@ export class GameScene extends Phaser.Scene {
     this.enemyManager?.reset();
     this.weaponSystem?.reset();
     this.weaponSystem?.resetUpgrades();
+    this.particleManager?.reset();
     this.meteorManager?.reset();
     this.flyingShopManager?.reset();
     this.scrapManager?.reset();
@@ -418,6 +432,8 @@ export class GameScene extends Phaser.Scene {
     }
     this.isMenuMode = false;
     this.isGameOver = false;
+    this.gameOverModalDelayTimer = 0;
+    this.pendingGameOverDetail = null;
     this.isMissionWon = false;
     this.survivalTime = 0;
     this.killsCount = 0;
@@ -435,6 +451,7 @@ export class GameScene extends Phaser.Scene {
     this.weaponSystem?.reset();
     this.weaponSystem?.resetUpgrades();
     this.weaponSystem?.setEquippedMissile(campaignManager.getEquippedMissileId());
+    this.particleManager?.reset();
     this.scrapManager?.reset();
     this.meteorManager?.reset();
 
@@ -451,6 +468,9 @@ export class GameScene extends Phaser.Scene {
 
     if (this.playerShip) {
       this.playerShip.reset(MAP_WIDTH / 2, MAP_HEIGHT / 2);
+      if (!this.activeShipAssembly) {
+        this.activeShipAssembly = buildSavedCustomShipAssembly();
+      }
       if (this.activeShipAssembly) {
         this.playerShip.setCustomAssembly(this.activeShipAssembly);
         if (this.playerShip.installedStats && this.weaponSystem) {
@@ -572,19 +592,20 @@ export class GameScene extends Phaser.Scene {
       this.wasBossKilled = true;
     }
 
-    // Проверка победы в обычной миссии кампании (по числу уничтоженных врагов)
+    // Проверка победы в миссии кампании (необходимо уничтожить всех врагов на уровне)
+    this.checkMissionVictory();
+  }
+
+  private checkMissionVictory(): void {
+    if (!this.currentMission || this.isGameOver || this.isMissionWon) return;
+    const totalEnemies = this.enemyManager.getMissionTotalEnemies();
     if (
-      this.currentMission &&
-      !this.currentMission.isBoss &&
-      !this.isGameOver &&
-      !this.isMissionWon
+      totalEnemies > 0 &&
+      this.enemyManager.areAllMissionEnemiesSpawned() &&
+      this.enemyManager.getEnemies().length === 0 &&
+      this.killsCount >= totalEnemies
     ) {
-      const targetKills =
-        this.currentMission.targetKills ??
-        (15 + ((this.currentMission.sector - 1) * 5 + (this.currentMission.mission - 1)) * 5);
-      if (this.killsCount >= targetKills) {
-        this.triggerMissionVictory();
-      }
+      this.triggerMissionVictory();
     }
   }
 
@@ -601,13 +622,20 @@ export class GameScene extends Phaser.Scene {
       this.atmosphereManager.updateCosmicDust(seconds);
       this.meteorManager.update(seconds, this.cameras.main, this.particleManager);
       this.spaceStationManager.update(seconds, this.cameras.main);
+      if (this.pendingGameOverDetail) {
+        this.gameOverModalDelayTimer -= seconds;
+        if (this.gameOverModalDelayTimer <= 0) {
+          const detail = this.pendingGameOverDetail;
+          this.pendingGameOverDetail = null;
+          window.dispatchEvent(new CustomEvent('tank-destroyed', { detail }));
+        }
+      }
       return;
     }
 
     if (this.isMissionWon) {
       this.neonBarrierManager.update(seconds);
       this.particleManager.update(seconds);
-      this.atmosphereManager.updateCosmicDust(seconds);
       this.atmosphereManager.updateCosmicAtmosphere(seconds, this.cameras.main);
       this.meteorManager.update(seconds, this.cameras.main, this.particleManager);
       this.spaceStationManager.update(seconds, this.cameras.main);
@@ -620,20 +648,10 @@ export class GameScene extends Phaser.Scene {
     this.neonBarrierManager.update(seconds);
     this.neonBarrierManager.clampPlayer(this.playerShip, this.particleManager);
 
-    // Проверка победы в обычной миссии кампании (по числу уничтоженных врагов)
-    if (
-      this.currentMission &&
-      !this.currentMission.isBoss &&
-      !this.isGameOver &&
-      !this.isMissionWon
-    ) {
-      const targetKills =
-        this.currentMission.targetKills ??
-        (15 + ((this.currentMission.sector - 1) * 5 + (this.currentMission.mission - 1)) * 5);
-      if (this.killsCount >= targetKills) {
-        this.triggerMissionVictory();
-        return;
-      }
+    // Проверка победы в миссии кампании (уничтожены все враги на уровне)
+    this.checkMissionVictory();
+    if (this.isMissionWon) {
+      return;
     }
 
     // 1. Процедурный космос: движение звезд и мерцание звездной пыли
@@ -1053,6 +1071,7 @@ export class GameScene extends Phaser.Scene {
   private triggerGameOver(reason?: string): void {
     if (this.isGameOver) return;
     this.isGameOver = true;
+    this.playerShip.isGameOver = true;
 
     track('game_over', {
       run_id: campaignManager.getRunId(),
@@ -1067,22 +1086,24 @@ export class GameScene extends Phaser.Scene {
     this.meteorManager.reset();
 
     soundFx.playExplosion();
-    this.cameras.main.shake(380, 0.024);
-    this.particleManager.spawnExplosion(this.playerShip.x, this.playerShip.y);
+    this.cameras.main.shake(520, 0.028);
+    this.particleManager.spawnPlayerShipExplosion(
+      this.playerShip.x,
+      this.playerShip.y,
+      this.playerShip.shipFacingAngle,
+      this.playerShip.customAssembly,
+    );
     this.playerShip.setVisible(false);
 
     const timeFormatted = this.hudManager.formatTime(this.survivalTime);
 
-    // Уведомление внешнего HTML UI об окончании космической миссии
-    window.dispatchEvent(
-      new CustomEvent('tank-destroyed', {
-        detail: {
-          time: timeFormatted,
-          kills: this.killsCount,
-          score: this.score,
-          reason,
-        },
-      }),
-    );
+    // Задержка перед появлением окна поражения, чтобы игрок увидел взрыв корабля
+    this.pendingGameOverDetail = {
+      time: timeFormatted,
+      kills: this.killsCount,
+      score: this.score,
+      reason,
+    };
+    this.gameOverModalDelayTimer = 1.15;
   }
 }

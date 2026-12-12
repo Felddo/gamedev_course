@@ -218,13 +218,53 @@
   background: linear-gradient(135deg, rgba(16, 185, 129, 0.45) 0%, rgba(5, 150, 105, 0.65) 100%);
   border: 1.5px solid var(--holo-accent-light);
   color: #ffffff;
-  box-shadow: 0 0 16px rgba(16, 185, 129, 0.4);
+  padding: 10px 22px;
+  min-height: 40px;
+  font-size: 13px;
+  letter-spacing: 1.4px;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.48);
 }
 
 .shipyard-action-btn.btn-launch:hover {
   background: linear-gradient(135deg, rgba(52, 211, 153, 0.6) 0%, rgba(16, 185, 129, 0.8) 100%);
-  box-shadow: 0 0 22px rgba(52, 211, 153, 0.65);
+  box-shadow: 0 0 24px rgba(52, 211, 153, 0.7);
   transform: translateY(-1px);
+}
+
+.shipyard-action-btn.btn-fullscreen {
+  background: rgba(245, 158, 11, 0.18);
+  border: 1.5px solid rgba(245, 158, 11, 0.75);
+  color: #fef3c7;
+  padding: 7px 12px;
+  min-height: 36px;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+}
+
+.shipyard-action-btn.btn-fullscreen:hover {
+  background: rgba(245, 158, 11, 0.35);
+  border-color: #fde047;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.55);
+}
+
+.shipyard-action-btn.btn-fullscreen.active {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: #10b981;
+  color: #a7f3d0;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
+}
+
+.shipyard-action-btn.btn-fullscreen.active:hover {
+  background: rgba(16, 185, 129, 0.4);
+  border-color: #34d399;
+  color: #ffffff;
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.55);
+}
+
+.shipyard-fs-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 
 .shipyard-action-btn.btn-launch-big {
@@ -2043,14 +2083,34 @@ screen and (max-height: 500px) {
   }
 
   .shipyard-header-actions {
-    gap: 3px !important;
+    gap: 5px !important;
   }
 
   .shipyard-header-actions .shipyard-action-btn {
-    padding: 3px 6px !important;
-    min-height: 22px !important;
-    font-size: 8px !important;
-    border-radius: 3px !important;
+    padding: 5px 9px !important;
+    min-height: 30px !important;
+    font-size: 8.5px !important;
+    border-radius: 4px !important;
+  }
+
+  .shipyard-header-actions .shipyard-action-btn.btn-fullscreen {
+    padding: 5px 9px !important;
+    min-height: 32px !important;
+    font-size: 8.5px !important;
+    gap: 4px !important;
+  }
+
+  .shipyard-header-actions .shipyard-fs-icon {
+    width: 12px !important;
+    height: 12px !important;
+  }
+
+  .shipyard-header-actions .shipyard-action-btn.btn-launch {
+    padding: 8px 16px !important;
+    min-height: 38px !important;
+    font-size: 11px !important;
+    letter-spacing: 1px !important;
+    border-radius: 5px !important;
   }
 
   /* Скрываем дублирующий нижний футер на телефонах для освобождения пространства */

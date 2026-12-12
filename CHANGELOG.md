@@ -2,6 +2,16 @@
 
 Короткий журнал работы над проектом. Не нужно писать длинный отчёт.
 
+## Фиксированные волны врагов, рост сложности по уровням и голографическая плашка задачи
+
+**Что сделано:**
+- **Ограниченное число врагов на уровень и полная зачистка для победы:**
+  - В [campaignData.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/campaign/campaignData.ts) увеличено количество врагов на всех 15 уровнях (`70`–`384`, включая боссов) и усилен рост `healthMultiplier` с каждым уровнем (`1.0` на `1-1` до `5.5` на `3-5`; HP боссов повышено до `260` / `560` / `1000`).
+  - В [EnemyManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/EnemyManager.ts) добавлен строгий лимит спавна (`totalRegularToSpawn`, `spawnedRegularCount`): враги появляются постепенно небольшими группами с ускоренным интервалом и не удаляются при вылете за край карты.
+  - В [GameScene.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/GameScene.ts) и [HudManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/HudManager.ts) победа засчитывается только после спавна и уничтожения всех врагов уровня (включая босса на боссовых этапах), а в HUD отображается счётчик `ЦЕЛИ: killsCount / totalEnemies`.
+- **Зелёная голографическая плашка боевой задачи:**
+  - В [index.html](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/index.html), [style.css](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/style.css) и [main.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/main.ts) добавлена голографическая плашка `#mission-objective-banner` чуть выше середины экрана (`top: 32%`), показывающая при старте уровня требование уничтожить всех врагов и их точное количество.
+
 ## Уникальные шлейфы ракет, редкость по фазам, общий счётчик лома, правки магазина, полного экрана и оптимизация
 
 **Что сделано:**

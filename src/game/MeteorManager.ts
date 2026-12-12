@@ -146,7 +146,8 @@ export class MeteorManager {
       // Частицы космической пыли и искр в хвосте летящего метеорита
       m.trailTimer -= seconds;
       if (m.trailTimer <= 0) {
-        m.trailTimer = m.scale > 0.8 ? 0.08 : 0.15;
+        const visualScale = m.radius / 92;
+        m.trailTimer = visualScale > 0.8 ? 0.08 : 0.15;
         this.emitMeteorTrail(m, particleManager);
       }
 
@@ -209,7 +210,6 @@ export class MeteorManager {
     flightAngle: number,
     forcedCategory?: 'small' | 'medium' | 'large' | 'giant',
   ): Meteor {
-    // Случайный выбор текстуры из 4 вариантов spaceMeteors
     const textureKey = Phaser.Utils.Array.GetRandom(METEOR_TEXTURES);
 
     // Определение категории размера (разные размеры как в ТЗ)
@@ -258,8 +258,9 @@ export class MeteorManager {
     sprite.setScale(scale);
     sprite.setDepth(8);
 
-    // Радиус столкновения: оригинальный размер спрайта ~210px * 0.44 * scale
-    const radius = Math.max(14, 210 * 0.44 * scale);
+    // Радиус столкновения рассчитывается по фактическим размерам спрайта на экране
+    const avgDim = ((sprite.displayWidth || 210 * scale) + (sprite.displayHeight || 210 * scale)) * 0.5;
+    const radius = Math.max(14, avgDim * 0.43);
 
     const meteor: Meteor = {
       sprite,
@@ -433,8 +434,9 @@ export class MeteorManager {
     const my = m.sprite.y;
     const cat = m.sizeCategory;
 
+    const visualScale = Math.max(0.35, m.radius / 92);
     soundFx.playExplosion();
-    this.emitMeteorExplosion(mx, my, m.scale, particleManager);
+    this.emitMeteorExplosion(mx, my, visualScale, particleManager);
 
     // Очки за уничтожение космического тела
     let scoreReward = 30;
@@ -508,22 +510,25 @@ export class MeteorManager {
   }
 
   /**
-   * Частицы пыли и искр позади летящего астероида
+   * Частицы пыли и искр позади летящего астероида или обломка конструкции
    */
-  private emitMeteorTrail(meteor: Meteor, particleManager: ParticleManager): void {
+  private emitMeteorTrail(meteor: Meteor, _particleManager: ParticleManager): void {
     const flightAngle = Math.atan2(meteor.vy, meteor.vx);
     const rearAngle = flightAngle + Math.PI;
 
     const offsetDist = meteor.radius * 0.7;
     const tx = meteor.sprite.x + Math.cos(rearAngle) * offsetDist;
     const ty = meteor.sprite.y + Math.sin(rearAngle) * offsetDist;
+    const visualScale = Phaser.Math.Clamp(meteor.radius / 92, 0.3, 1.8);
 
-    // Пылевые частицы
+    const trailColor = Math.random() < 0.6 ? 0xb45309 : 0x78716c;
+
+    // Пылевые / дымовые частицы
     const dust = this.scene.add.circle(
       tx + Phaser.Math.Between(-6, 6),
       ty + Phaser.Math.Between(-6, 6),
-      Phaser.Math.FloatBetween(2, 4.5) * meteor.scale,
-      Math.random() < 0.6 ? 0xb45309 : 0x78716c,
+      Phaser.Math.FloatBetween(2, 4.5) * visualScale,
+      trailColor,
       0.65,
     );
     dust.setDepth(7);
@@ -539,18 +544,19 @@ export class MeteorManager {
   }
 
   /**
-   * Искры при ударе снаряда о твердую породу метеорита
+   * Искры при ударе снаряда о твердую породу или металлическую обшивку
    */
   private emitImpactSparks(x: number, y: number, particleManager: ParticleManager): void {
     particleManager.spawnHitSparks(x, y);
 
+    const chipColor = 0xd97706;
     for (let i = 0; i < 4; i++) {
       const rockChip = this.scene.add.rectangle(
         x,
         y,
         Phaser.Math.Between(2, 4),
         Phaser.Math.Between(2, 4),
-        0xd97706,
+        chipColor,
       );
       rockChip.setDepth(14);
 
@@ -567,7 +573,7 @@ export class MeteorManager {
   }
 
   /**
-   * Мощный разрыв метеорита на каменные обломки и взрывную волну
+   * Мощный разрыв препятствия на обломки и взрывную волну
    */
   private emitMeteorExplosion(
     x: number,
@@ -577,16 +583,17 @@ export class MeteorManager {
   ): void {
     particleManager.spawnExplosion(x, y);
 
-    // Каменные осколки
+    // Осколки камня или обшивки
     const chipCount = Math.floor(10 + scale * 12);
     for (let i = 0; i < chipCount; i++) {
       const shardSize = Phaser.Math.Between(3, 7) * scale;
+      const shardColor = Math.random() < 0.5 ? 0x92400e : 0x78716c;
       const shard = this.scene.add.rectangle(
         x,
         y,
         shardSize,
         shardSize,
-        Math.random() < 0.5 ? 0x92400e : 0x78716c,
+        shardColor,
       );
       shard.setDepth(14);
 

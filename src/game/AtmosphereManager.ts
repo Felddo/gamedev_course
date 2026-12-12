@@ -13,7 +13,7 @@ const STAR_DEPTH = -4;
 /**
  * Менеджер процедурной космической среды:
  * - Глубокий звездный вакуум и процедурные туманности
- * - Непрерывно движущиеся звезды одного типа с мерцанием
+ * - Непрерывно движущиеся звезды с мерцанием
  * - Периодически пролетающие кометы
  * - Парящие светящиеся частицы звездной пыли
  */
@@ -257,7 +257,7 @@ export class AtmosphereManager {
   }
 
   /**
-   * Падающая звезда / комета в области обзора
+   * Падающая звезда / комета или горящий обломок в области обзора
    */
   private spawnShootingStar(): void {
     const cam = this.scene.cameras.main;
@@ -267,14 +267,14 @@ export class AtmosphereManager {
     const vh = cam.worldView ? cam.worldView.height : 900;
 
     const startX = vx + Phaser.Math.Between(vw * 0.1, vw * 0.95);
-    const startY = vy + Phaser.Math.Between(-30, vh * 0.4);
+    const startY = vy + Phaser.Math.Between(-30, vh * 0.45);
     const length = Phaser.Math.Between(180, 320);
-    const angle = Phaser.Math.FloatBetween(2.2, 2.7);
+    const angle = Phaser.Math.FloatBetween(2.0, 2.8);
 
     const targetX = startX + Math.cos(angle) * length;
     const targetY = startY + Math.sin(angle) * length;
 
-    const comet = this.scene.add.line(0, 0, startX, startY, targetX, targetY, 0x67e8f9, 0.9);
+    const comet = this.scene.add.line(0, 0, startX, startY, targetX, targetY, 0x67e8f9, 0.85);
     comet.setOrigin(0, 0);
     comet.setLineWidth(1.8);
     comet.setDepth(-1);
@@ -292,6 +292,11 @@ export class AtmosphereManager {
    * Атмосфера космоса: парящие светящиеся частицы звездной пыли
    */
   public createCosmicAtmosphere(): void {
+    for (const dust of this.stardust) {
+      dust.sprite.destroy();
+    }
+    this.stardust = [];
+
     const stardustCount = isMobileOrTabletDevice() ? 24 : 36;
     const cam = this.scene.cameras.main;
     const cx = cam.worldView ? cam.worldView.centerX : MAP_WIDTH / 2;
@@ -324,6 +329,45 @@ export class AtmosphereManager {
     this.createCosmicAtmosphere();
   }
 
+  private wrapAroundCameraCenter(
+    obj: { x: number; y: number },
+    camCenterX: number,
+    camCenterY: number,
+    wrapX: number,
+    wrapY: number,
+  ): void {
+    if (obj.x < camCenterX - wrapX) {
+      obj.x += wrapX * 2;
+    } else if (obj.x > camCenterX + wrapX) {
+      obj.x -= wrapX * 2;
+    }
+    if (obj.y < camCenterY - wrapY) {
+      obj.y += wrapY * 2;
+    } else if (obj.y > camCenterY + wrapY) {
+      obj.y -= wrapY * 2;
+    }
+  }
+
+  private updateVisibilityCulledList(
+    items: Phaser.GameObjects.Image[],
+    viewLeft: number,
+    viewTop: number,
+    viewRight: number,
+    viewBottom: number,
+    margin: number,
+  ): void {
+    for (const item of items) {
+      const isVisible =
+        item.x >= viewLeft - margin &&
+        item.x <= viewRight + margin &&
+        item.y >= viewTop - margin &&
+        item.y <= viewBottom + margin;
+      if (item.visible !== isVisible) {
+        item.setVisible(isVisible);
+      }
+    }
+  }
+
   public updateCosmicAtmosphere(seconds: number, cam: Phaser.Cameras.Scene2D.Camera): void {
     this.updateStars(seconds, cam);
 
@@ -334,16 +378,7 @@ export class AtmosphereManager {
     const wrapY = 2400;
 
     for (const cloud of this.nebulas) {
-      if (cloud.x < camCenterX - wrapX) {
-        cloud.x += wrapX * 2;
-      } else if (cloud.x > camCenterX + wrapX) {
-        cloud.x -= wrapX * 2;
-      }
-      if (cloud.y < camCenterY - wrapY) {
-        cloud.y += wrapY * 2;
-      } else if (cloud.y > camCenterY + wrapY) {
-        cloud.y -= wrapY * 2;
-      }
+      this.wrapAroundCameraCenter(cloud, camCenterX, camCenterY, wrapX, wrapY);
     }
 
     const viewLeft = cam.worldView.x - 40;
@@ -351,17 +386,7 @@ export class AtmosphereManager {
     const viewRight = cam.worldView.right + 40;
     const viewBottom = cam.worldView.bottom + 40;
 
-    for (const cloud of this.nebulas) {
-      const cloudMargin = 850;
-      const isVisible =
-        cloud.x >= viewLeft - cloudMargin &&
-        cloud.x <= viewRight + cloudMargin &&
-        cloud.y >= viewTop - cloudMargin &&
-        cloud.y <= viewBottom + cloudMargin;
-      if (cloud.visible !== isVisible) {
-        cloud.setVisible(isVisible);
-      }
-    }
+    this.updateVisibilityCulledList(this.nebulas, viewLeft, viewTop, viewRight, viewBottom, 850);
 
     for (const dust of this.stardust) {
       dust.sprite.x += dust.vx * seconds;

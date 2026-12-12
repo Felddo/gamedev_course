@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DebrisParticle } from './types';
+import { CustomShipAssembly } from './shipBuilder/ShipBuilderModal';
 
 /**
  * Менеджер визуальных спецэффектов космического боя:
@@ -25,6 +26,9 @@ export class ParticleManager {
       const p = this.particles[i];
       p.sprite.x += p.vx * seconds;
       p.sprite.y += p.vy * seconds;
+      if (p.vr) {
+        p.sprite.rotation += p.vr * seconds;
+      }
       p.alpha -= p.decay * seconds;
       p.sprite.setAlpha(Math.max(0, p.alpha));
 
@@ -280,6 +284,137 @@ export class ParticleManager {
         alpha: 1,
         decay: 2.2,
       });
+    }
+  }
+
+  /**
+   * Эффектный взрыв корабля игрока перед появлением окна поражения:
+   * вспышка реактора, ударные волны, сноп искр, дым и разлёт обломков модулей.
+   */
+  public spawnPlayerShipExplosion(
+    x: number,
+    y: number,
+    shipFacingAngle: number,
+    assembly?: CustomShipAssembly | null,
+  ): void {
+    // 1. Яркая вспышка детонации реактора
+    const coreFlash = this.scene.add.circle(x, y, 36, 0xffffff, 1.0);
+    coreFlash.setDepth(18);
+    this.scene.tweens.add({
+      targets: coreFlash,
+      scale: 2.6,
+      alpha: 0,
+      duration: 240,
+      ease: 'Quad.easeOut',
+      onComplete: () => coreFlash.destroy(),
+    });
+
+    // 2. Оранжево-жёлтая взрывная волна
+    const blastRing = this.scene.add.circle(x, y, 26, 0xf97316, 0.85);
+    blastRing.setStrokeStyle(3, 0xfef08a, 0.95);
+    blastRing.setDepth(17);
+    this.scene.tweens.add({
+      targets: blastRing,
+      scale: 4.4,
+      alpha: 0,
+      duration: 540,
+      ease: 'Cubic.easeOut',
+      onComplete: () => blastRing.destroy(),
+    });
+
+    // 3. Вторичная красная ударная волна
+    const outerWave = this.scene.add.circle(x, y, 22, 0xef4444, 0.55);
+    outerWave.setStrokeStyle(2, 0xfca5a5, 0.85);
+    outerWave.setDepth(16.5);
+    this.scene.tweens.add({
+      targets: outerWave,
+      scale: 5.8,
+      alpha: 0,
+      duration: 760,
+      ease: 'Cubic.easeOut',
+      onComplete: () => outerWave.destroy(),
+    });
+
+    // 4. Клубы плазменного дыма
+    const smokeKeys = ['space_effect_008', 'space_effect_010', 'space_effect_013'];
+    for (let i = 0; i < 8; i++) {
+      const key = smokeKeys[i % smokeKeys.length];
+      if (!this.scene.textures.exists(key)) continue;
+      const smoke = this.scene.add.sprite(
+        x + Phaser.Math.Between(-12, 12),
+        y + Phaser.Math.Between(-12, 12),
+        key,
+      );
+      smoke.setScale(Phaser.Math.FloatBetween(0.75, 1.35));
+      smoke.setRotation(Math.random() * Math.PI * 2);
+      smoke.setTint(i % 2 === 0 ? 0xf97316 : 0x64748b);
+      smoke.setDepth(15);
+
+      const angle = (Math.PI * 2 * i) / 8 + Phaser.Math.FloatBetween(-0.25, 0.25);
+      const speed = Phaser.Math.Between(55, 165);
+      this.particles.push({
+        sprite: smoke,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        vr: Phaser.Math.FloatBetween(-2.2, 2.2),
+        alpha: 0.9,
+        decay: Phaser.Math.FloatBetween(0.85, 1.35),
+      });
+    }
+
+    // 5. Интенсивный сноп искр и плазменных осколков
+    const sparkColors = [0xffffff, 0xfef08a, 0xf97316, 0xef4444, 0x38bdf8];
+    for (let i = 0; i < 36; i++) {
+      const spark = this.scene.add.sprite(x, y, 'spark_particle');
+      spark.setScale(Phaser.Math.FloatBetween(1.0, 2.3));
+      spark.setTint(sparkColors[i % sparkColors.length]);
+      spark.setDepth(16);
+      spark.setBlendMode(Phaser.BlendModes.ADD);
+
+      const angle = Math.random() * Math.PI * 2;
+      const speed = Phaser.Math.Between(90, 390);
+      this.particles.push({
+        sprite: spark,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        alpha: 1.0,
+        decay: Phaser.Math.FloatBetween(0.95, 1.75),
+      });
+    }
+
+    // 6. Разлёт модулей разрушенного корабля игрока
+    if (assembly && assembly.modules.length > 0) {
+      const containerRot = shipFacingAngle + Math.PI / 2;
+      const cosR = Math.cos(containerRot);
+      const sinR = Math.sin(containerRot);
+
+      for (const mod of assembly.modules) {
+        if (!this.scene.textures.exists(mod.textureKey)) continue;
+        const wx = x + cosR * mod.offsetX - sinR * mod.offsetY;
+        const wy = y + sinR * mod.offsetX + cosR * mod.offsetY;
+
+        const debris = this.scene.add.sprite(wx, wy, mod.textureKey);
+        debris.setOrigin(0.5, 0.5);
+        debris.setRotation(containerRot + (mod.rotationDeg * Math.PI) / 180);
+        debris.setScale((mod.flipX ? -1 : 1) * 0.5, 0.5);
+        debris.setDepth(15.5);
+        debris.setTint(0xfca5a5);
+
+        const baseAngle =
+          Math.hypot(wx - x, wy - y) > 2
+            ? Math.atan2(wy - y, wx - x) + Phaser.Math.FloatBetween(-0.45, 0.45)
+            : Math.random() * Math.PI * 2;
+        const speed = Phaser.Math.Between(110, 240);
+
+        this.particles.push({
+          sprite: debris,
+          vx: Math.cos(baseAngle) * speed,
+          vy: Math.sin(baseAngle) * speed,
+          vr: Phaser.Math.FloatBetween(-5.5, 5.5),
+          alpha: 1.0,
+          decay: 0.85,
+        });
+      }
     }
   }
 

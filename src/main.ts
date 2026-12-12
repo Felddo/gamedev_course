@@ -228,9 +228,66 @@ export function checkOrientation(): void {
 // Мгновенная проверка ориентации при входе в игру
 checkOrientation();
 
-// Окошко фаз полностью убрано из игры
-function showPhaseAnnouncement(_phaseNumber?: number, _title?: string, _subtitle?: string): void { }
-function hidePhaseAnnouncement(): void { }
+const missionObjectiveBanner = document.getElementById('mission-objective-banner') as HTMLElement | null;
+const missionObjBadge = document.getElementById('mission-obj-badge') as HTMLElement | null;
+const missionObjTitle = document.getElementById('mission-obj-title') as HTMLElement | null;
+const missionObjSubtitle = document.getElementById('mission-obj-subtitle') as HTMLElement | null;
+let missionBannerTimeout: number | null = null;
+
+function formatEnemyWord(count: number): string {
+  const mod100 = count % 100;
+  const mod10 = count % 10;
+  if (mod100 >= 11 && mod100 <= 14) return 'ВРАГОВ';
+  if (mod10 === 1) return 'ВРАГА';
+  if (mod10 >= 2 && mod10 <= 4) return 'ВРАГА';
+  return 'ВРАГОВ';
+}
+
+function showPhaseAnnouncement(_phaseNumber?: number, _title?: string, _subtitle?: string): void {
+  const mission = campaignManager.getCurrentMission();
+  if (!missionObjectiveBanner || !mission) return;
+
+  if (missionBannerTimeout !== null) {
+    window.clearTimeout(missionBannerTimeout);
+    missionBannerTimeout = null;
+  }
+
+  const totalEnemies =
+    mission.targetKills ??
+    Math.round((15 + ((mission.sector - 1) * 5 + (mission.mission - 1)) * 5) * 1.5);
+
+  if (missionObjBadge) {
+    missionObjBadge.textContent = `БОЕВАЯ ЗАДАЧА // УРОВЕНЬ ${mission.id}`;
+  }
+  if (missionObjTitle) {
+    missionObjTitle.textContent = 'УНИЧТОЖИТЬ ВСЕХ ВРАГОВ';
+  }
+  if (missionObjSubtitle) {
+    const enemyWord = formatEnemyWord(totalEnemies);
+    const bossNote = mission.isBoss ? ' (ВКЛЮЧАЯ БОССА)' : '';
+    missionObjSubtitle.innerHTML = `НЕОБХОДИМО ЛИКВИДИРОВАТЬ: <span class="mission-obj-count">${totalEnemies}</span> ${enemyWord}${bossNote}`;
+  }
+
+  missionObjectiveBanner.classList.remove('hidden', 'animate-pulse');
+  // Перезапуск голографической анимации появления
+  void missionObjectiveBanner.offsetWidth;
+  missionObjectiveBanner.classList.add('animate-pulse');
+
+  missionBannerTimeout = window.setTimeout(() => {
+    hidePhaseAnnouncement();
+  }, 6000);
+}
+
+function hidePhaseAnnouncement(): void {
+  if (missionBannerTimeout !== null) {
+    window.clearTimeout(missionBannerTimeout);
+    missionBannerTimeout = null;
+  }
+  if (missionObjectiveBanner) {
+    missionObjectiveBanner.classList.add('hidden');
+    missionObjectiveBanner.classList.remove('animate-pulse');
+  }
+}
 
 /**
  * Инициализация звуковых эффектов при наведении на голографические кнопки
@@ -421,6 +478,12 @@ function launchDirectCombat(nextMission: CampaignMission): void {
       if (scene.scene.isPaused()) {
         scene.scene.resume();
       }
+      if (!scene.activeShipAssembly) {
+        const savedAssembly = shipBuilderModal.getShipAssembly();
+        if (savedAssembly.modules.length > 0) {
+          scene.activeShipAssembly = savedAssembly;
+        }
+      }
       scene.startCombatSession(nextMission);
     }
   }
@@ -483,6 +546,10 @@ shipBuilderModal.onLaunch = (assembly: CustomShipAssembly) => {
 
 shipBuilderModal.onReturnToMenu = () => {
   returnToMainMenu();
+};
+
+shipBuilderModal.onToggleFullscreen = () => {
+  void handleToggleFullscreen();
 };
 
 /**
@@ -773,6 +840,12 @@ function syncFullscreenUI(): void {
   const isStandalone = !isNativeFs && isStandaloneMode();
   const isFs = isNativeFs || isStandalone;
   const needsIosGuide = !isFs && !isFullscreenApiSupported() && isIosDevice();
+
+  shipBuilderModal.setFullscreenState({
+    isFullscreen: isFs,
+    isStandalone,
+    needsIosGuide,
+  });
 
   if (toggleFullscreenBtn) {
     const indicator = toggleFullscreenBtn.querySelector('.toggle-text');

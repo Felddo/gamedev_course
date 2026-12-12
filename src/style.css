@@ -789,6 +789,10 @@ canvas {
   transition: opacity 0.25s ease, visibility 0.25s;
 }
 
+#modal-ios-fullscreen {
+  z-index: 160;
+}
+
 .holo-modal-backdrop.hidden {
   opacity: 0;
   visibility: hidden;
@@ -2080,6 +2084,52 @@ canvas {
   color: #a7f3d0;
   text-transform: uppercase;
   text-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+}
+
+/* Плашка боевой задачи уровня (чуть выше середины экрана) */
+.mission-objective-banner {
+  top: 32%;
+}
+
+.mission-objective-card {
+  min-width: 340px;
+  max-width: min(560px, 88vw);
+  padding: 16px 32px;
+  gap: 8px;
+  background: rgba(2, 26, 18, 0.62);
+  border: 1.5px solid rgba(52, 211, 153, 0.85);
+  box-shadow:
+    0 0 32px rgba(16, 185, 129, 0.45),
+    0 0 12px rgba(52, 211, 153, 0.25),
+    inset 0 0 24px rgba(16, 185, 129, 0.22);
+}
+
+.mission-obj-title {
+  font-size: clamp(18px, 2.6vw, 28px);
+  letter-spacing: 4px;
+}
+
+.mission-obj-subtitle {
+  font-size: clamp(12px, 1.5vw, 15px);
+  letter-spacing: 1.8px;
+  color: #6ee7b7;
+}
+
+.mission-obj-count {
+  color: #ecfdf5;
+  font-weight: 900;
+  text-shadow: 0 0 12px rgba(52, 211, 153, 0.95);
+}
+
+@media (max-width: 768px) {
+  .mission-objective-banner {
+    top: 30%;
+  }
+  .mission-objective-card {
+    min-width: 260px;
+    padding: 12px 20px;
+    gap: 6px;
+  }
 }
 
 /* --- СНИЗУ: 3 БЛОКА УЛУЧШЕНИЙ (БАШНЯ И ГУСЕНИЦЫ) --- */

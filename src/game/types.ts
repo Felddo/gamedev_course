@@ -109,6 +109,7 @@ export interface DebrisParticle {
   sprite: Phaser.GameObjects.Sprite | Phaser.GameObjects.Shape;
   vx: number;
   vy: number;
+  vr?: number;
   alpha: number;
   decay: number;
 }

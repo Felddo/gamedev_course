@@ -51,8 +51,6 @@ export class HudManager {
   private radarContainer!: Phaser.GameObjects.Container;
   private radarBg!: Phaser.GameObjects.Rectangle;
   private radarGraphics!: Phaser.GameObjects.Graphics;
-  private radarLabel!: Phaser.GameObjects.Text;
-  private coordsText!: Phaser.GameObjects.Text;
 
   // Динамические адаптивные размеры для мобильных экранов
   private currentHpBarWidth = 140;
@@ -263,27 +261,8 @@ export class HudManager {
     this.radarBg = this.scene.add.rectangle(0, 0, RADAR_SIZE, RADAR_SIZE, 0x020c08, 0.85);
     this.radarBg.setStrokeStyle(1.5, 0x10b981);
 
-    this.radarLabel = this.scene.add
-      .text(-RADAR_SIZE / 2 + 6, -RADAR_SIZE / 2 - 14, 'ТАКТИЧЕСКИЙ РАДАР // СЕКТОР', {
-        fontFamily: "'Rajdhani', monospace",
-        fontSize: '10px',
-        fontStyle: 'bold',
-        color: '#10b981',
-        resolution: HUD_TEXT_RESOLUTION,
-      })
-      .setOrigin(0, 0);
-
-    this.coordsText = this.scene.add
-      .text(-RADAR_SIZE / 2 + 6, RADAR_SIZE / 2 + 4, 'КООРД: 1800, 1800', {
-        fontFamily: "'JetBrains Mono', monospace",
-        fontSize: '9.5px',
-        color: '#6ee7b7',
-        resolution: HUD_TEXT_RESOLUTION,
-      })
-      .setOrigin(0, 0);
-
     this.radarGraphics = this.scene.add.graphics();
-    this.radarContainer.add([this.radarBg, this.radarGraphics, this.radarLabel, this.coordsText]);
+    this.radarContainer.add([this.radarBg, this.radarGraphics]);
 
     this.hudContainer.add([
       this.hudGraphics,
@@ -608,22 +587,13 @@ export class HudManager {
     if (this.radarBg) {
       this.radarBg.setSize(size, size);
     }
-    if (this.radarLabel) {
-      this.radarLabel.setPosition(Math.round(-size / 2 + 4), Math.round(-size / 2 - 12));
-      this.radarLabel.setFontSize(isPhone ? '10px' : (isCompact ? '9px' : '10px'));
-    }
-    if (this.coordsText) {
-      this.coordsText.setPosition(Math.round(-size / 2 + 4), Math.round(size / 2 + 3));
-      this.coordsText.setFontSize(isPhone ? '9px' : (isCompact ? '8.5px' : '9.5px'));
-    }
 
     const rightSafe = this.getSafeAreaRight();
     const rxMargin = Math.max(isPhone ? 12 : (isCompact ? 10 : 20), rightSafe > 0 ? rightSafe + 6 : 0);
     const rx = Math.round(width - size / 2 - rxMargin);
     const topBarHeight = this.getTopBarHeight();
-    const labelOffset = isPhone ? 12 : (isCompact ? 12 : 14);
-    const topMargin = isPhone ? 10 : (isCompact ? 10 : 28);
-    const preferredRy = topBarHeight + topMargin + labelOffset + size / 2;
+    const topMargin = isPhone ? 10 : (isCompact ? 10 : 14);
+    const preferredRy = topBarHeight + topMargin + size / 2;
     const ry = Math.round(Math.min(preferredRy, Math.max(90, height - size / 2 - 12)));
     this.radarContainer.setPosition(rx, ry);
   }
@@ -666,9 +636,11 @@ export class HudManager {
     this.setTextCached(this.phaseText, mission.isBoss ? `БОСС ${mission.id}` : `ЭТАП ${mission.id}`);
     if (mission.isBoss) {
       this.setTextCached(this.timerLabel, 'ДО ВХОДА БОССА');
-      const spawnKills = mission.bossConfig?.spawnKills ?? (mission.targetKills ?? 20);
-      this.setTextCached(this.killsLabel, 'ДО БОССА');
-      this.setTextCached(this.killsText, `0 / ${spawnKills}`);
+      const totalKills =
+        mission.targetKills ??
+        Math.round((15 + ((mission.sector - 1) * 5 + (mission.mission - 1)) * 5) * 1.5);
+      this.setTextCached(this.killsLabel, 'ЦЕЛИ');
+      this.setTextCached(this.killsText, `0 / ${totalKills}`);
       if (this.lastKillsColor !== '#f0f9ff') {
         this.killsText.setColor('#f0f9ff');
         this.lastKillsColor = '#f0f9ff';
@@ -678,7 +650,7 @@ export class HudManager {
       this.setTextCached(this.timerText, '00:00');
       const targetKills =
         mission.targetKills ??
-        (15 + ((mission.sector - 1) * 5 + (mission.mission - 1)) * 5);
+        Math.round((15 + ((mission.sector - 1) * 5 + (mission.mission - 1)) * 5) * 1.5);
       this.setTextCached(this.killsLabel, 'ЦЕЛИ');
       this.setTextCached(this.killsText, `0 / ${targetKills}`);
       if (this.lastKillsColor !== '#ecfdf5') {
@@ -736,32 +708,34 @@ export class HudManager {
     // 2. Таймер и индикация целей миссии кампании
     if (this.currentMission) {
       if (this.currentMission.isBoss) {
+        const totalKills =
+          this.currentMission.targetKills ??
+          Math.round((15 + ((this.currentMission.sector - 1) * 5 + (this.currentMission.mission - 1)) * 5) * 1.5);
         if (activeBoss && activeBoss.hp > 0) {
           this.setTextCached(this.timerLabel, 'ФЛАГМАН В СЕКТОРЕ');
           this.setTextCached(this.timerText, this.formatTime(survivalTime));
           this.setTextCached(this.phaseLabel, '');
           this.phaseLabel.setVisible(false);
           this.setTextCached(this.phaseText, 'БОСС ' + this.currentMission.id);
-          this.setTextCached(this.killsLabel, 'СБИТО ВРАГОВ');
-          this.setTextCached(this.killsText, `${killsCount}`);
-          if (this.lastKillsColor !== '#34d399') {
-            this.killsText.setColor('#34d399');
-            this.lastKillsColor = '#34d399';
+          this.setTextCached(this.killsLabel, 'ЦЕЛИ');
+          this.setTextCached(this.killsText, `${killsCount} / ${totalKills}`);
+          const nextColor = killsCount >= totalKills ? '#34d399' : '#ecfdf5';
+          if (this.lastKillsColor !== nextColor) {
+            this.killsText.setColor(nextColor);
+            this.lastKillsColor = nextColor;
           }
           this.renderBossBar(activeBoss);
         } else {
           const spawnDelay = this.currentMission.bossConfig?.spawnDelay ?? 60;
           const remainingToBoss = Math.max(0, spawnDelay - survivalTime);
-          const spawnKills =
-            this.currentMission.bossConfig?.spawnKills ?? (this.currentMission.targetKills ?? 20);
           this.setTextCached(this.timerLabel, 'ДО ВХОДА БОССА');
           this.setTextCached(this.timerText, this.formatTime(remainingToBoss));
           this.setTextCached(this.phaseLabel, '');
           this.phaseLabel.setVisible(false);
           this.setTextCached(this.phaseText, 'БОСС ' + this.currentMission.id);
-          this.setTextCached(this.killsLabel, 'ДО БОССА');
-          this.setTextCached(this.killsText, `${killsCount} / ${spawnKills}`);
-          const nextColor = killsCount >= spawnKills ? '#34d399' : '#ecfdf5';
+          this.setTextCached(this.killsLabel, 'ЦЕЛИ');
+          this.setTextCached(this.killsText, `${killsCount} / ${totalKills}`);
+          const nextColor = killsCount >= totalKills ? '#34d399' : '#ecfdf5';
           if (this.lastKillsColor !== nextColor) {
             this.killsText.setColor(nextColor);
             this.lastKillsColor = nextColor;
@@ -772,7 +746,7 @@ export class HudManager {
       } else {
         const targetKills =
           this.currentMission.targetKills ??
-          (15 + ((this.currentMission.sector - 1) * 5 + (this.currentMission.mission - 1)) * 5);
+          Math.round((15 + ((this.currentMission.sector - 1) * 5 + (this.currentMission.mission - 1)) * 5) * 1.5);
         this.setTextCached(this.timerLabel, 'ВРЕМЯ БОЯ');
         this.setTextCached(this.timerText, this.formatTime(survivalTime));
         this.setTextCached(this.phaseLabel, '');
@@ -982,11 +956,6 @@ export class HudManager {
     const ay = Math.sin(playerAngle) * arrowLen;
     this.radarGraphics.lineStyle(1.5, 0x34d399, 1);
     this.radarGraphics.lineBetween(0, 0, ax, ay);
-
-    this.setTextCached(
-      this.coordsText,
-      `КООРД: ${Math.round(playerX)}, ${Math.round(playerY)}`,
-    );
   }
 
   private drawRadarScrapShopIcon(x: number, y: number): void {
