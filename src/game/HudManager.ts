@@ -43,6 +43,14 @@ export class HudManager {
   private phaseLabel!: Phaser.GameObjects.Text;
   private phaseText!: Phaser.GameObjects.Text;
 
+  // Полоса опыта (XP) и уровень игрока под верхней панелью
+  private xpBarBg!: Phaser.GameObjects.Rectangle;
+  private xpBarFill!: Phaser.GameObjects.Rectangle;
+  private xpBarHighlight!: Phaser.GameObjects.Rectangle;
+  private xpBarBorder!: Phaser.GameObjects.Rectangle;
+  private playerLevelText!: Phaser.GameObjects.Text;
+  private lastXpFillWidth = -1;
+
   // Полоса здоровья босса
   private bossBarGraphics!: Phaser.GameObjects.Graphics;
   private bossBarText!: Phaser.GameObjects.Text;
@@ -239,6 +247,24 @@ export class HudManager {
       })
       .setOrigin(0.5, 0.5);
 
+    // 1.1. Полоска опыта (XP) под верхней зеленой панелью
+    this.xpBarBg = this.scene.add.rectangle(0, 0, width, 20, 0x03050a, 0.94).setOrigin(0, 0);
+    this.xpBarFill = this.scene.add.rectangle(0, 0, 0, 20, 0x2563eb, 0.95).setOrigin(0, 0);
+    this.xpBarHighlight = this.scene.add.rectangle(0, 0, 0, 3, 0x60a5fa, 0.75).setOrigin(0, 0);
+    this.xpBarBorder = this.scene.add.rectangle(0, 0, width, 1.5, 0x1e40af, 0.85).setOrigin(0, 0);
+
+    this.playerLevelText = this.scene.add
+      .text(0, 0, 'УР. 0', {
+        fontFamily: "'Orbitron', 'JetBrains Mono', monospace",
+        fontSize: '14px',
+        fontStyle: 'bold',
+        color: '#e0f2fe',
+        stroke: '#020617',
+        strokeThickness: 3,
+        resolution: HUD_TEXT_RESOLUTION,
+      })
+      .setOrigin(1, 0.5);
+
     // 1.2. Полоска здоровья босса миссии
     this.bossBarGraphics = this.scene.add.graphics();
 
@@ -279,6 +305,11 @@ export class HudManager {
       this.scrapText,
       this.phaseLabel,
       this.phaseText,
+      this.xpBarBg,
+      this.xpBarFill,
+      this.xpBarHighlight,
+      this.xpBarBorder,
+      this.playerLevelText,
       this.bossBarGraphics,
       this.bossBarText,
       this.radarContainer,
@@ -298,6 +329,10 @@ export class HudManager {
 
   private getTopBarHeight(): number {
     return isMobilePhone() ? 44 : 54;
+  }
+
+  private getXpBarHeight(): number {
+    return isMobilePhone() ? 16 : 20;
   }
 
   /**
@@ -572,6 +607,26 @@ export class HudManager {
       this.hudGraphics.lineBetween(Math.round(centerX + timerBoxW / 2 + 3), midY, Math.round(scrapX - scrapBoxW / 2 - 3), midY);
       this.hudGraphics.lineBetween(Math.round(scrapX + scrapBoxW / 2 + 3), midY, phaseBoxX - 3, midY);
     }
+
+    // 5. Черная полоса опыта под зеленой панелью + уровень игрока в правом углу
+    const xpBarY = topBarHeight;
+    const xpBarH = this.getXpBarHeight();
+    this.xpBarBg.setPosition(0, xpBarY);
+    this.xpBarBg.setSize(barSpanWidth, xpBarH);
+
+    this.xpBarFill.setPosition(0, xpBarY);
+    this.xpBarFill.setSize(Math.max(0, Math.min(barSpanWidth, this.lastXpFillWidth)), xpBarH - 1);
+
+    this.xpBarHighlight.setPosition(0, xpBarY + 1);
+    this.xpBarHighlight.setSize(Math.max(0, Math.min(barSpanWidth, this.lastXpFillWidth)), 2);
+
+    this.xpBarBorder.setPosition(0, xpBarY + xpBarH - 1);
+    this.xpBarBorder.setSize(barSpanWidth, 1.5);
+
+    const lvlRightX = Math.round(width - rightPad - 4);
+    const lvlCenterY = Math.round(xpBarY + xpBarH / 2);
+    this.playerLevelText.setPosition(lvlRightX, lvlCenterY);
+    this.playerLevelText.setFontSize(isPhone ? '12px' : '14px');
   }
 
   private positionRadar(width: number, height: number): void {
@@ -592,8 +647,9 @@ export class HudManager {
     const rxMargin = Math.max(isPhone ? 12 : (isCompact ? 10 : 20), rightSafe > 0 ? rightSafe + 6 : 0);
     const rx = Math.round(width - size / 2 - rxMargin);
     const topBarHeight = this.getTopBarHeight();
+    const xpBarHeight = this.getXpBarHeight();
     const topMargin = isPhone ? 10 : (isCompact ? 10 : 14);
-    const preferredRy = topBarHeight + topMargin + size / 2;
+    const preferredRy = topBarHeight + xpBarHeight + topMargin + size / 2;
     const ry = Math.round(Math.min(preferredRy, Math.max(90, height - size / 2 - 12)));
     this.radarContainer.setPosition(rx, ry);
   }
@@ -686,8 +742,23 @@ export class HudManager {
     scrapCount = 0,
     scrapItems: ScrapPickup[] = [],
     flyingShop: FlyingShop | null = null,
+    playerLevel = 0,
+    playerXp = 0,
+    playerXpToNext = 100,
   ): void {
     if (!this.isVisible || !this.hudContainer) return;
+
+    // 0. Полоска опыта (XP) и уровень игрока
+    const xpRatio = playerXpToNext > 0 ? Phaser.Math.Clamp(playerXp / playerXpToNext, 0, 1) : 1;
+    const barSpanWidth = Math.ceil(this.getLogicalWidth());
+    const xpFillW = Math.max(0, Math.round(barSpanWidth * xpRatio));
+    if (xpFillW !== this.lastXpFillWidth) {
+      this.lastXpFillWidth = xpFillW;
+      const xpBarH = this.getXpBarHeight();
+      this.xpBarFill.setSize(xpFillW, xpBarH - 1);
+      this.xpBarHighlight.setSize(xpFillW, 2);
+    }
+    this.setTextCached(this.playerLevelText, `УР. ${playerLevel}`);
 
     // 1. Полоска прочности корабля
     const maxHp = this.playerMaxHp > 0 ? this.playerMaxHp : PLAYER_MAX_HP;
@@ -794,7 +865,8 @@ export class HudManager {
     const isPhone = isMobilePhone();
     const width = this.getLogicalWidth();
     const topBarHeight = this.getTopBarHeight();
-    const barY = topBarHeight + 6;
+    const xpBarHeight = this.getXpBarHeight();
+    const barY = topBarHeight + xpBarHeight + 6;
     const barHeight = isPhone ? 15 : 16;
     const bossRatio = Phaser.Math.Clamp(boss.hp / boss.maxHp, 0, 1);
     const barWidth = Math.round(Math.min(isPhone ? 340 : 460, width - (isPhone ? 20 : 40)));

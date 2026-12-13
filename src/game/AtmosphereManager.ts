@@ -63,11 +63,6 @@ export class AtmosphereManager {
     this.createProceduralMovingStars();
   }
 
-  // Алиас для обратной совместимости
-  public createWastelandMap(): void {
-    this.createSpaceMap();
-  }
-
   /**
    * Создание необходимых процедурных текстур для космоса, звезд и туманностей
    */
@@ -324,11 +319,6 @@ export class AtmosphereManager {
     }
   }
 
-  // Алиас для совместимости
-  public createFalloutAtmosphere(): void {
-    this.createCosmicAtmosphere();
-  }
-
   private wrapAroundCameraCenter(
     obj: { x: number; y: number },
     camCenterX: number,
@@ -411,22 +401,12 @@ export class AtmosphereManager {
     }
   }
 
-  // Алиас для совместимости
-  public updateFalloutAtmosphere(seconds: number, cam: Phaser.Cameras.Scene2D.Camera): void {
-    this.updateCosmicAtmosphere(seconds, cam);
-  }
-
   public updateCosmicDust(seconds: number): void {
     this.updateStars(seconds);
     for (const dust of this.stardust) {
       dust.sprite.x += dust.vx * seconds;
       dust.sprite.y += dust.vy * seconds;
     }
-  }
-
-  // Алиас для совместимости
-  public updateFalloutEmbers(seconds: number): void {
-    this.updateCosmicDust(seconds);
   }
 
   public destroy(): void {

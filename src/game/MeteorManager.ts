@@ -292,8 +292,8 @@ export class MeteorManager {
   ): boolean {
     if (player.isGameOver) return false;
 
-    // Щит неуязвимости при спавне или форсаже спасает от столкновения
-    if (player.invulnTimer > 0 || player.isDashing) {
+    // Щит неуязвимости при спавне, форсаже или стазисе спасает от столкновения
+    if (player.invulnTimer > 0 || player.isDashing || player.isInStasis) {
       return false;
     }
 
@@ -307,6 +307,11 @@ export class MeteorManager {
 
       // Проверка перекрытия круговых коллайдеров
       if (dist < minDist) {
+        if (player.isRamming && particleManager) {
+          this.destroyMeteor(i, particleManager, () => {});
+          this.scene.cameras.main.shake(120, 0.006);
+          continue;
+        }
         const { nx, ny } = this.computeCollisionNormal(
           m.sprite.x,
           m.sprite.y,
@@ -375,6 +380,64 @@ export class MeteorManager {
       meteor.vy = -ny * speed;
     }
     meteor.angularVelocity = Phaser.Math.FloatBetween(-3.2, 3.2);
+  }
+
+  /**
+   * Урон метеоритам от непрерывного ионного луча
+   */
+  public applyBeamDamage(
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    halfWidth: number,
+    damage: number,
+    particleManager: ParticleManager,
+    onScoreGained: (score: number, x: number, y: number) => void,
+  ): void {
+    const segDx = x2 - x1;
+    const segDy = y2 - y1;
+    const segLenSq = segDx * segDx + segDy * segDy;
+    if (segLenSq < 1) return;
+
+    for (let mIdx = this.meteors.length - 1; mIdx >= 0; mIdx--) {
+      const m = this.meteors[mIdx];
+      if (!m.sprite?.active) continue;
+      const t = Phaser.Math.Clamp(
+        ((m.sprite.x - x1) * segDx + (m.sprite.y - y1) * segDy) / segLenSq,
+        0,
+        1,
+      );
+      const projX = x1 + t * segDx;
+      const projY = y1 + t * segDy;
+      const dist = Phaser.Math.Distance.Between(m.sprite.x, m.sprite.y, projX, projY);
+      if (dist <= m.radius + halfWidth) {
+        m.hp -= damage;
+        m.isHitFlash = 0.08;
+        m.sprite.setTint(0x7dd3fc);
+        particleManager.spawnHitSparks(m.sprite.x, m.sprite.y);
+        if (m.hp <= 0) {
+          this.destroyMeteor(mIdx, particleManager, onScoreGained);
+        }
+      }
+    }
+  }
+
+  /**
+   * Притягивание метеоритов к центру гравитационной воронки
+   */
+  public pullToward(cx: number, cy: number, radius: number, force: number, seconds: number): void {
+    for (const m of this.meteors) {
+      if (!m.sprite?.active) continue;
+      const dx = cx - m.sprite.x;
+      const dy = cy - m.sprite.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 12 && dist <= radius) {
+        const pull = force * (1 - (dist / radius) * 0.5) * seconds;
+        m.vx += (dx / dist) * pull;
+        m.vy += (dy / dist) * pull;
+      }
+    }
   }
 
   /**

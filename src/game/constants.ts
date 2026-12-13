@@ -21,7 +21,6 @@ export const SUPER_BLASTER_DAMAGE = 5.5; // увеличенный урон тя
 
 // Параметры модели корабля игрока
 export const SHIP_SCALE = 0.62;
-export const TANK_SCALE = SHIP_SCALE; // Алиас для совместимости
 
 // Параметры носового бластера и зоны поражения корабля игрока
 export const PLAYER_ATTACK_RADIUS = 280; // Небольшой тактический радиус автонаведения и начала стрельбы
@@ -185,7 +184,6 @@ export const REGULAR_ENEMY_DEFS: Record<RegularEnemyType, RegularEnemyDef> = {
 };
 
 // --- Константы фаз игры ---
-export const PHASE_2_SCORE_THRESHOLD = 1000;
 
 export interface PhaseInfo {
   number: number;

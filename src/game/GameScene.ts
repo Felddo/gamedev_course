@@ -31,7 +31,6 @@ import {
   MAP_HEIGHT,
   GAME_PHASES,
   PLAYER_MAX_HP,
-  PLAYER_ATTACK_RADIUS,
 } from './constants';
 export * from './constants';
 export * from './types';
@@ -49,8 +48,12 @@ import { SpaceStationManager, STATION_SPRITE_ASSETS } from './SpaceStationManage
 import { FlyingShopManager, FLYING_SHOP_SPRITE_ASSET } from './FlyingShopManager';
 import { ALL_MISSILE_TEXTURE_ASSETS, ShopMissileOffer } from './shop/missilesCatalog';
 import { ScrapManager } from './ScrapManager';
+import { XpManager } from './XpManager';
 import { NeonBarrierManager } from './NeonBarrierManager';
+import { AbilityContext, AbilityManager } from './abilities/AbilityManager';
 import { getEnemyScrapDrop } from './campaign/scrapConfig';
+import { getEnemyXpDrop } from './campaign/xpConfig';
+import { getModificationValue } from './modifications/modificationsData';
 import { buildPartsCatalog } from './shipBuilder/partsCatalog';
 import { buildSavedCustomShipAssembly, CustomShipAssembly } from './shipBuilder/ShipBuilderModal';
 import { CampaignMission } from './campaign/types';
@@ -77,6 +80,10 @@ export class GameScene extends Phaser.Scene {
   private spaceStationManager!: SpaceStationManager;
   private flyingShopManager!: FlyingShopManager;
   private scrapManager!: ScrapManager;
+  private xpManager!: XpManager;
+  private abilityManager!: AbilityManager;
+  private pendingLevelUps = 0;
+  private isLevelUpModalOpen = false;
   private neonBarrierManager!: NeonBarrierManager;
 
   // Опасные зоны плазменного шлейфа двигателей
@@ -87,6 +94,7 @@ export class GameScene extends Phaser.Scene {
   // Счет, валюта и таймер выживания
   private survivalTime = 0;
   private killsCount = 0;
+  private nanoRepairKillCounter = 0;
   private score = 0;
   private inMissionScrapCollected = 0;
   private wasBossKilled = false;
@@ -100,6 +108,7 @@ export class GameScene extends Phaser.Scene {
     reason?: string;
   } | null = null;
   public isMissionWon = false;
+  private isCollectingLootBeforeVictory = false;
   public currentMission: CampaignMission | null = null;
 
   // Режим главного меню
@@ -178,8 +187,10 @@ export class GameScene extends Phaser.Scene {
     // Сброс показателей боевой сессии
     this.isGameOver = false;
     this.isMissionWon = false;
+    this.isCollectingLootBeforeVictory = false;
     this.survivalTime = 0;
     this.killsCount = 0;
+    this.nanoRepairKillCounter = 0;
     this.score = 0;
     this.inMissionScrapCollected = 0;
     this.wasBossKilled = false;
@@ -206,9 +217,25 @@ export class GameScene extends Phaser.Scene {
         radius: 26,
       });
     };
+    this.playerShip.onSelfDefensePulse = () => {
+      this.enemyManager.triggerSelfDefensePulse(
+        this.playerShip.x,
+        this.playerShip.y,
+        this.particleManager,
+        (scoreGained, ex, ey, enemyType, isBoss) => {
+          this.handleEnemyKilled(scoreGained, ex, ey, enemyType, isBoss);
+        },
+      );
+    };
 
-    // 4. Оружейная система
+    // 4. Оружейная система и менеджер способностей
     this.weaponSystem = new WeaponSystem(this);
+    this.abilityManager = new AbilityManager(this);
+    this.playerShip.onAbilitySlotPressed = (slotIndex) => {
+      if (!this.isMenuMode && !this.isGameOver && !this.isMissionWon && !this.scene.isPaused()) {
+        this.abilityManager.tryTriggerSlot(slotIndex, this.getAbilityContext());
+      }
+    };
 
     // Залп ракетами при нажатии на правую кнопку мыши
     this.rightClickListener = () => {
@@ -239,7 +266,16 @@ export class GameScene extends Phaser.Scene {
             return;
           }
           const worldPoint = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-          this.spaceStationManager.toggleTargetStationAt(worldPoint.x, worldPoint.y);
+          this.spaceStationManager.toggleTargetStationAt(worldPoint.x, worldPoint.y, (station) => {
+            const distToStation = Phaser.Math.Distance.Between(
+              this.playerShip.x,
+              this.playerShip.y,
+              station.sprite.x,
+              station.sprite.y,
+            );
+            const effectiveDist = Math.max(0, distToStation - station.boundingRadius);
+            return effectiveDist <= this.playerShip.getAttackRadius();
+          });
         }
       }
     });
@@ -306,6 +342,7 @@ export class GameScene extends Phaser.Scene {
 
     // 8.2. Инициализация менеджера валюты «Металлолом»
     this.scrapManager = new ScrapManager(this);
+    this.xpManager = new XpManager(this);
     this.spaceStationManager.setScrapManager(this.scrapManager);
 
     // 8.3. Инициализация неонового барьера с надписями STOP по границам сектора
@@ -346,6 +383,8 @@ export class GameScene extends Phaser.Scene {
       this.spaceStationManager.destroy();
       this.flyingShopManager.destroy();
       this.scrapManager.destroy();
+      this.xpManager.destroy();
+      this.abilityManager.destroy();
       this.neonBarrierManager.destroy();
     });
   }
@@ -356,6 +395,7 @@ export class GameScene extends Phaser.Scene {
     this.gameOverModalDelayTimer = 0;
     this.pendingGameOverDetail = null;
     this.isMissionWon = false;
+    this.isCollectingLootBeforeVictory = false;
     this.playerShip.setVisible(false);
     this.playerShip.setAutopilot(false);
     this.hudManager.setVisible(false);
@@ -363,6 +403,9 @@ export class GameScene extends Phaser.Scene {
     this.meteorManager?.reset();
     this.flyingShopManager?.reset();
     this.scrapManager?.reset();
+    this.xpManager?.reset();
+    this.pendingLevelUps = 0;
+    this.isLevelUpModalOpen = false;
     this.inMissionScrapCollected = 0;
     this.wasBossKilled = false;
     this.cameras.main.setZoom(getGameDpr());
@@ -378,6 +421,7 @@ export class GameScene extends Phaser.Scene {
     this.gameOverModalDelayTimer = 0;
     this.pendingGameOverDetail = null;
     this.isMissionWon = false;
+    this.isCollectingLootBeforeVictory = false;
     this.hudManager?.setVisible(false);
     this.playerShip?.setVisible(false);
     this.playerShip?.setAutopilot(false);
@@ -393,6 +437,9 @@ export class GameScene extends Phaser.Scene {
     this.meteorManager?.reset();
     this.flyingShopManager?.reset();
     this.scrapManager?.reset();
+    this.xpManager?.reset();
+    this.pendingLevelUps = 0;
+    this.isLevelUpModalOpen = false;
     this.inMissionScrapCollected = 0;
     this.wasBossKilled = false;
     if (this.game?.loop?.running) {
@@ -435,8 +482,10 @@ export class GameScene extends Phaser.Scene {
     this.gameOverModalDelayTimer = 0;
     this.pendingGameOverDetail = null;
     this.isMissionWon = false;
+    this.isCollectingLootBeforeVictory = false;
     this.survivalTime = 0;
     this.killsCount = 0;
+    this.nanoRepairKillCounter = 0;
     this.score = 0;
     this.inMissionScrapCollected = 0;
     this.wasBossKilled = false;
@@ -453,6 +502,10 @@ export class GameScene extends Phaser.Scene {
     this.weaponSystem?.setEquippedMissile(campaignManager.getEquippedMissileId());
     this.particleManager?.reset();
     this.scrapManager?.reset();
+    this.xpManager?.reset();
+    this.pendingLevelUps = 0;
+    this.isLevelUpModalOpen = false;
+    campaignManager.snapshotLevelState();
     this.meteorManager?.reset();
 
     if (this.currentMission) {
@@ -483,6 +536,7 @@ export class GameScene extends Phaser.Scene {
       this.playerShip.resetUpgrades();
       this.weaponSystem?.resetUpgrades();
       this.applyCampaignUpgrades();
+      this.playerShip.levelDamageScaleBonus = campaignManager.getPlayerLevel() * 0.14;
       this.playerShip.setVisible(true);
       this.playerShip.setAutopilot(false);
     }
@@ -494,6 +548,7 @@ export class GameScene extends Phaser.Scene {
 
     this.playerShip?.emitDashState();
     this.playerShip?.emitSuperState();
+    this.abilityManager?.reset();
   }
 
   /**
@@ -562,12 +617,15 @@ export class GameScene extends Phaser.Scene {
     this.playerShip.resetUpgrades();
     this.weaponSystem.resetUpgrades();
     this.scrapManager.resetModifications();
+    this.xpManager.resetModifications();
 
     const campaignUpgrades = campaignManager.getAppliedUpgradeIds();
     for (const upgradeId of campaignUpgrades) {
-      this.playerShip.applyUpgrade(upgradeId);
-      this.weaponSystem.applyUpgrade(upgradeId);
-      this.scrapManager.applyModification(upgradeId);
+      const level = campaignManager.getModificationLevel(upgradeId) || 1;
+      this.playerShip.applyUpgrade(upgradeId, level);
+      this.weaponSystem.applyUpgrade(upgradeId, level);
+      this.scrapManager.applyModification(upgradeId, level);
+      this.xpManager.applyModification(upgradeId, level);
     }
   }
 
@@ -579,14 +637,27 @@ export class GameScene extends Phaser.Scene {
     isBoss?: boolean,
   ): void {
     this.killsCount += 1;
+    if (this.playerShip.hasNanoKillRepair) {
+      this.nanoRepairKillCounter += 1;
+      if (this.nanoRepairKillCounter >= 15) {
+        this.nanoRepairKillCounter = 0;
+        const repairLvl = campaignManager.getModificationLevel('nano_kill_repair') || 1;
+        this.playerShip.heal(getModificationValue('nano_kill_repair', repairLvl));
+      }
+    }
     this.score += scoreGained;
     this.checkPhaseProgression();
     let scrapDrop = getEnemyScrapDrop(enemyType, isBoss);
     if (scrapDrop > 0) {
       if (campaignManager.getAppliedUpgradeIds().includes('scrap_recycler')) {
-        scrapDrop = Math.max(1, Math.round(scrapDrop * 1.2));
+        const recyclerLvl = campaignManager.getModificationLevel('scrap_recycler') || 1;
+        scrapDrop = Math.max(1, Math.round(scrapDrop * (1 + getModificationValue('scrap_recycler', recyclerLvl))));
       }
       this.scrapManager.spawnScrap(ex, ey, scrapDrop);
+    }
+    const xpDrop = getEnemyXpDrop(enemyType, isBoss);
+    if (xpDrop > 0) {
+      this.xpManager.spawnXp(ex, ey, xpDrop);
     }
     if (isBoss) {
       this.wasBossKilled = true;
@@ -599,11 +670,28 @@ export class GameScene extends Phaser.Scene {
   private checkMissionVictory(): void {
     if (!this.currentMission || this.isGameOver || this.isMissionWon) return;
     const totalEnemies = this.enemyManager.getMissionTotalEnemies();
-    if (
+    const allEnemiesDefeated =
       totalEnemies > 0 &&
       this.enemyManager.areAllMissionEnemiesSpawned() &&
       this.enemyManager.getEnemies().length === 0 &&
-      this.killsCount >= totalEnemies
+      this.killsCount >= totalEnemies;
+
+    if (!allEnemiesDefeated) return;
+
+    if (!this.isCollectingLootBeforeVictory) {
+      this.isCollectingLootBeforeVictory = true;
+      this.enemyManager.stopSpawning();
+      this.meteorManager.stopSpawning();
+      this.enemyManager.clearActiveThreats();
+      this.scrapManager.magnetizeAll();
+      this.xpManager.magnetizeAll();
+    }
+
+    if (
+      this.scrapManager.getItems().length === 0 &&
+      this.xpManager.getItems().length === 0 &&
+      !this.isLevelUpModalOpen &&
+      this.pendingLevelUps === 0
     ) {
       this.triggerMissionVictory();
     }
@@ -660,18 +748,23 @@ export class GameScene extends Phaser.Scene {
     // 1.1. Движение, вращение и периодический спавн метеоритов
     this.meteorManager.update(seconds, this.cameras.main, this.particleManager);
 
-    // 1.2. Столкновение с метеоритом
-    this.meteorManager.checkPlayerCollision(
-      this.playerShip,
-      () => {
-        if (this.isMenuMode) {
-          this.particleManager.spawnSparkBurst(this.playerShip.x, this.playerShip.y);
-          return;
-        }
-        this.triggerGameOver('meteor');
-      },
-      this.particleManager,
-    );
+    // 1.2. Столкновение с метеоритом (отключено во время финального сбора добычи)
+    if (!this.isCollectingLootBeforeVictory) {
+      this.meteorManager.checkPlayerCollision(
+        this.playerShip,
+        () => {
+          if (this.isMenuMode) {
+            this.particleManager.spawnSparkBurst(this.playerShip.x, this.playerShip.y);
+            return;
+          }
+          this.triggerGameOver('meteor');
+        },
+        this.particleManager,
+      );
+    } else {
+      this.scrapManager.magnetizeAll();
+      this.xpManager.magnetizeAll();
+    }
 
     // 2. Обновление подсветки базы при наведении курсора
     const pointer = this.input.activePointer;
@@ -699,17 +792,20 @@ export class GameScene extends Phaser.Scene {
           targetedStation.sprite.y,
         );
         const effectiveDist = Math.max(0, distToStation - targetedStation.boundingRadius);
-        // Стреляем по захваченной базе, когда она в радиусе досягаемости орудий
+        // Стреляем и целимся по захваченной базе только пока она в радиусе стрельбы
         if (effectiveDist <= this.playerShip.getAttackRadius()) {
           hasTarget = true;
+          // Орудия направлены строго в центр базы
+          this.playerShip.aimAngle = Phaser.Math.Angle.Between(
+            this.playerShip.x,
+            this.playerShip.y,
+            targetedStation.sprite.x,
+            targetedStation.sprite.y,
+          );
+        } else {
+          // Вылетели за пределы радиуса стрельбы — перестаем целиться в базу
+          this.spaceStationManager.setTargetedStation(null);
         }
-        // Орудия направлены строго в центр базы
-        this.playerShip.aimAngle = Phaser.Math.Angle.Between(
-          this.playerShip.x,
-          this.playerShip.y,
-          targetedStation.sprite.x,
-          targetedStation.sprite.y,
-        );
       } else {
         // База уничтожена или ушла за пределы зоны — сброс захвата
         this.spaceStationManager.setTargetedStation(null);
@@ -742,6 +838,9 @@ export class GameScene extends Phaser.Scene {
       this.survivalTime,
     );
 
+    // 3.5. Обновление активных способностей и их перезарядки
+    this.abilityManager.update(seconds, this.getAbilityContext());
+
     // 4. Автоматический огонь носовых орудий по цели
     this.weaponSystem.handleBlasterFire(
       seconds,
@@ -760,8 +859,8 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // 5. Движение снарядов
-    this.weaponSystem.update(seconds);
+    // 5. Движение снарядов (включая самонаводящиеся ракеты)
+    this.weaponSystem.update(seconds, this.enemyManager.getEnemies());
 
     // 5.1. Столкновение снарядов с метеоритами (сколы, искры, раскалывание)
     this.meteorManager.checkLaserCollisions(
@@ -787,11 +886,6 @@ export class GameScene extends Phaser.Scene {
     this.spaceStationManager.checkLaserCollisions(
       this.weaponSystem,
       this.particleManager,
-      (scoreGained) => {
-        this.score += scoreGained;
-        this.checkPhaseProgression();
-      },
-      this.enemyManager,
       this.meteorManager,
       this.playerShip,
     );
@@ -839,11 +933,6 @@ export class GameScene extends Phaser.Scene {
           hazard.radius,
           0.4,
           this.particleManager,
-          (scoreGained) => {
-            this.score += scoreGained;
-            this.checkPhaseProgression();
-          },
-          this.enemyManager,
           this.meteorManager,
           this.playerShip,
         );
@@ -867,6 +956,10 @@ export class GameScene extends Phaser.Scene {
       (scoreGained, ex, ey, enemyType, isBoss) => {
         this.handleEnemyKilled(scoreGained, ex, ey, enemyType, isBoss);
       },
+      (bx, by, angle, damage) => {
+        const scaledDmg = damage * (1 + this.playerShip.levelDamageScaleBonus);
+        this.weaponSystem.fireAbilityBolt(bx, by, angle, 680, scaledDmg, 0x60a5fa);
+      },
     );
 
     // 8.1. Обновление летающего магазина и проверка нахождения игрока в желтой сфере (2 сек)
@@ -886,6 +979,17 @@ export class GameScene extends Phaser.Scene {
       this.playerShip.y,
       (scrapGained) => {
         this.inMissionScrapCollected += scrapGained;
+      },
+      this.particleManager,
+    );
+
+    // 8.3. Обновление кристаллов опыта (XP): разлет, притягивание и повышение уровня
+    this.xpManager.update(
+      seconds,
+      this.playerShip.x,
+      this.playerShip.y,
+      (xpGained) => {
+        this.handleXpCollected(xpGained);
       },
       this.particleManager,
     );
@@ -913,6 +1017,9 @@ export class GameScene extends Phaser.Scene {
       this.getAvailableShopScrap(),
       this.scrapManager.getItems(),
       this.flyingShopManager.getShop(),
+      campaignManager.getPlayerLevel(),
+      campaignManager.getPlayerXp(),
+      campaignManager.getXpToNextLevel(),
     );
   }
 
@@ -920,16 +1027,11 @@ export class GameScene extends Phaser.Scene {
     return campaignManager.getScrapBalance() + this.inMissionScrapCollected;
   }
 
-  public purchaseShopMissile(offer: ShopMissileOffer): boolean {
-    if (this.flyingShopManager.getPurchasedIds().has(offer.id)) {
+  private deductShopScrap(price: number): boolean {
+    if (this.getAvailableShopScrap() < price) {
       return false;
     }
-    const available = this.getAvailableShopScrap();
-    if (available < offer.price) {
-      return false;
-    }
-
-    let remainingCost = offer.price;
+    let remainingCost = price;
     if (this.inMissionScrapCollected > 0) {
       const deductInMission = Math.min(this.inMissionScrapCollected, remainingCost);
       this.inMissionScrapCollected -= deductInMission;
@@ -938,11 +1040,111 @@ export class GameScene extends Phaser.Scene {
     if (remainingCost > 0) {
       campaignManager.spendScrap(remainingCost);
     }
+    return true;
+  }
+
+  public purchaseShopMissile(offer: ShopMissileOffer): boolean {
+    if (this.flyingShopManager.getPurchasedIds().has(offer.id)) {
+      return false;
+    }
+    if (!this.deductShopScrap(offer.price)) {
+      return false;
+    }
 
     this.flyingShopManager.markPurchased(offer.id);
     campaignManager.setEquippedMissileId(offer.id);
     this.weaponSystem.setEquippedMissile(offer.id);
     return true;
+  }
+
+  public purchaseShopPartLimit(category: string, price: number): boolean {
+    if (campaignManager.isShipPartLimitUpgraded(category)) {
+      return false;
+    }
+    if (!this.deductShopScrap(price)) {
+      return false;
+    }
+    return campaignManager.upgradeShipPartLimit(category);
+  }
+
+  private handleXpCollected(xpGained: number): void {
+    const { levelsGained } = campaignManager.addPlayerXp(xpGained);
+    this.playerShip.levelDamageScaleBonus = campaignManager.getPlayerLevel() * 0.14;
+    if (levelsGained > 0) {
+      this.pendingLevelUps += levelsGained;
+      this.tryOpenLevelUpModal();
+    }
+  }
+
+  private tryOpenLevelUpModal(): void {
+    if (
+      this.pendingLevelUps <= 0 ||
+      this.isLevelUpModalOpen ||
+      this.isGameOver ||
+      this.isMenuMode
+    ) {
+      return;
+    }
+    const sector = this.currentMission?.sector ?? 1;
+    // Если все 3 способности и 3 слота модификаций заняты и все модификации 5 уровня, окно не открываем
+    if (
+      !campaignManager.shouldOfferNewAbility(sector) &&
+      !campaignManager.shouldOfferNewModification(sector) &&
+      !campaignManager.hasUpgradableModification()
+    ) {
+      this.pendingLevelUps = 0;
+      return;
+    }
+
+    this.pendingLevelUps -= 1;
+    this.isLevelUpModalOpen = true;
+    this.input.keyboard?.resetKeys();
+    this.playerShip.resetJoystick();
+    if (this.scene.isActive() && !this.scene.isPaused()) {
+      this.scene.pause();
+    }
+    window.dispatchEvent(
+      new CustomEvent('open-level-up-modal', {
+        detail: {
+          sector,
+          level: campaignManager.getPlayerLevel(),
+        },
+      }),
+    );
+  }
+
+  private getAbilityContext(): AbilityContext {
+    return {
+      playerShip: this.playerShip,
+      weaponSystem: this.weaponSystem,
+      enemyManager: this.enemyManager,
+      meteorManager: this.meteorManager,
+      scrapManager: this.scrapManager,
+      xpManager: this.xpManager,
+      particleManager: this.particleManager,
+      onEnemyKilled: (scoreGained, ex, ey, enemyType, isBoss) => {
+        this.handleEnemyKilled(scoreGained, ex, ey, enemyType, isBoss);
+      },
+      onScoreGained: (scoreGained) => {
+        this.score += scoreGained;
+        this.checkPhaseProgression();
+      },
+    };
+  }
+
+  public onLevelUpModalClosed(): void {
+    this.isLevelUpModalOpen = false;
+    this.applyCampaignUpgrades();
+    this.playerShip.levelDamageScaleBonus = campaignManager.getPlayerLevel() * 0.14;
+    this.abilityManager?.syncFromCampaign();
+    if (this.pendingLevelUps > 0 && !this.isGameOver && !this.isMenuMode) {
+      this.tryOpenLevelUpModal();
+      return;
+    }
+    if (this.scene.isPaused()) {
+      this.scene.resume();
+    }
+    this.checkMissionVictory();
   }
 
   private openFlyingShop(): void {
@@ -966,10 +1168,14 @@ export class GameScene extends Phaser.Scene {
     if (this.isMissionWon || this.isGameOver) return;
     this.isMissionWon = true;
 
-    // Сбор всех оставшихся на карте фрагментов металлолома
+    // Сбор всех оставшихся на карте фрагментов металлолома и кристаллов опыта
     this.scrapManager.collectAll(this.playerShip.x, this.playerShip.y, (scrapGained) => {
       this.inMissionScrapCollected += scrapGained;
     });
+    this.xpManager.collectAll(this.playerShip.x, this.playerShip.y, (xpGained) => {
+      campaignManager.addPlayerXp(xpGained);
+    });
+    campaignManager.clearLevelSnapshot();
 
     // 1. Останавливаем появление новых врагов и метеоритов
     this.enemyManager.stopSpawning();
@@ -1064,14 +1270,11 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private notifyPhaseChange(_phaseNumber: number): void {
-    // Окошко фаз убрано из игры
-  }
-
   private triggerGameOver(reason?: string): void {
     if (this.isGameOver) return;
     this.isGameOver = true;
     this.playerShip.isGameOver = true;
+    campaignManager.restoreLevelStateOnRetry();
 
     track('game_over', {
       run_id: campaignManager.getRunId(),

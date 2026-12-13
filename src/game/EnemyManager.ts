@@ -15,7 +15,7 @@ import {
 } from './constants';
 export type { RegularEnemyDef };
 export { REGULAR_ENEMY_DEFS };
-import { EnemyShip, EnemyBullet, EnemyType } from './types';
+import { EnemyShip, EnemyBullet } from './types';
 import { PlayerShip } from './PlayerShip';
 import { WeaponSystem } from './WeaponSystem';
 import { ParticleManager } from './ParticleManager';
@@ -129,16 +129,8 @@ export class EnemyManager {
     return this.activeBoss;
   }
 
-  public isBossSpawned(): boolean {
-    return this.bossSpawned;
-  }
-
   public getEnemies(): EnemyShip[] {
     return this.enemies;
-  }
-
-  public getEnemyBullets(): EnemyBullet[] {
-    return this.enemyBullets;
   }
 
   public getCurrentPhaseInfo(): PhaseInfo {
@@ -162,10 +154,6 @@ export class EnemyManager {
         enemy.hp = Math.max(1, Math.min(enemy.maxHp, Math.round(enemy.hp * ratio)));
       }
     }
-  }
-
-  public getPhase(): number {
-    return this.currentPhase;
   }
 
   public reset(): void {
@@ -266,7 +254,7 @@ export class EnemyManager {
         const maxBatch = this.currentMission.sector >= 3 ? 4 : 3;
         const batchCount = Math.min(remaining, Phaser.Math.Between(minBatch, maxBatch));
         for (let i = 0; i < batchCount; i++) {
-          this.spawnRandomEnemy(cam, survivalTime);
+          this.spawnRandomEnemy(cam);
           this.spawnedRegularCount += 1;
         }
       }
@@ -276,7 +264,7 @@ export class EnemyManager {
       this.currentSpawnInterval = Math.max(0.05, (0.4 - survivalTime * 0.005) / spawnIntensity);
       while (this.spawnTimer >= this.currentSpawnInterval) {
         this.spawnTimer -= this.currentSpawnInterval;
-        this.spawnRandomEnemy(cam, survivalTime);
+        this.spawnRandomEnemy(cam);
       }
     }
   }
@@ -355,7 +343,7 @@ export class EnemyManager {
     }
   }
 
-  private spawnRandomEnemy(cam: Phaser.Cameras.Scene2D.Camera, survivalTime: number): void {
+  private spawnRandomEnemy(cam: Phaser.Cameras.Scene2D.Camera): void {
     const viewLeft = cam.worldView.x;
     const viewTop = cam.worldView.y;
     const viewRight = cam.worldView.right;
@@ -809,7 +797,7 @@ export class EnemyManager {
           const baseDamage = laser.damage ?? BLASTER_DAMAGE;
           const isBoss = enemy.type === 'boss' || !!enemy.isBoss || this.activeBoss === enemy;
           const damage = (isBoss && weaponSystem.hasAnnihilationProtocol)
-            ? baseDamage * 1.3
+            ? baseDamage * (1 + weaponSystem.annihilationBossBonus)
             : baseDamage;
           enemy.hp -= damage;
 
@@ -995,7 +983,7 @@ export class EnemyManager {
           this.activeBoss === splashTarget;
         const splashDamage =
           splashIsBoss && weaponSystem.hasAnnihilationProtocol
-            ? splashBaseDamage * 1.3
+            ? splashBaseDamage * (1 + weaponSystem.annihilationBossBonus)
             : splashBaseDamage;
         splashTarget.hp -= splashDamage;
         if (splashTarget.hp <= 0) {
@@ -1181,8 +1169,10 @@ export class EnemyManager {
     particleManager: ParticleManager,
     onGameOver: () => void,
     onEnemyKilled?: (score: number, x: number, y: number, enemyType?: EnemyShip['type'], isBoss?: boolean) => void,
+    onReflectBullet?: (x: number, y: number, angle: number, damage: number) => void,
   ): void {
-    // 1. Попадание красных плазменных зарядов в корабль игрока
+    // 1. Попадание красных плазменных зарядов в корабль игрока (или отражение Зеркальным куполом)
+    const bulletHitRadius = player.isMirrorShieldActive ? 34 : 16;
     for (let b = this.enemyBullets.length - 1; b >= 0; b--) {
       const bullet = this.enemyBullets[b];
       const dist = Phaser.Math.Distance.Between(
@@ -1192,7 +1182,21 @@ export class EnemyManager {
         bullet.sprite.y,
       );
 
-      if (dist < 16) {
+      if (dist < bulletHitRadius) {
+        if (player.isMirrorShieldActive) {
+          const bx = bullet.sprite.x;
+          const by = bullet.sprite.y;
+          const target = this.findNearestEnemy(bx, by, 700);
+          const reflectAngle = target
+            ? Phaser.Math.Angle.Between(bx, by, target.sprite.x, target.sprite.y)
+            : Math.atan2(-bullet.vy, -bullet.vx);
+          onReflectBullet?.(bx, by, reflectAngle, Math.max(8, bullet.damage));
+          particleManager.spawnHitSparks(bx, by);
+          bullet.sprite.destroy();
+          this.enemyBullets.splice(b, 1);
+          continue;
+        }
+
         const isDead = player.takeDamage(bullet.damage);
         soundFx.playHit();
         this.scene.cameras.main.shake(140, 0.007);
@@ -1208,17 +1212,23 @@ export class EnemyManager {
       }
     }
 
-    // 2. Кинетический таран при форсаже
-    if (player.hasRamSpikes && player.isDashing) {
+    // 2. Кинетический таран (форсаж с шипами ИЛИ способность «Таранное поле»)
+    if ((player.hasRamSpikes && player.isDashing) || player.isRamming) {
+      const levelScale = 1 + Math.max(0, player.levelDamageScaleBonus || 0);
+      const ramDamage = player.isRamming ? Math.round(45 * levelScale) : Math.round(20 * levelScale);
+      const ramRadiusBonus = player.isRamming ? 28 : 20;
       for (let e = this.enemies.length - 1; e >= 0; e--) {
         const enemy = this.enemies[e];
         const dist = Phaser.Math.Distance.Between(player.x, player.y, enemy.sprite.x, enemy.sprite.y);
-        if (dist < enemy.radius + 20) {
+        if (dist < enemy.radius + ramRadiusBonus) {
           soundFx.playExplosion();
           particleManager.spawnExplosion(enemy.sprite.x, enemy.sprite.y);
-          enemy.hp -= 20;
-          enemy.sprite.setTint(0xffffff);
+          enemy.hp -= ramDamage;
+          enemy.sprite.setTint(0xfb923c);
           enemy.isHitFlash = 0.08;
+          const pushAngle = Math.atan2(enemy.sprite.y - player.y, enemy.sprite.x - player.x);
+          enemy.knockbackVx = (enemy.knockbackVx ?? 0) + Math.cos(pushAngle) * (enemy.isBoss ? 120 : 420);
+          enemy.knockbackVy = (enemy.knockbackVy ?? 0) + Math.sin(pushAngle) * (enemy.isBoss ? 120 : 420);
           if (enemy.hp <= 0) {
             this.destroyEnemy(e, particleManager, onEnemyKilled);
           }
@@ -1228,7 +1238,7 @@ export class EnemyManager {
     }
 
     // 3. Контактное столкновение вражеских кораблей со звездолетом игрока
-    if (player.invulnTimer > 0 || player.isDashing) return;
+    if (player.invulnTimer > 0 || player.isDashing || player.isInStasis) return;
 
     for (const enemy of this.enemies) {
       const dist = Phaser.Math.Distance.Between(
@@ -1249,6 +1259,233 @@ export class EnemyManager {
           onGameOver();
         }
         break;
+      }
+    }
+  }
+
+  /**
+   * Импульс самозащиты (модификация self_defense_pulse):
+   * уничтожает ближайшие вражеские снаряды, сильно отталкивает врагов и наносит малый урон.
+   */
+  public triggerSelfDefensePulse(
+    px: number,
+    py: number,
+    particleManager: ParticleManager,
+    onEnemyKilled?: (
+      score: number,
+      x: number,
+      y: number,
+      enemyType?: EnemyShip['type'],
+      isBoss?: boolean,
+    ) => void,
+  ): void {
+    const pulseRadius = 250;
+    const pulseDamage = 1.5;
+
+    this.spawnMissileExplosionRing(px, py, pulseRadius, 0x22d3ee);
+    this.spawnMissileExplosionRing(px, py, pulseRadius * 0.6, 0xa5f3fc);
+
+    for (let b = this.enemyBullets.length - 1; b >= 0; b--) {
+      const bullet = this.enemyBullets[b];
+      if (!bullet.sprite?.active) {
+        this.enemyBullets.splice(b, 1);
+        continue;
+      }
+      const dist = Phaser.Math.Distance.Between(px, py, bullet.sprite.x, bullet.sprite.y);
+      if (dist <= pulseRadius) {
+        particleManager.spawnHitSparks(bullet.sprite.x, bullet.sprite.y);
+        bullet.sprite.destroy();
+        this.enemyBullets.splice(b, 1);
+      }
+    }
+
+    for (let e = this.enemies.length - 1; e >= 0; e--) {
+      const enemy = this.enemies[e];
+      if (!enemy.sprite?.active || enemy.hp <= 0) continue;
+
+      const dx = enemy.sprite.x - px;
+      const dy = enemy.sprite.y - py;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= pulseRadius + enemy.radius) {
+        const pushAngle = dist > 0.001 ? Math.atan2(dy, dx) : Phaser.Math.FloatBetween(0, Math.PI * 2);
+        const impulse = enemy.isBoss ? 140 : 460;
+        enemy.knockbackVx = (enemy.knockbackVx ?? 0) + Math.cos(pushAngle) * impulse;
+        enemy.knockbackVy = (enemy.knockbackVy ?? 0) + Math.sin(pushAngle) * impulse;
+
+        enemy.hp -= pulseDamage;
+        enemy.sprite.setTint(0x67e8f9);
+        enemy.isHitFlash = 0.08;
+        if (enemy.hp <= 0) {
+          this.destroyEnemy(e, particleManager, onEnemyKilled);
+        }
+      }
+    }
+  }
+
+  public triggerEmpPulse(
+    px: number,
+    py: number,
+    radius: number,
+    damage: number,
+    slowDuration: number,
+    particleManager: ParticleManager,
+    onEnemyKilled?: (score: number, x: number, y: number, enemyType?: EnemyShip['type'], isBoss?: boolean) => void,
+  ): void {
+    this.spawnMissileExplosionRing(px, py, radius, 0x818cf8);
+    this.spawnMissileExplosionRing(px, py, radius * 0.65, 0xc7d2fe);
+
+    for (let b = this.enemyBullets.length - 1; b >= 0; b--) {
+      const bullet = this.enemyBullets[b];
+      if (!bullet.sprite?.active) {
+        this.enemyBullets.splice(b, 1);
+        continue;
+      }
+      if (Phaser.Math.Distance.Between(px, py, bullet.sprite.x, bullet.sprite.y) <= radius) {
+        particleManager.spawnHitSparks(bullet.sprite.x, bullet.sprite.y);
+        bullet.sprite.destroy();
+        this.enemyBullets.splice(b, 1);
+      }
+    }
+
+    for (let e = this.enemies.length - 1; e >= 0; e--) {
+      const enemy = this.enemies[e];
+      if (!enemy.sprite?.active || enemy.hp <= 0) continue;
+      if (Phaser.Math.Distance.Between(px, py, enemy.sprite.x, enemy.sprite.y) <= radius + enemy.radius) {
+        enemy.slowTimer = Math.max(enemy.slowTimer ?? 0, slowDuration);
+        enemy.slowMultiplier = 0.25;
+        enemy.hp -= damage;
+        enemy.sprite.setTint(0xa5b4fc);
+        enemy.isHitFlash = 0.12;
+        if (enemy.hp <= 0) {
+          this.destroyEnemy(e, particleManager, onEnemyKilled);
+        }
+      }
+    }
+  }
+
+  public triggerStasisShockwave(
+    px: number,
+    py: number,
+    radius: number,
+    damage: number,
+    particleManager: ParticleManager,
+    onEnemyKilled?: (score: number, x: number, y: number, enemyType?: EnemyShip['type'], isBoss?: boolean) => void,
+  ): void {
+    this.spawnMissileExplosionRing(px, py, radius, 0xa78bfa);
+    for (let b = this.enemyBullets.length - 1; b >= 0; b--) {
+      const bullet = this.enemyBullets[b];
+      if (!bullet.sprite?.active) {
+        this.enemyBullets.splice(b, 1);
+        continue;
+      }
+      if (Phaser.Math.Distance.Between(px, py, bullet.sprite.x, bullet.sprite.y) <= radius) {
+        bullet.sprite.destroy();
+        this.enemyBullets.splice(b, 1);
+      }
+    }
+    this.applyAreaBurst(px, py, radius, damage, particleManager, onEnemyKilled, 520, 0xddd6fe);
+  }
+
+  public applyAreaBurst(
+    px: number,
+    py: number,
+    radius: number,
+    damage: number,
+    particleManager: ParticleManager,
+    onEnemyKilled?: (score: number, x: number, y: number, enemyType?: EnemyShip['type'], isBoss?: boolean) => void,
+    pushForce = 300,
+    tint = 0xe879f9,
+  ): void {
+    this.spawnMissileExplosionRing(px, py, radius, tint);
+    for (let e = this.enemies.length - 1; e >= 0; e--) {
+      const enemy = this.enemies[e];
+      if (!enemy.sprite?.active || enemy.hp <= 0) continue;
+      const dx = enemy.sprite.x - px;
+      const dy = enemy.sprite.y - py;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= radius + enemy.radius) {
+        const pushAngle = dist > 0.001 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+        const impulse = enemy.isBoss ? pushForce * 0.25 : pushForce;
+        enemy.knockbackVx = (enemy.knockbackVx ?? 0) + Math.cos(pushAngle) * impulse;
+        enemy.knockbackVy = (enemy.knockbackVy ?? 0) + Math.sin(pushAngle) * impulse;
+        enemy.hp -= damage;
+        enemy.sprite.setTint(tint);
+        enemy.isHitFlash = 0.1;
+        if (enemy.hp <= 0) {
+          this.destroyEnemy(e, particleManager, onEnemyKilled);
+        }
+      }
+    }
+  }
+
+  public applyBeamDamage(
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    halfWidth: number,
+    damage: number,
+    particleManager: ParticleManager,
+    onEnemyKilled?: (score: number, x: number, y: number, enemyType?: EnemyShip['type'], isBoss?: boolean) => void,
+  ): void {
+    const segDx = x2 - x1;
+    const segDy = y2 - y1;
+    const segLenSq = segDx * segDx + segDy * segDy;
+    if (segLenSq < 1) return;
+
+    for (let e = this.enemies.length - 1; e >= 0; e--) {
+      const enemy = this.enemies[e];
+      if (!enemy.sprite?.active || enemy.hp <= 0) continue;
+      const t = Phaser.Math.Clamp(
+        ((enemy.sprite.x - x1) * segDx + (enemy.sprite.y - y1) * segDy) / segLenSq,
+        0,
+        1,
+      );
+      const projX = x1 + t * segDx;
+      const projY = y1 + t * segDy;
+      const dist = Phaser.Math.Distance.Between(enemy.sprite.x, enemy.sprite.y, projX, projY);
+      if (dist <= enemy.radius + halfWidth) {
+        enemy.hp -= damage;
+        enemy.sprite.setTint(0x7dd3fc);
+        enemy.isHitFlash = 0.08;
+        particleManager.spawnHitSparks(enemy.sprite.x, enemy.sprite.y);
+        if (enemy.hp <= 0) {
+          this.destroyEnemy(e, particleManager, onEnemyKilled);
+        }
+      }
+    }
+  }
+
+  public addGravityWell(
+    x: number,
+    y: number,
+    radius: number,
+    duration: number,
+    pullForce: number,
+    color = 0xe879f9,
+  ): void {
+    this.gravityWells.push({
+      x,
+      y,
+      radius,
+      life: duration,
+      maxLife: duration,
+      pullForce,
+      color,
+    });
+  }
+
+  public pushEnemiesAway(px: number, py: number, radius: number, force: number): void {
+    for (const enemy of this.enemies) {
+      if (!enemy.sprite?.active || enemy.hp <= 0) continue;
+      const dx = enemy.sprite.x - px;
+      const dy = enemy.sprite.y - py;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= radius + enemy.radius) {
+        const angle = dist > 0.001 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+        const impulse = enemy.isBoss ? force * 0.25 : force;
+        enemy.knockbackVx = (enemy.knockbackVx ?? 0) + Math.cos(angle) * impulse;
+        enemy.knockbackVy = (enemy.knockbackVy ?? 0) + Math.sin(angle) * impulse;
       }
     }
   }

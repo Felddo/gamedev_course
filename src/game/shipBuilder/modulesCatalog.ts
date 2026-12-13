@@ -758,12 +758,10 @@ export const DEFAULT_UNLOCKED_MODULES: string[] = SHIP_MODULES_CATALOG
 // Кэш для быстрого поиска
 const MODULE_BY_ID = new Map<string, ShipModule>();
 const MODULE_BY_PART_ID = new Map<string, ShipModule>();
-const CURATED_PART_IDS = new Set<string>();
 
 SHIP_MODULES_CATALOG.forEach((mod) => {
   MODULE_BY_ID.set(mod.id, mod);
   MODULE_BY_PART_ID.set(mod.partId, mod);
-  CURATED_PART_IDS.add(mod.partId);
 });
 
 export function getModuleById(id: string): ShipModule | undefined {
@@ -772,14 +770,6 @@ export function getModuleById(id: string): ShipModule | undefined {
 
 export function getModuleByPartId(partId: string): ShipModule | undefined {
   return MODULE_BY_PART_ID.get(partId);
-}
-
-export function getAllShipModules(): ShipModule[] {
-  return [...SHIP_MODULES_CATALOG];
-}
-
-export function isCuratedPart(partId: string): boolean {
-  return CURATED_PART_IDS.has(partId);
 }
 
 export function isModuleRewardMission(missionId: string): boolean {
@@ -805,13 +795,6 @@ export function isModuleAvailableForPurchase(
     return completedMissions.includes('2-5') || currentSector >= 3;
   }
   return false;
-}
-
-export function getMissionRewardTier(missionId: string): number {
-  if (missionId === '1-1' || missionId === '1-3') return 1;
-  if (missionId === '2-1' || missionId === '2-3') return 2;
-  if (missionId === '3-1' || missionId === '3-3') return 3;
-  return 1;
 }
 
 export function getModuleRarity(mod?: ShipModule | null): ModuleRarityConfig {
@@ -845,11 +828,6 @@ export function getModuleStatsLines(mod?: ShipModule | null, category?: string):
     default:
       return ['+10% мощности'];
   }
-}
-
-export function getModuleAdvantageText(mod?: ShipModule | null, category?: string): string {
-  const lines = getModuleStatsLines(mod, category);
-  return lines.join(' / ');
 }
 
 /**

@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { SpaceStation, LaserProjectile } from './types';
 import { WeaponSystem } from './WeaponSystem';
 import { ParticleManager } from './ParticleManager';
-import { EnemyManager } from './EnemyManager';
 import { MeteorManager } from './MeteorManager';
 import { PlayerShip } from './PlayerShip';
 import { soundFx } from './audio';
@@ -70,10 +69,6 @@ export class SpaceStationManager {
     this.targetedStation = station;
   }
 
-  public getHoveredStation(): SpaceStation | null {
-    return this.hoveredStation;
-  }
-
   public updateHover(worldX: number, worldY: number): void {
     let found: SpaceStation | null = null;
     for (const station of this.stations) {
@@ -94,18 +89,25 @@ export class SpaceStationManager {
     }
   }
 
-  public toggleTargetStationAt(worldX: number, worldY: number): boolean {
+  public toggleTargetStationAt(
+    worldX: number,
+    worldY: number,
+    canTarget?: (station: SpaceStation) => boolean,
+  ): boolean {
     for (const station of this.stations) {
       if (this.isPointInsideStation(worldX, worldY, station, 35)) {
         if (this.targetedStation === station) {
           // Отмена стрельбы по базе при повторном нажатии
           this.targetedStation = null;
           soundFx.playUiHover();
-        } else {
-          // Захват базы: корабль стреляет исключительно в нее
-          this.targetedStation = station;
-          soundFx.playUiClick();
+          return true;
         }
+        if (canTarget && !canTarget(station)) {
+          return false;
+        }
+        // Захват базы: корабль стреляет исключительно в нее
+        this.targetedStation = station;
+        soundFx.playUiClick();
         return true;
       }
     }
@@ -583,8 +585,6 @@ export class SpaceStationManager {
   public checkLaserCollisions(
     weaponSystem: WeaponSystem,
     particleManager: ParticleManager,
-    onScoreGained: (score: number, x?: number, y?: number) => void,
-    enemyManager: EnemyManager,
     meteorManager: MeteorManager,
     playerShip: PlayerShip,
   ): void {
@@ -635,8 +635,6 @@ export class SpaceStationManager {
             this.destroyStation(
               s,
               particleManager,
-              onScoreGained,
-              enemyManager,
               meteorManager,
               playerShip,
             );
@@ -656,8 +654,6 @@ export class SpaceStationManager {
     radius: number,
     damage: number,
     particleManager: ParticleManager,
-    onScoreGained: (score: number, x?: number, y?: number) => void,
-    enemyManager: EnemyManager,
     meteorManager: MeteorManager,
     playerShip: PlayerShip,
   ): void {
@@ -672,8 +668,6 @@ export class SpaceStationManager {
           this.destroyStation(
             s,
             particleManager,
-            onScoreGained,
-            enemyManager,
             meteorManager,
             playerShip,
           );
@@ -691,8 +685,6 @@ export class SpaceStationManager {
   public destroyStation(
     index: number,
     particleManager: ParticleManager,
-    onScoreGained: (score: number, x?: number, y?: number) => void,
-    enemyManager: EnemyManager,
     meteorManager: MeteorManager,
     playerShip: PlayerShip,
   ): void {
@@ -703,7 +695,6 @@ export class SpaceStationManager {
     const sy = station.sprite.y;
     const expRadius = station.explosionRadius;
     const expDamage = station.explosionDamage;
-    const xpReward = station.xpReward;
 
     soundFx.playExplosion();
     this.scene.cameras.main.shake(360, 0.018);

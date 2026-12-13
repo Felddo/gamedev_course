@@ -101,79 +101,72 @@
       </kbd>
     </button>
 
-    <!-- Тактические круглые кнопки способностей (SHIFT — Форсаж, Q — Овердрайв) -->
+    <!-- Тактические круглые кнопки способностей (равносторонний треугольник: SHIFT, Q, E) -->
     <aside id="dash-hud" class="dash-hud hidden" aria-label="Тактические способности корабля">
-      <!-- Способность 1: Форсаж (SHIFT) -->
-      <div class="ability-slot" id="dash-ability-slot">
-        <button type="button" class="ability-circle-btn dash-circle-btn" id="dash-trigger-card"
-          title="Ракетный форсаж [SHIFT]" aria-label="Ракетный форсаж [SHIFT]" style="--ability-fill: 100;">
+      <!-- Слот 1: SHIFT (нижний левый угол треугольника) -->
+      <div class="ability-slot ability-slot--0 is-locked" id="ability-slot-0">
+        <button type="button" class="ability-circle-btn is-locked" id="ability-btn-0"
+          title="Слот способности 1 [SHIFT]" aria-label="Способность 1 [SHIFT]" style="--ability-fill: 0;">
           <div class="ability-fill-sweep" aria-hidden="true"></div>
           <svg class="ability-ring-svg" viewBox="0 0 100 100" aria-hidden="true">
             <circle class="ability-ring-track" cx="50" cy="50" r="45"></circle>
             <circle class="ability-ring-progress" cx="50" cy="50" r="45" pathLength="100"></circle>
           </svg>
           <div class="ability-inner-ring" aria-hidden="true"></div>
-
-          <!-- Значок двигателя ракеты -->
-          <div class="dash-engine-wrap" id="dash-engine-icon">
-            <svg class="dash-engine-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="13" y="2" width="10" height="4" rx="1.5" fill="#34d399" fill-opacity="0.9" />
-              <line x1="18" y1="2" x2="18" y2="6" stroke="#022c22" stroke-width="1.5" />
-              <path d="M12 6 H24 L22 13 H14 L12 6 Z" fill="#042f2e" stroke="#10b981" stroke-width="1.5"
-                stroke-linejoin="round" />
-              <line x1="13.5" y1="9.5" x2="22.5" y2="9.5" stroke="#34d399" stroke-width="1.2" />
-              <rect x="11.5" y="13" width="13" height="3" rx="1" fill="#065f46" stroke="#34d399" stroke-width="1.2" />
-              <path d="M14 16 L8 24 H28 L22 16 Z" fill="#064e3b" stroke="#34d399" stroke-width="1.6"
-                stroke-linejoin="round" />
-              <line x1="11" y1="20" x2="25" y2="20" stroke="#10b981" stroke-width="1.2" />
-              <g class="dash-flame-group">
-                <path class="flame-outer" d="M10 24.5 L18 35 L26 24.5 Q18 28 10 24.5 Z" fill="#f97316" />
-                <path class="flame-mid" d="M12.5 24.5 L18 32 L23.5 24.5 Q18 27 12.5 24.5 Z" fill="#facc15" />
-                <path class="flame-core" d="M15 24.5 L18 29 L21 24.5 Q18 26 15 24.5 Z" fill="#ffffff" />
-              </g>
+          <div class="ability-icon-wrap" id="ability-icon-0">
+            <svg class="ability-lock-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="9" y="16" width="18" height="13" rx="2.5" fill="#0f172a" stroke="#475569" stroke-width="1.8"/>
+              <path d="M13 16 V12 C13 9 15.2 7 18 7 C20.8 7 23 9 23 12 V16" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="18" cy="22" r="2" fill="#64748b"/>
             </svg>
           </div>
-
-          <span class="ability-timer-badge" id="dash-timer-text"></span>
+          <span class="ability-timer-badge" id="ability-timer-0"></span>
         </button>
-        <kbd class="ability-key-hint" id="dash-key-btn">SHIFT</kbd>
+        <kbd class="ability-key-hint" id="ability-key-0">SHIFT</kbd>
       </div>
 
-      <!-- Способность 2: Боевой овердрайв (Q) -->
-      <div class="ability-slot" id="super-ability-slot">
-        <button type="button" class="ability-circle-btn super-circle-btn" id="super-trigger-card"
-          title="Боевой режим овердрайва [Q]" aria-label="Боевой режим овердрайва [Q]" style="--ability-fill: 100;">
+      <!-- Слот 2: Q (верхняя вершина треугольника) -->
+      <div class="ability-slot ability-slot--1 is-locked" id="ability-slot-1">
+        <button type="button" class="ability-circle-btn is-locked" id="ability-btn-1"
+          title="Слот способности 2 [Q]" aria-label="Способность 2 [Q]" style="--ability-fill: 0;">
           <div class="ability-fill-sweep" aria-hidden="true"></div>
           <svg class="ability-ring-svg" viewBox="0 0 100 100" aria-hidden="true">
             <circle class="ability-ring-track" cx="50" cy="50" r="45"></circle>
             <circle class="ability-ring-progress" cx="50" cy="50" r="45" pathLength="100"></circle>
           </svg>
           <div class="ability-inner-ring" aria-hidden="true"></div>
-
-          <!-- Значок боевого овердрайва -->
-          <div class="super-tank-icon-wrap" id="super-tank-icon">
-            <svg class="super-tank-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="9" y="8" width="18" height="20" rx="3" fill="#064e3b" stroke="#34d399" stroke-width="1.4" />
-              <rect x="4" y="6" width="4" height="18" rx="1.5" fill="#042f2e" stroke="#10b981" stroke-width="1.2" />
-              <polygon points="4,6 6,2 8,6" fill="#ef4444" />
-              <rect x="28" y="6" width="4" height="18" rx="1.5" fill="#042f2e" stroke="#10b981" stroke-width="1.2" />
-              <polygon points="28,6 30,2 32,6" fill="#ef4444" />
-              <circle cx="18" cy="18" r="5" fill="#0f766e" stroke="#34d399" stroke-width="1.2" />
-              <rect x="16.5" y="2" width="3" height="11" fill="#34d399" />
-              <polygon points="10,28 8,33 13,33 12,28" fill="#065f46" stroke="#34d399" stroke-width="1" />
-              <polygon points="24,28 23,33 28,33 26,28" fill="#065f46" stroke="#34d399" stroke-width="1" />
-              <g class="super-flame-group">
-                <path d="M9 33 L10.5 36.5 L12 33 Z" fill="#f97316" />
-                <path d="M24 33 L25.5 36.5 L27 33 Z" fill="#f97316" />
-                <path d="M9.8 33 L10.5 35.5 L11.2 33 Z" fill="#facc15" />
-                <path d="M24.8 33 L25.5 35.5 L26.2 33 Z" fill="#facc15" />
-              </g>
+          <div class="ability-icon-wrap" id="ability-icon-1">
+            <svg class="ability-lock-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="9" y="16" width="18" height="13" rx="2.5" fill="#0f172a" stroke="#475569" stroke-width="1.8"/>
+              <path d="M13 16 V12 C13 9 15.2 7 18 7 C20.8 7 23 9 23 12 V16" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="18" cy="22" r="2" fill="#64748b"/>
             </svg>
           </div>
-
-          <span class="ability-timer-badge" id="super-timer-text"></span>
+          <span class="ability-timer-badge" id="ability-timer-1"></span>
         </button>
-        <kbd class="ability-key-hint super-key-hint" id="super-key-btn">Q</kbd>
+        <kbd class="ability-key-hint" id="ability-key-1">Q</kbd>
+      </div>
+
+      <!-- Слот 3: E (нижний правый угол треугольника) -->
+      <div class="ability-slot ability-slot--2 is-locked" id="ability-slot-2">
+        <button type="button" class="ability-circle-btn is-locked" id="ability-btn-2"
+          title="Слот способности 3 [E]" aria-label="Способность 3 [E]" style="--ability-fill: 0;">
+          <div class="ability-fill-sweep" aria-hidden="true"></div>
+          <svg class="ability-ring-svg" viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="ability-ring-track" cx="50" cy="50" r="45"></circle>
+            <circle class="ability-ring-progress" cx="50" cy="50" r="45" pathLength="100"></circle>
+          </svg>
+          <div class="ability-inner-ring" aria-hidden="true"></div>
+          <div class="ability-icon-wrap" id="ability-icon-2">
+            <svg class="ability-lock-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="9" y="16" width="18" height="13" rx="2.5" fill="#0f172a" stroke="#475569" stroke-width="1.8"/>
+              <path d="M13 16 V12 C13 9 15.2 7 18 7 C20.8 7 23 9 23 12 V16" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="18" cy="22" r="2" fill="#64748b"/>
+            </svg>
+          </div>
+          <span class="ability-timer-badge" id="ability-timer-2"></span>
+        </button>
+        <kbd class="ability-key-hint" id="ability-key-2">E</kbd>
       </div>
     </aside>
 

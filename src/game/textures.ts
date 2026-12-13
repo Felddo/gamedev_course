@@ -161,4 +161,24 @@ function createScrapMetalTexture(scene: Phaser.Scene): void {
 
   g.generateTexture('scrap_metal_icon', 28, 28);
   g.destroy();
+
+  // Иконка голубого треугольного кристалла опыта (XP)
+  const xpG = scene.add.graphics();
+  // Мягкое внешнее голубое свечение
+  xpG.fillStyle(0x0284c7, 0.28);
+  xpG.fillTriangle(14, 1, 26, 23, 2, 23);
+  // Основной ярко-голубой треугольник
+  xpG.fillStyle(0x38bdf8, 0.96);
+  xpG.fillTriangle(14, 3, 24, 21, 4, 21);
+  // Внутренний светлый кристальный блик
+  xpG.fillStyle(0xbae6fd, 0.9);
+  xpG.fillTriangle(14, 7, 19, 18, 9, 18);
+  // Ослепительное ядро
+  xpG.fillStyle(0xffffff, 1.0);
+  xpG.fillCircle(14, 15, 2.0);
+  // Четкая неоновая окантовка
+  xpG.lineStyle(1.4, 0x7dd3fc, 0.98);
+  xpG.strokeTriangle(14, 3, 24, 21, 4, 21);
+  xpG.generateTexture('xp_triangle_icon', 28, 26);
+  xpG.destroy();
 }

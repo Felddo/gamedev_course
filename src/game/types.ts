@@ -37,6 +37,8 @@ export interface LaserProjectile {
   prevTrailY?: number;
   missileUid?: number;
   isSubProjectile?: boolean;
+  isHoming?: boolean;
+  homingTarget?: EnemyShip | null;
 }
 
 /**
@@ -124,9 +126,6 @@ export interface CosmicDustParticle {
   baseAlpha: number;
   pulsePhase: number;
 }
-
-// Алиас для обратной совместимости
-export type FalloutEmber = CosmicDustParticle;
 
 /**
  * Двигающаяся звезда космического фона с эффектом параллакса

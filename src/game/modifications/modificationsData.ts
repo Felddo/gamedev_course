@@ -1,6 +1,6 @@
 /**
  * Система модификаций корабля (Ship Modifications System).
- * Централизованный каталог 8 модификаций по мотивам Soul Knight.
+ * Централизованный каталог 10 модификаций по мотивам Soul Knight.
  */
 
 export type ModificationCategory = 'utility' | 'weapon' | 'resources' | 'defense' | 'mobility';
@@ -13,6 +13,7 @@ export interface ShipModification {
   bonusValue: string;
   shortDesc: string;
   description?: string;
+  levelValues: [number, number, number, number, number];
   accentColor: string;
   secondaryColor: string;
   badgeBg: string;
@@ -26,8 +27,9 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     name: 'Улучшенная система наведения',
     category: 'utility',
     categoryLabel: 'ПОЛЕЗНОСТЬ',
-    bonusValue: '+25% ДАЛЬНОСТЬ НАВЕДЕНИЯ',
-    shortDesc: 'Увеличивает радиус обнаружения и автонаведения на врагов на 25%',
+    bonusValue: '+8% ДАЛЬНОСТЬ НАВЕДЕНИЯ',
+    shortDesc: 'Увеличивает радиус обнаружения и автонаведения на врагов на 8%',
+    levelValues: [0.08, 0.14, 0.20, 0.26, 0.32],
     accentColor: '#06b6d4',
     secondaryColor: '#0891b2',
     badgeBg: 'rgba(6, 182, 212, 0.16)',
@@ -57,8 +59,9 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     name: 'Магнитный сборщик',
     category: 'utility',
     categoryLabel: 'ПОЛЕЗНОСТЬ',
-    bonusValue: '+60% РАДИУС СБОРА',
-    shortDesc: 'Притягивает металлолом к кораблю с увеличенной на 60% дистанции',
+    bonusValue: '+20% РАДИУС СБОРА',
+    shortDesc: 'Притягивает металлолом и опыт к кораблю с увеличенной на 20% дистанции',
+    levelValues: [0.20, 0.35, 0.50, 0.65, 0.80],
     accentColor: '#38bdf8',
     secondaryColor: '#0284c7',
     badgeBg: 'rgba(56, 189, 248, 0.16)',
@@ -87,8 +90,9 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     name: 'Ускоренный конденсатор',
     category: 'weapon',
     categoryLabel: 'ОРУЖИЕ',
-    bonusValue: '+35% СКОРОСТРЕЛЬНОСТЬ',
-    shortDesc: 'Увеличивает темп стрельбы всех установленных пушек на 35%',
+    bonusValue: '+10% СКОРОСТРЕЛЬНОСТЬ',
+    shortDesc: 'Увеличивает темп стрельбы всех установленных пушек на 10%',
+    levelValues: [0.10, 0.18, 0.26, 0.34, 0.42],
     accentColor: '#f59e0b',
     secondaryColor: '#d97706',
     badgeBg: 'rgba(245, 158, 11, 0.16)',
@@ -116,8 +120,9 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     name: 'Усиленные стволы',
     category: 'weapon',
     categoryLabel: 'ОРУЖИЕ',
-    bonusValue: '+20% УРОН / -10% ТЕМП',
-    shortDesc: 'Увеличивает урон пушек на 20%, но снижает скорострельность на 10%',
+    bonusValue: '+8% УРОН / -10% ТЕМП',
+    shortDesc: 'Увеличивает урон пушек на 8%, но снижает скорострельность на 10%',
+    levelValues: [0.08, 0.14, 0.20, 0.26, 0.32],
     accentColor: '#ef4444',
     secondaryColor: '#b91c1c',
     badgeBg: 'rgba(239, 68, 68, 0.16)',
@@ -147,8 +152,9 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     name: 'Переработчик обломков',
     category: 'resources',
     categoryLabel: 'РЕСУРСЫ',
-    bonusValue: '+20% МЕТАЛЛОЛОМА',
-    shortDesc: 'Увеличивает количество металлолома, выпадающего из врагов, на 20%',
+    bonusValue: '+10% МЕТАЛЛОЛОМА',
+    shortDesc: 'Увеличивает количество металлолома, выпадающего из врагов, на 10%',
+    levelValues: [0.10, 0.18, 0.26, 0.34, 0.42],
     accentColor: '#eab308',
     secondaryColor: '#ca8a04',
     badgeBg: 'rgba(234, 179, 8, 0.16)',
@@ -177,8 +183,9 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     name: 'Усиленная броня',
     category: 'defense',
     categoryLabel: 'ЗАЩИТА',
-    bonusValue: '-35% ВХОДЯЩИЙ УРОН',
-    shortDesc: 'Уменьшает весь получаемый кораблём урон на 35%',
+    bonusValue: '-10% ВХОДЯЩИЙ УРОН',
+    shortDesc: 'Уменьшает весь получаемый кораблём урон на 10%',
+    levelValues: [0.10, 0.17, 0.24, 0.31, 0.38],
     accentColor: '#10b981',
     secondaryColor: '#059669',
     badgeBg: 'rgba(168, 85, 247, 0.16)',
@@ -202,8 +209,9 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     name: 'Форсажные двигатели',
     category: 'mobility',
     categoryLabel: 'МОБИЛЬНОСТЬ',
-    bonusValue: '+35% СКОРОСТЬ ХОДА',
-    shortDesc: 'Увеличивает скорость передвижения корабля на 35%',
+    bonusValue: '+10% СКОРОСТЬ ХОДА',
+    shortDesc: 'Увеличивает скорость передвижения корабля на 10%',
+    levelValues: [0.10, 0.17, 0.24, 0.31, 0.38],
     accentColor: '#0ea5e9',
     secondaryColor: '#0284c7',
     badgeBg: 'rgba(14, 165, 233, 0.16)',
@@ -230,8 +238,9 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     name: 'Протокол уничтожения',
     category: 'weapon',
     categoryLabel: 'ОРУЖИЕ',
-    bonusValue: '+30% УРОН ПО БОССАМ',
-    shortDesc: 'Увеличивает наносимый урон по боссам на 30%',
+    bonusValue: '+12% УРОН ПО БОССАМ',
+    shortDesc: 'Увеличивает наносимый урон по боссам на 12%',
+    levelValues: [0.12, 0.20, 0.28, 0.36, 0.45],
     accentColor: '#a855f7',
     secondaryColor: '#7e22ce',
     badgeBg: 'rgba(168, 85, 247, 0.16)',
@@ -252,6 +261,54 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
       </svg>
     `,
   },
+
+  // 11. Нано-ремонт при убийстве
+  {
+    id: 'nano_kill_repair',
+    name: 'Нано-ремонт при убийстве',
+    category: 'defense',
+    categoryLabel: 'ЗАЩИТА',
+    bonusValue: '+1 HP ЗА 15 УБИЙСТВ',
+    shortDesc: 'Восстанавливает 1 единицу прочности корпуса за каждые 15 уничтоженных врагов',
+    levelValues: [1, 2, 3, 4, 5],
+    accentColor: '#22c55e',
+    secondaryColor: '#16a34a',
+    badgeBg: 'rgba(34, 197, 94, 0.16)',
+    iconSvg: `
+      <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M32 8 L50 16 L50 34 C50 44 42 53 32 58 C22 53 14 44 14 34 L14 16 Z" fill="#052e16" stroke="#22c55e" stroke-width="2.5"/>
+        <rect x="28" y="21" width="8" height="22" rx="2" fill="#4ade80"/>
+        <rect x="21" y="28" width="22" height="8" rx="2" fill="#4ade80"/>
+        <circle cx="32" cy="32" r="15" stroke="#86efac" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.7"/>
+      </svg>
+    `,
+  },
+
+  // 12. Импульс самозащиты
+  {
+    id: 'self_defense_pulse',
+    name: 'Импульс самозащиты',
+    category: 'utility',
+    categoryLabel: 'ПОЛЕЗНОСТЬ',
+    bonusValue: 'ЭМИ-ВОЛНА (ОТКАТ 9 СЕК)',
+    shortDesc: 'При получении урона выпускает импульс, отталкивающий врагов и уничтожающий снаряды. Перезарядка 9 сек.',
+    levelValues: [9, 8, 7, 6, 5],
+    accentColor: '#06b6d4',
+    secondaryColor: '#0891b2',
+    badgeBg: 'rgba(6, 182, 212, 0.16)',
+    iconSvg: `
+      <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="32" cy="32" r="26" stroke="#06b6d4" stroke-width="2" stroke-dasharray="5 4" opacity="0.65"/>
+        <circle cx="32" cy="32" r="18" stroke="#22d3ee" stroke-width="2.4"/>
+        <circle cx="32" cy="32" r="10" fill="#083344" stroke="#67e8f9" stroke-width="2"/>
+        <path d="M32 10 L35 16 L29 16 Z" fill="#a5f3fc"/>
+        <path d="M32 54 L35 48 L29 48 Z" fill="#a5f3fc"/>
+        <path d="M10 32 L16 35 L16 29 Z" fill="#a5f3fc"/>
+        <path d="M54 32 L48 35 L48 29 Z" fill="#a5f3fc"/>
+        <circle cx="32" cy="32" r="4" fill="#cffafe"/>
+      </svg>
+    `,
+  },
 ];
 
 /**
@@ -266,6 +323,88 @@ export function isModificationRewardMission(missionId: string): boolean {
 
 export function getModificationById(id: string): ShipModification | undefined {
   return SHIP_MODIFICATIONS.find((m) => m.id === id);
+}
+
+/**
+ * Возвращает числовое значение модификации для заданного уровня (1..5).
+ */
+export function getModificationValue(id: string, level = 1): number {
+  const mod = getModificationById(id);
+  if (!mod) return 0;
+  const idx = Math.max(0, Math.min(4, Math.floor(level) - 1));
+  return mod.levelValues[idx];
+}
+
+/**
+ * Форматированный текст бонуса для заданного уровня модификации (1..5).
+ */
+export function getModificationBonusLabel(id: string, level = 1): string {
+  const val = getModificationValue(id, level);
+  const pct = Math.round(val * 100);
+  switch (id) {
+    case 'enhanced_targeting':
+      return `+${pct}% ДАЛЬНОСТЬ НАВЕДЕНИЯ`;
+    case 'magnetic_collector':
+      return `+${pct}% РАДИУС СБОРА`;
+    case 'overclocked_capacitor':
+      return `+${pct}% СКОРОСТРЕЛЬНОСТЬ`;
+    case 'reinforced_barrels':
+      return `+${pct}% УРОН / -10% ТЕМП`;
+    case 'scrap_recycler':
+      return `+${pct}% МЕТАЛЛОЛОМА`;
+    case 'reinforced_armor':
+      return `-${pct}% ВХОДЯЩИЙ УРОН`;
+    case 'afterburner_thrusters':
+      return `+${pct}% СКОРОСТЬ ХОДА`;
+    case 'annihilation_protocol':
+      return `+${pct}% УРОН ПО БОССАМ`;
+    case 'nano_kill_repair':
+      return `+${val} HP ЗА 15 УБИЙСТВ`;
+    case 'self_defense_pulse':
+      return `ЭМИ-ВОЛНА (ОТКАТ ${val} СЕК)`;
+    default:
+      return getModificationById(id)?.bonusValue ?? '';
+  }
+}
+
+/**
+ * Краткая строка перехода бонуса при улучшении с currentLevel на currentLevel + 1.
+ */
+export function getModificationUpgradeDeltaLabel(id: string, currentLevel: number): string {
+  if (currentLevel >= 5) {
+    return `${getModificationBonusLabel(id, 5)} (МАКС.)`;
+  }
+  const curVal = getModificationValue(id, currentLevel);
+  const nextVal = getModificationValue(id, currentLevel + 1);
+  if (id === 'nano_kill_repair') {
+    return `+${curVal} → +${nextVal} HP ЗА 15 УБИЙСТВ`;
+  }
+  if (id === 'self_defense_pulse') {
+    return `ОТКАТ ${curVal} → ${nextVal} СЕК`;
+  }
+  const curPct = Math.round(curVal * 100);
+  const nextPct = Math.round(nextVal * 100);
+  const sign = id === 'reinforced_armor' ? '-' : '+';
+  switch (id) {
+    case 'enhanced_targeting':
+      return `${sign}${curPct}% → ${sign}${nextPct}% НАВЕДЕНИЕ`;
+    case 'magnetic_collector':
+      return `${sign}${curPct}% → ${sign}${nextPct}% РАДИУС СБОРА`;
+    case 'overclocked_capacitor':
+      return `${sign}${curPct}% → ${sign}${nextPct}% СКОРОСТРЕЛЬНОСТЬ`;
+    case 'reinforced_barrels':
+      return `${sign}${curPct}% → ${sign}${nextPct}% УРОН`;
+    case 'scrap_recycler':
+      return `${sign}${curPct}% → ${sign}${nextPct}% МЕТАЛЛОЛОМ`;
+    case 'reinforced_armor':
+      return `${sign}${curPct}% → ${sign}${nextPct}% ВХОД. УРОН`;
+    case 'afterburner_thrusters':
+      return `${sign}${curPct}% → ${sign}${nextPct}% СКОРОСТЬ`;
+    case 'annihilation_protocol':
+      return `${sign}${curPct}% → ${sign}${nextPct}% УРОН БОССАМ`;
+    default:
+      return getModificationBonusLabel(id, currentLevel + 1);
+  }
 }
 
 /**

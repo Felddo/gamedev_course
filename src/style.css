@@ -2433,22 +2433,18 @@ canvas {
 }
 
 /* ==========================================================
-   CIRCULAR ABILITY BUTTONS (SHIFT — Форсаж, Q — Овердрайв)
+   CIRCULAR ABILITY BUTTONS (Равносторонний треугольник: SHIFT, Q, E)
    ========================================================== */
 .dash-hud {
   position: absolute;
-  bottom: max(22px, env(safe-area-inset-bottom, 22px));
-  right: max(26px, env(safe-area-inset-right, 26px));
+  bottom: max(20px, env(safe-area-inset-bottom, 20px));
+  right: max(24px, env(safe-area-inset-right, 24px));
   left: auto;
   transform: none;
   z-index: 18;
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  justify-content: flex-end;
-  gap: 24px;
-  max-width: calc(100vw - 32px);
-  pointer-events: auto;
+  width: 240px;
+  height: 256px;
+  pointer-events: none;
   transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.35s;
   user-select: none;
 }
@@ -2461,47 +2457,91 @@ canvas {
 }
 
 .ability-slot {
+  position: absolute;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 9px;
+  gap: 7px;
+  pointer-events: auto;
 }
 
-/* Круглая кнопка способности (крупная и хорошо заметная на ПК) */
+/* Равносторонний треугольник:
+   Два нижних центра разнесены на D = 144px (ширина контейнера 240px = 96px + 144px),
+   верхняя вершина смещена вверх на H = D * sqrt(3)/2 ≈ 125px */
+.ability-slot--0 {
+  left: 0;
+  bottom: 0;
+}
+
+.ability-slot--1 {
+  left: 50%;
+  bottom: 125px;
+  transform: translateX(-50%);
+}
+
+.ability-slot--2 {
+  right: 0;
+  bottom: 0;
+}
+
+/* Круглая кнопка способности */
 .ability-circle-btn {
   all: unset;
   position: relative;
-  width: 124px;
-  height: 124px;
+  width: 96px;
+  height: 96px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   background: radial-gradient(circle at 50% 40%, rgba(6, 48, 34, 0.94) 0%, rgba(2, 18, 13, 0.97) 100%);
-  border: 2.5px solid rgba(52, 211, 153, 0.85);
+  border: 2.5px solid var(--ability-accent, rgba(52, 211, 153, 0.85));
   box-shadow:
-    0 8px 28px rgba(0, 0, 0, 0.7),
-    0 0 26px rgba(16, 185, 129, 0.38),
-    inset 0 0 20px rgba(16, 185, 129, 0.16);
+    0 8px 24px rgba(0, 0, 0, 0.7),
+    0 0 22px var(--ability-glow, rgba(16, 185, 129, 0.38)),
+    inset 0 0 18px rgba(16, 185, 129, 0.14);
   cursor: pointer;
   touch-action: manipulation;
   overflow: hidden;
   box-sizing: border-box;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.14s ease, filter 0.14s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.14s ease, filter 0.14s ease, opacity 0.2s ease;
 }
 
-.ability-circle-btn:hover {
-  border-color: #6ee7b7;
+.ability-circle-btn:hover:not(.is-locked) {
+  border-color: #ecfdf5;
   box-shadow:
-    0 10px 32px rgba(0, 0, 0, 0.78),
-    0 0 34px rgba(52, 211, 153, 0.62),
-    inset 0 0 24px rgba(52, 211, 153, 0.24);
+    0 10px 28px rgba(0, 0, 0, 0.78),
+    0 0 30px var(--ability-glow, rgba(52, 211, 153, 0.62)),
+    inset 0 0 22px rgba(52, 211, 153, 0.24);
   transform: translateY(-2px);
 }
 
-.ability-circle-btn:active {
+.ability-circle-btn:active:not(.is-locked) {
   transform: scale(0.94);
   filter: brightness(1.18);
+}
+
+/* Заблокированный (ещё не открытый) слот способности */
+.ability-circle-btn.is-locked {
+  cursor: default;
+  border: 2px dashed rgba(100, 116, 139, 0.45);
+  background: radial-gradient(circle at 50% 40%, rgba(15, 23, 42, 0.72) 0%, rgba(2, 6, 14, 0.86) 100%);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), inset 0 0 12px rgba(0, 0, 0, 0.6);
+  opacity: 0.75;
+}
+
+.ability-circle-btn.is-locked .ability-fill-sweep,
+.ability-circle-btn.is-locked .ability-ring-svg {
+  opacity: 0.15;
+}
+
+.ability-slot.is-locked .ability-key-hint {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.85) 0%, rgba(2, 6, 14, 0.92) 100%);
+  border-color: rgba(71, 85, 105, 0.55);
+  border-bottom-color: rgba(51, 65, 85, 0.55);
+  color: #64748b;
+  text-shadow: none;
+  box-shadow: none;
 }
 
 /* Сектор радиального заполнения внутри кружка */
@@ -2556,12 +2596,13 @@ canvas {
 }
 
 /* Иконки внутри кружков */
+.ability-icon-wrap,
 .dash-engine-wrap,
 .super-tank-icon-wrap {
   position: relative;
   z-index: 2;
-  width: 64px;
-  height: 64px;
+  width: 50px;
+  height: 50px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2569,13 +2610,19 @@ canvas {
   transition: transform 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
 }
 
+.ability-icon-wrap svg,
 .dash-engine-svg,
 .super-tank-svg {
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.5));
+  filter: drop-shadow(0 0 8px var(--ability-glow, rgba(16, 185, 129, 0.5)));
   transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.ability-circle-btn.is-locked .ability-icon-wrap svg {
+  filter: none;
+  opacity: 0.65;
 }
 
 /* Таймер обратного отсчета по центру кружка во время перезарядки / действия */
@@ -2645,6 +2692,7 @@ canvas {
   filter: drop-shadow(0 0 5px rgba(52, 211, 153, 0.75));
 }
 
+.ability-circle-btn.cooling .ability-icon-wrap svg,
 .ability-circle-btn.cooling .dash-engine-svg,
 .ability-circle-btn.cooling .super-tank-svg {
   filter: grayscale(0.75) opacity(0.35);
@@ -2691,7 +2739,8 @@ canvas {
   transform: scaleY(1.35) scaleX(1.15);
 }
 
-.ability-slot.dashing .ability-key-hint {
+.ability-slot.dashing .ability-key-hint,
+.ability-slot.active .ability-key-hint {
   transform: translateY(2px);
   border-bottom-width: 1.5px;
   background: #10b981;
@@ -2699,6 +2748,22 @@ canvas {
   color: #021a12;
   text-shadow: none;
   box-shadow: 0 0 14px rgba(52, 211, 153, 0.9);
+}
+
+.ability-circle-btn.active {
+  border-color: var(--ability-accent, #f59e0b);
+  box-shadow: 0 0 28px var(--ability-glow, rgba(245, 158, 11, 0.85)), inset 0 0 20px rgba(255, 255, 255, 0.2);
+  transform: scale(1.04);
+}
+
+.ability-circle-btn.active .ability-ring-progress {
+  stroke: var(--ability-accent, #f59e0b);
+  filter: drop-shadow(0 0 8px var(--ability-glow, rgba(245, 158, 11, 0.9)));
+}
+
+.ability-circle-btn.active .ability-timer-badge {
+  opacity: 1;
+  color: #fef3c7;
 }
 
 .dash-flame-group {
@@ -2735,24 +2800,34 @@ canvas {
 .touch-device .dash-hud {
   bottom: max(14px, env(safe-area-inset-bottom, 14px));
   right: max(14px, env(safe-area-inset-right, 14px));
-  gap: 12px;
+  width: 148px;
+  height: 136px;
+}
+
+.is-phone .ability-slot--1,
+.is-mobile .ability-slot--1,
+.touch-device .ability-slot--1 {
+  bottom: 76px;
 }
 
 .is-phone .ability-circle-btn,
 .is-mobile .ability-circle-btn,
 .touch-device .ability-circle-btn {
-  width: 62px;
-  height: 62px;
+  width: 60px;
+  height: 60px;
 }
 
+.is-phone .ability-icon-wrap,
 .is-phone .dash-engine-wrap,
 .is-phone .super-tank-icon-wrap,
+.is-mobile .ability-icon-wrap,
 .is-mobile .dash-engine-wrap,
 .is-mobile .super-tank-icon-wrap,
+.touch-device .ability-icon-wrap,
 .touch-device .dash-engine-wrap,
 .touch-device .super-tank-icon-wrap {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
 }
 
 .is-phone .ability-timer-badge,
@@ -2765,16 +2840,21 @@ canvas {
   .dash-hud {
     bottom: max(14px, env(safe-area-inset-bottom, 14px));
     right: max(14px, env(safe-area-inset-right, 14px));
-    gap: 12px;
+    width: 148px;
+    height: 136px;
+  }
+  .ability-slot--1 {
+    bottom: 76px;
   }
   .ability-circle-btn {
-    width: 62px;
-    height: 62px;
+    width: 60px;
+    height: 60px;
   }
+  .ability-icon-wrap,
   .dash-engine-wrap,
   .super-tank-icon-wrap {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
   }
   .ability-timer-badge {
     font-size: 13px;

@@ -2,6 +2,20 @@
 
 Короткий журнал работы над проектом. Не нужно писать длинный отчёт.
 
+## 12 способностей в треугольном HUD, баланс опыта, магазин с лимитами частей и сбор добычи перед победой
+
+**Что сделано:**
+- **12 активных способностей и 3 слота в форме равностороннего треугольника:**
+  - Добавлены [abilitiesData.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/abilities/abilitiesData.ts) и [AbilityManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/abilities/AbilityManager.ts) со всеми 12 способностями (Ускорение, Овердрайв реактора, Фазовый скачок, Таранное поле, Ракетный веер, Ионный луч, Дрон-турель, Зеркальный купол, Нано-ремонт, Стазис-кокон, ЭМИ-импульс, Сингулярность) и ростом их урона с уровнем игрока (`1 + level * 0.14`).
+  - В [index.html](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/index.html), [style.css](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/style.css), [main.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/main.ts) и [PlayerShip.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/PlayerShip.ts) размещены 3 кружка в правом нижнем углу по вершинам равностороннего треугольника с подсказками клавиш `SHIFT`, `Q`, `E` только для ПК.
+- **Система уровней, модификаций и опыта:**
+  - В [xpConfig.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/campaign/xpConfig.ts), [CampaignManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/campaign/CampaignManager.ts) и [ShipModificationModal.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/modifications/ShipModificationModal.ts) максимум модификаций снижен до 3, добавлен выбор 1 из 3 способностей в начале каждой фазы (без прокачки), а пороги опыта пересчитаны под 18 уровней с учётом уменьшенного числа врагов в [campaignData.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/campaign/campaignData.ts).
+- **Обновление магазина и экономики:**
+  - В [CampaignManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/campaign/CampaignManager.ts) магазин появляется дважды за каждую фазу, а расширение лимитов частей корабля (`Пушки`, `Двигатели`, `Корпус`, `Крылья`, макс. 1 раз на категорию) перенесено из наград миссий в магазин.
+  - В [ShopModal.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/shop/ShopModal.ts), [shop.css](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/shop/shop.css) и [missilesCatalog.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/shop/missilesCatalog.ts) сделан компактный двухстрочный интерфейс с адаптацией под телефоны, убран урон ракет и повышены цены.
+- **Сбор всего опыта и лома перед завершением уровня:**
+  - В [ScrapManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/ScrapManager.ts), [XpManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/XpManager.ts) и [GameScene.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/GameScene.ts) после убийства последнего врага весь оставшийся опыт и металлолом притягиваются к игроку, и уровень завершается только после их полного сбора.
+
 ## Фиксированные волны врагов, рост сложности по уровням и голографическая плашка задачи
 
 **Что сделано:**

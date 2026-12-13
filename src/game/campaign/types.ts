@@ -81,10 +81,18 @@ export interface CampaignSaveData {
   unlockedModuleIds: string[];  // Разблокированные ID боевых модулей корабля
   rewardedModuleMissions: string[]; // Миссии, за которые уже получен выбор модуля (1-1, 1-3, 2-1, 2-3, 3-1, 3-3)
   appliedUpgradeIds: string[];  // Выбранные ID тактических улучшений (сохраняются до конца кампании)
+  modificationLevels: Record<string, number>; // Уровень прокачки каждой модификации (1..5)
+  modSelectSectorsUsed: number[]; // Секторы (1..3), в которых уже был выбор новой модификации
+  unlockedAbilityIds: string[]; // Разблокированные активные способности (макс. 3: SHIFT, Q, E)
+  abilitySelectSectorsUsed: number[]; // Секторы (1..3), в которых уже был выбор способности
+  playerLevel: number;          // Уровень игрока (начинается с 0)
+  playerXp: number;             // Текущий накопленный опыт на уровне
   rewardedTacticalMissions: string[]; // Миссии, за которые уже получен выбор тактического улучшения (1-2, 1-4, 2-2, 2-4, 3-2, 3-4)
   savedShipAssembly?: SavedDroppedPart[]; // Сохраненная кастомная сборка корабля
   equippedMissileId?: string; // Текущая купленная ракета в магазине (например, 'rare_004')
-  shopMissionBySector?: Record<number, string>; // Запланированная миссия появления магазина для каждого сектора (1..3)
+  upgradedShipPartCategories?: string[]; // Категории частей корабля, лимит которых увеличен в магазине (макс. 1 раз)
+  shopMissionsBySector?: Record<number, string[]>; // Запланированные миссии появления магазина (по 2 в каждом секторе 1..3)
+  shopMissionBySector?: Record<number, string>; // Legacy поле для обратной совместимости
   runId?: string;               // Уникальный идентификатор текущего прохождения кампании
   totalShipBuilderTime?: number; // Суммарное время в конструкторе корабля за прохождение (в секундах)
   trackedFirstModification?: boolean; // Флаг отправки события first_modification_reached

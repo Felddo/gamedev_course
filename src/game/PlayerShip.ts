@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { soundFx } from './audio';
+import { getModificationValue } from './modifications/modificationsData';
 import {
   PLAYER_SPEED,
   PLAYER_MAX_HP,
@@ -85,6 +86,11 @@ export class PlayerShip {
   public attackRadiusMultiplier = 1.0;
   public modDamageReduction = 0;
   public modMoveSpeedMultiplier = 1.0;
+  public hasNanoKillRepair = false;
+  public hasSelfDefensePulse = false;
+  private selfDefensePulseCooldownTimer = 0;
+  private selfDefensePulseCooldownDuration = 9.0;
+  public onSelfDefensePulse: (() => void) | null = null;
 
   public getAttackRadius(): number {
     return PLAYER_ATTACK_RADIUS * this.attackRadiusMultiplier;
@@ -138,6 +144,14 @@ export class PlayerShip {
     this.isJoystickActive = false;
   }
 
+  // Состояния активных способностей (управляются AbilityManager)
+  public isRamming = false;
+  public isMirrorShieldActive = false;
+  public isInStasis = false;
+  public abilityDamageReduction = 0;
+  public levelDamageScaleBonus = 0;
+  public onAbilitySlotPressed?: (slotIndex: 0 | 1 | 2) => void;
+
   // Управление
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd!: Record<'up' | 'down' | 'left' | 'right', Phaser.Input.Keyboard.Key>;
@@ -145,8 +159,7 @@ export class PlayerShip {
   private qKey!: Phaser.Input.Keyboard.Key;
 
   // Слушатели событий
-  private dashRequestListener!: () => void;
-  private superRequestListener!: () => void;
+  private abilitySlotRequestListener!: (e: Event) => void;
   private onWindowShiftListener!: (e: KeyboardEvent) => void;
   private onWindowCombatModeListener!: (e: KeyboardEvent) => void;
   private onWindowMouseDownListener!: (e: MouseEvent) => void;
@@ -232,43 +245,40 @@ export class PlayerShip {
   }
 
   private setupListeners(): void {
-    this.dashRequestListener = () => {
+    this.abilitySlotRequestListener = (e: Event) => {
       if (this.isAutopilot) return;
-      this.tryTriggerDash();
+      const custom = e as CustomEvent<{ slotIndex?: number }>;
+      const idx = custom.detail?.slotIndex;
+      if (idx === 0 || idx === 1 || idx === 2) {
+        this.onAbilitySlotPressed?.(idx);
+      }
     };
-    window.addEventListener('request-tank-dash', this.dashRequestListener);
+    window.addEventListener('request-ability-slot', this.abilitySlotRequestListener);
 
     this.onWindowShiftListener = (e: KeyboardEvent) => {
       if (this.isAutopilot) return;
       if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.key === 'Shift') && !e.repeat) {
-        this.tryTriggerDash();
+        this.onAbilitySlotPressed?.(0);
       }
     };
     window.addEventListener('keydown', this.onWindowShiftListener);
 
     this.onWindowCombatModeListener = (e: KeyboardEvent) => {
       if (this.isAutopilot) return;
-      if (
-        (e.code === 'KeyQ' || e.key === 'q' || e.key === 'Q' || e.key === 'й' || e.key === 'Й') &&
-        !e.repeat
-      ) {
-        this.tryTriggerSuperMode();
+      if (e.repeat) return;
+      if (e.code === 'KeyQ' || e.key === 'q' || e.key === 'Q' || e.key === 'й' || e.key === 'Й') {
+        this.onAbilitySlotPressed?.(1);
+      } else if (e.code === 'KeyE' || e.key === 'e' || e.key === 'E' || e.key === 'у' || e.key === 'У') {
+        this.onAbilitySlotPressed?.(2);
       }
     };
     window.addEventListener('keydown', this.onWindowCombatModeListener);
-
-    this.superRequestListener = () => {
-      if (this.isAutopilot) return;
-      this.tryTriggerSuperMode();
-    };
-    window.addEventListener('request-tank-super', this.superRequestListener);
 
     this.scene.input.mouse?.disableContextMenu();
 
     this.scene.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (this.isAutopilot) return;
       if (pointer.rightButtonDown() || pointer.button === 2) {
-        this.tryTriggerSuperMode();
         window.dispatchEvent(new CustomEvent('player-right-click-fire'));
       }
     });
@@ -277,7 +287,6 @@ export class PlayerShip {
       if (this.isAutopilot) return;
       if (e.button === 2) {
         e.preventDefault();
-        this.tryTriggerSuperMode();
         window.dispatchEvent(new CustomEvent('player-right-click-fire'));
       }
     };
@@ -508,6 +517,30 @@ export class PlayerShip {
     }
 
     return [this.getEngineExhaustPoint()];
+  }
+
+  public getMoveDirectionVector(): { dx: number; dy: number; angle: number } {
+    let dx = 0;
+    let dy = 0;
+    if (this.cursors.left.isDown || this.wasd.left.isDown) dx -= 1;
+    if (this.cursors.right.isDown || this.wasd.right.isDown) dx += 1;
+    if (this.cursors.up.isDown || this.wasd.up.isDown) dy -= 1;
+    if (this.cursors.down.isDown || this.wasd.down.isDown) dy += 1;
+
+    if (dx === 0 && dy === 0 && this.isJoystickActive) {
+      dx = this.joystickVector.x;
+      dy = this.joystickVector.y;
+    }
+
+    const angle = dx !== 0 || dy !== 0 ? Math.atan2(dy, dx) : this.lastMoveAngle;
+    return { dx: Math.cos(angle), dy: Math.sin(angle), angle };
+  }
+
+  public teleportTo(newX: number, newY: number): void {
+    this.shipSprite.setPosition(newX, newY);
+    this.customShipContainer?.setPosition(newX, newY);
+    this.attackRangeCircle?.setPosition(newX, newY);
+    this.shieldSprite?.setPosition(newX, newY);
   }
 
   public tryTriggerDash(particleManager?: ParticleManager): void {
@@ -773,15 +806,9 @@ export class PlayerShip {
         this.shipSprite.rotation += rotDiff * Math.min(1, 10 * seconds);
       }
     } else {
-      if (Phaser.Input.Keyboard.JustDown(this.shiftKey)) {
-        this.tryTriggerDash(particleManager);
-      }
-
-      if (Phaser.Input.Keyboard.JustDown(this.qKey)) {
-        this.tryTriggerSuperMode(particleManager);
-      }
-
-      if (this.isDashing) {
+      if (this.isInStasis) {
+        // В стазис-коконе корабль неподвижен и неуязвим
+      } else if (this.isDashing) {
         this.dashTimer -= seconds;
         const progress = 1 - Math.max(0, this.dashTimer / DASH_DURATION);
         const dashSpeed = DASH_SPEED * (this.installedStats?.dashSpeedMultiplier || 1.0) * this.modMoveSpeedMultiplier;
@@ -1116,8 +1143,20 @@ export class PlayerShip {
       }
     }
 
+    // Таймер перезарядки импульса самозащиты
+    if (this.selfDefensePulseCooldownTimer > 0) {
+      this.selfDefensePulseCooldownTimer = Math.max(0, this.selfDefensePulseCooldownTimer - seconds);
+    }
+
     this.emitDashState();
     this.emitSuperState();
+  }
+
+  public heal(amount: number): number {
+    if (amount <= 0 || this.hp <= 0 || this.isGameOver) return 0;
+    const prevHp = this.hp;
+    this.hp = Math.min(this.maxHp, this.hp + amount);
+    return this.hp - prevHp;
   }
 
   public takeDamage(amount: number): boolean {
@@ -1126,12 +1165,18 @@ export class PlayerShip {
       this.invulnTimer = 0.45;
       return false;
     }
-    if (this.invulnTimer > 0 || this.isDashing) return false;
+    if (this.invulnTimer > 0 || this.isDashing || this.isInStasis || this.isRamming) return false;
 
-    const baseReducedDamage = amount * (1 - this.damageReduction);
+    const baseReducedDamage = amount * (1 - this.damageReduction) * (1 - this.abilityDamageReduction);
     const netDamage = Math.max(1, baseReducedDamage * (1 - this.modDamageReduction));
     this.hp = Math.max(0, this.hp - netDamage);
     this.invulnTimer = PLAYER_INVULN_TIME;
+
+    if (this.hp > 0 && this.hasSelfDefensePulse && this.selfDefensePulseCooldownTimer <= 0) {
+      this.selfDefensePulseCooldownTimer = this.selfDefensePulseCooldownDuration;
+      this.onSelfDefensePulse?.();
+    }
+
     return this.hp <= 0;
   }
 
@@ -1156,11 +1201,7 @@ export class PlayerShip {
     }
   }
 
-  public getIsShipVisible(): boolean {
-    return this.isShipVisible;
-  }
-
-  public applyUpgrade(upgradeId: string): void {
+  public applyUpgrade(upgradeId: string, level = 1): void {
     if (this.appliedUpgrades.has(upgradeId)) return;
     this.appliedUpgrades.add(upgradeId);
     if (upgradeId === 'tracks_turbo') {
@@ -1174,12 +1215,17 @@ export class PlayerShip {
     } else if (upgradeId === 'tracks_emp_drift') {
       this.hasEmpDrift = true;
     } else if (upgradeId === 'enhanced_targeting') {
-      this.attackRadiusMultiplier = 1.25;
+      this.attackRadiusMultiplier = 1.0 + getModificationValue('enhanced_targeting', level);
       this.drawAttackRangeCircle();
     } else if (upgradeId === 'reinforced_armor') {
-      this.modDamageReduction = 0.35;
+      this.modDamageReduction = getModificationValue('reinforced_armor', level);
     } else if (upgradeId === 'afterburner_thrusters') {
-      this.modMoveSpeedMultiplier = 1.35;
+      this.modMoveSpeedMultiplier = 1.0 + getModificationValue('afterburner_thrusters', level);
+    } else if (upgradeId === 'nano_kill_repair') {
+      this.hasNanoKillRepair = true;
+    } else if (upgradeId === 'self_defense_pulse') {
+      this.hasSelfDefensePulse = true;
+      this.selfDefensePulseCooldownDuration = getModificationValue('self_defense_pulse', level);
     }
   }
 
@@ -1225,15 +1271,22 @@ export class PlayerShip {
     this.attackRadiusMultiplier = 1.0;
     this.modDamageReduction = 0;
     this.modMoveSpeedMultiplier = 1.0;
+    this.hasNanoKillRepair = false;
+    this.hasSelfDefensePulse = false;
+    this.selfDefensePulseCooldownTimer = 0;
+    this.selfDefensePulseCooldownDuration = 9.0;
+    this.isRamming = false;
+    this.isMirrorShieldActive = false;
+    this.isInStasis = false;
+    this.abilityDamageReduction = 0;
     this.drawAttackRangeCircle();
     this.emitDashState();
   }
 
   public destroy(): void {
-    window.removeEventListener('request-tank-dash', this.dashRequestListener);
+    window.removeEventListener('request-ability-slot', this.abilitySlotRequestListener);
     window.removeEventListener('keydown', this.onWindowShiftListener);
     window.removeEventListener('keydown', this.onWindowCombatModeListener);
-    window.removeEventListener('request-tank-super', this.superRequestListener);
     window.removeEventListener('mousedown', this.onWindowMouseDownListener);
     window.removeEventListener('contextmenu', this.onContextMenuListener);
     if (this.onWindowMouseMove) {

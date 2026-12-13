@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import { MAP_WIDTH, MAP_HEIGHT } from './constants';
 import { PlayerShip } from './PlayerShip';
-import { EnemyShip } from './types';
 import { ParticleManager } from './ParticleManager';
 import { soundFx } from './audio';
 
@@ -318,15 +317,6 @@ export class NeonBarrierManager {
     }
   }
 
-  /**
-   * Удержание вражеских кораблей внутри сектора
-   */
-  public clampEnemy(enemy: EnemyShip): void {
-    const margin = enemy.radius || 24;
-    enemy.sprite.x = Phaser.Math.Clamp(enemy.sprite.x, this.minX + margin, this.maxX - margin);
-    enemy.sprite.y = Phaser.Math.Clamp(enemy.sprite.y, this.minY + margin, this.maxY - margin);
-  }
-
   public destroy(): void {
     this.graphics.destroy();
     for (const s of this.nebulaSprites) {
@@ -339,6 +329,3 @@ export class NeonBarrierManager {
     this.gasMists = [];
   }
 }
-
-// Экспорт алиаса для полной совместимости
-export { NeonBarrierManager as NebulaBarrierManager };

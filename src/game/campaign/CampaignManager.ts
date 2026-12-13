@@ -3,8 +3,6 @@ import { CampaignMission, CampaignSaveData, SavedDroppedPart, ScrapVictoryBreakd
 import { SCRAP_CONFIG, rollScrap } from './scrapConfig';
 import {
   DEFAULT_UNLOCKED_MODULES,
-  isModuleRewardMission,
-  SHIP_MODULES_CATALOG,
   getModuleById,
   isModuleAvailableForPurchase,
 } from '../shipBuilder/modulesCatalog';
@@ -12,6 +10,12 @@ import {
   MODIFICATION_REWARD_MISSIONS,
   isModificationRewardMission,
 } from '../modifications/modificationsData';
+import {
+  MAX_MODIFICATION_LEVEL,
+  MAX_PLAYER_ABILITIES,
+  MAX_PLAYER_MODIFICATIONS,
+  getXpRequiredForLevel,
+} from './xpConfig';
 
 const STORAGE_KEY = 'iron_resolve_campaign_save';
 
@@ -26,6 +30,15 @@ const STORAGE_KEY = 'iron_resolve_campaign_save';
 export class CampaignManager {
   private static instance: CampaignManager | null = null;
   private saveData: CampaignSaveData;
+  private missionStartLevelSnapshot: {
+    playerLevel: number;
+    playerXp: number;
+    appliedUpgradeIds: string[];
+    modificationLevels: Record<string, number>;
+    modSelectSectorsUsed: number[];
+    unlockedAbilityIds: string[];
+    abilitySelectSectorsUsed: number[];
+  } | null = null;
 
   private constructor() {
     this.saveData = this.loadFromStorage();
@@ -35,44 +48,66 @@ export class CampaignManager {
     return `run_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
   }
 
-  private rollShopMissionForSector(sector: number, minMission = 1): string {
+  private rollShopMissionsForSector(sector: number, minMission = 1): string[] {
     if (sector === 1) {
-      return '1-2';
+      return ['1-2', '1-4'];
     }
     const maxMission = sector === 3 ? 4 : 5;
-    const clampedMin = Math.max(1, Math.min(maxMission, minMission));
-    const missionNum =
-      clampedMin + Math.floor(Math.random() * (maxMission - clampedMin + 1));
-    return `${sector}-${missionNum}`;
+    const clampedMin = Math.max(1, Math.min(maxMission - 1, minMission));
+    const pool: number[] = [];
+    for (let m = clampedMin; m <= maxMission; m++) {
+      pool.push(m);
+    }
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const chosen = pool.slice(0, 2).sort((a, b) => a - b);
+    return chosen.map((m) => `${sector}-${m}`);
   }
 
-  private createInitialShopMissions(): Record<number, string> {
+  private createInitialShopMissions(): Record<number, string[]> {
     return {
-      1: this.rollShopMissionForSector(1),
-      2: this.rollShopMissionForSector(2),
-      3: this.rollShopMissionForSector(3),
+      1: this.rollShopMissionsForSector(1),
+      2: this.rollShopMissionsForSector(2),
+      3: this.rollShopMissionsForSector(3),
     };
   }
 
-  private normalizeShopMissionBySector(
+  private normalizeShopMissionsBySector(
     raw: unknown,
+    rawLegacy: unknown,
     currentSector: number,
     currentMission: number,
-  ): Record<number, string> {
+  ): Record<number, string[]> {
     const parsed = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-    const result: Record<number, string> = { 1: '1-2' };
+    const legacy = rawLegacy && typeof rawLegacy === 'object' ? (rawLegacy as Record<string, unknown>) : {};
+    const result: Record<number, string[]> = { 1: ['1-2', '1-4'] };
 
-    for (const sector of [2, 3] as const) {
+    for (const sector of [1, 2, 3] as const) {
       const val = parsed[String(sector)] ?? parsed[sector];
       const maxMission = sector === 3 ? 4 : 5;
       const validPattern = new RegExp(`^${sector}-[1-${maxMission}]$`);
-      if (typeof val === 'string' && validPattern.test(val)) {
-        result[sector] = val;
+      if (Array.isArray(val)) {
+        const validItems = Array.from(
+          new Set(val.filter((item): item is string => typeof item === 'string' && validPattern.test(item))),
+        );
+        if (validItems.length >= 2) {
+          result[sector] = validItems.slice(0, 2);
+          continue;
+        }
+      }
+      if (sector === 1) {
+        result[1] = ['1-2', '1-4'];
       } else {
-        const minMission = currentSector === sector && currentMission <= maxMission
-          ? currentMission
-          : 1;
-        result[sector] = this.rollShopMissionForSector(sector, minMission);
+        const legacyVal = legacy[String(sector)] ?? legacy[sector];
+        const minMission = currentSector === sector && currentMission < maxMission ? currentMission : 1;
+        const rolled = this.rollShopMissionsForSector(sector, minMission);
+        if (typeof legacyVal === 'string' && validPattern.test(legacyVal) && !rolled.includes(legacyVal)) {
+          rolled[0] = legacyVal;
+          rolled.sort();
+        }
+        result[sector] = rolled;
       }
     }
 
@@ -102,9 +137,16 @@ export class CampaignManager {
       unlockedModuleIds: [...DEFAULT_UNLOCKED_MODULES],
       rewardedModuleMissions: [],
       appliedUpgradeIds: [],
+      modificationLevels: {},
+      modSelectSectorsUsed: [],
+      unlockedAbilityIds: [],
+      abilitySelectSectorsUsed: [],
+      playerLevel: 0,
+      playerXp: 0,
       rewardedTacticalMissions: [],
       equippedMissileId: undefined,
-      shopMissionBySector: this.createInitialShopMissions(),
+      upgradedShipPartCategories: [],
+      shopMissionsBySector: this.createInitialShopMissions(),
       runId: undefined,
       totalShipBuilderTime: 0,
       trackedFirstModification: false,
@@ -136,13 +178,47 @@ export class CampaignManager {
 
       const rewardedModuleMissions = Array.isArray(parsed.rewardedModuleMissions) ? parsed.rewardedModuleMissions : [];
       const appliedUpgradeIds = Array.isArray(parsed.appliedUpgradeIds) ? parsed.appliedUpgradeIds : [];
+      const modificationLevels: Record<string, number> = {};
+      if (parsed.modificationLevels && typeof parsed.modificationLevels === 'object') {
+        for (const [k, v] of Object.entries(parsed.modificationLevels)) {
+          if (typeof v === 'number' && v >= 1) {
+            modificationLevels[k] = Math.min(MAX_MODIFICATION_LEVEL, Math.floor(v));
+          }
+        }
+      }
+      for (const id of appliedUpgradeIds) {
+        if (!modificationLevels[id]) {
+          modificationLevels[id] = 1;
+        }
+      }
+      const modSelectSectorsUsed = Array.isArray(parsed.modSelectSectorsUsed)
+        ? parsed.modSelectSectorsUsed.filter((s): s is number => typeof s === 'number')
+        : [];
+      const unlockedAbilityIds = Array.isArray(parsed.unlockedAbilityIds)
+        ? parsed.unlockedAbilityIds.filter((id): id is string => typeof id === 'string').slice(0, MAX_PLAYER_ABILITIES)
+        : [];
+      const abilitySelectSectorsUsed = Array.isArray(parsed.abilitySelectSectorsUsed)
+        ? parsed.abilitySelectSectorsUsed.filter((s): s is number => typeof s === 'number')
+        : [];
+      const playerLevel =
+        typeof parsed.playerLevel === 'number' && parsed.playerLevel >= 0
+          ? Math.floor(parsed.playerLevel)
+          : 0;
+      const playerXp =
+        typeof parsed.playerXp === 'number' && parsed.playerXp >= 0
+          ? Math.floor(parsed.playerXp)
+          : 0;
       const rewardedTacticalMissions = Array.isArray(parsed.rewardedTacticalMissions) ? parsed.rewardedTacticalMissions : [];
       const savedShipAssembly = Array.isArray(parsed.savedShipAssembly) ? parsed.savedShipAssembly : undefined;
       const equippedMissileId =
         typeof parsed.equippedMissileId === 'string' && parsed.equippedMissileId.length > 0
           ? parsed.equippedMissileId
           : undefined;
-      const shopMissionBySector = this.normalizeShopMissionBySector(
+      const upgradedShipPartCategories = Array.isArray(parsed.upgradedShipPartCategories)
+        ? parsed.upgradedShipPartCategories.filter((c): c is string => typeof c === 'string')
+        : [];
+      const shopMissionsBySector = this.normalizeShopMissionsBySector(
+        parsed.shopMissionsBySector,
         parsed.shopMissionBySector,
         sector,
         mission,
@@ -165,10 +241,17 @@ export class CampaignManager {
         unlockedModuleIds,
         rewardedModuleMissions,
         appliedUpgradeIds,
+        modificationLevels,
+        modSelectSectorsUsed,
+        unlockedAbilityIds,
+        abilitySelectSectorsUsed,
+        playerLevel,
+        playerXp,
         rewardedTacticalMissions,
         savedShipAssembly,
         equippedMissileId,
-        shopMissionBySector,
+        upgradedShipPartCategories,
+        shopMissionsBySector,
         runId,
         totalShipBuilderTime,
         trackedFirstModification: Boolean(parsed.trackedFirstModification),
@@ -207,10 +290,15 @@ export class CampaignManager {
       unlockedModuleIds: [...this.saveData.unlockedModuleIds],
       rewardedModuleMissions: [...this.saveData.rewardedModuleMissions],
       appliedUpgradeIds: [...this.saveData.appliedUpgradeIds],
+      modificationLevels: { ...this.saveData.modificationLevels },
+      modSelectSectorsUsed: [...this.saveData.modSelectSectorsUsed],
+      unlockedAbilityIds: [...(this.saveData.unlockedAbilityIds ?? [])],
+      abilitySelectSectorsUsed: [...(this.saveData.abilitySelectSectorsUsed ?? [])],
       rewardedTacticalMissions: [...this.saveData.rewardedTacticalMissions],
       savedShipAssembly: this.saveData.savedShipAssembly ? [...this.saveData.savedShipAssembly] : undefined,
-      shopMissionBySector: this.saveData.shopMissionBySector
-        ? { ...this.saveData.shopMissionBySector }
+      upgradedShipPartCategories: [...(this.saveData.upgradedShipPartCategories ?? [])],
+      shopMissionsBySector: this.saveData.shopMissionsBySector
+        ? { ...this.saveData.shopMissionsBySector }
         : undefined,
     };
   }
@@ -220,13 +308,6 @@ export class CampaignManager {
    */
   public getAppliedUpgradeIds(): string[] {
     return [...this.saveData.appliedUpgradeIds];
-  }
-
-  /**
-   * Проверить, было ли уже выбрано тактическое улучшение за данную миссию
-   */
-  public isTacticalMissionRewarded(missionId: string): boolean {
-    return this.saveData.rewardedTacticalMissions.includes(missionId);
   }
 
   /**
@@ -245,8 +326,8 @@ export class CampaignManager {
   /**
    * Проверить, является ли миссия контрольной для получения модификации (1-2, 1-4, 2-1, 2-3, 3-1, 3-3)
    */
-  public isModificationRewardMission(missionId: string): boolean {
-    return isModificationRewardMission(missionId);
+  public isModificationRewardMission(_missionId: string): boolean {
+    return false;
   }
 
   /**
@@ -257,18 +338,175 @@ export class CampaignManager {
   }
 
   /**
-   * Проверить, есть ли завершенная контрольная миссия, за которую игрок еще не выбрал модификацию
+   * Модификации теперь выдаются и улучшаются через систему уровней игрока.
    */
   public getPendingModificationMission(): string | null {
-    for (const mId of MODIFICATION_REWARD_MISSIONS) {
-      if (
-        this.saveData.completedMissions.includes(mId) &&
-        !this.saveData.rewardedTacticalMissions.includes(mId)
-      ) {
-        return mId;
-      }
-    }
     return null;
+  }
+
+  public getPlayerLevel(): number {
+    return this.saveData.playerLevel ?? 0;
+  }
+
+  public getPlayerXp(): number {
+    return this.saveData.playerXp ?? 0;
+  }
+
+  public getXpToNextLevel(): number {
+    return getXpRequiredForLevel(this.getPlayerLevel());
+  }
+
+  public getModificationLevels(): Record<string, number> {
+    return { ...(this.saveData.modificationLevels ?? {}) };
+  }
+
+  public getModificationLevel(id: string): number {
+    return this.saveData.modificationLevels?.[id] ?? 0;
+  }
+
+  /**
+   * Снимок состояния уровня и модификаций перед началом миссии (для отката при поражении/переигровке).
+   */
+  public snapshotLevelState(): void {
+    this.missionStartLevelSnapshot = {
+      playerLevel: this.saveData.playerLevel,
+      playerXp: this.saveData.playerXp,
+      appliedUpgradeIds: [...this.saveData.appliedUpgradeIds],
+      modificationLevels: { ...this.saveData.modificationLevels },
+      modSelectSectorsUsed: [...this.saveData.modSelectSectorsUsed],
+      unlockedAbilityIds: [...(this.saveData.unlockedAbilityIds ?? [])],
+      abilitySelectSectorsUsed: [...(this.saveData.abilitySelectSectorsUsed ?? [])],
+    };
+  }
+
+  public clearLevelSnapshot(): void {
+    this.missionStartLevelSnapshot = null;
+  }
+
+  public restoreLevelStateOnRetry(): void {
+    if (!this.missionStartLevelSnapshot) return;
+    this.saveData.playerLevel = this.missionStartLevelSnapshot.playerLevel;
+    this.saveData.playerXp = this.missionStartLevelSnapshot.playerXp;
+    this.saveData.appliedUpgradeIds = [...this.missionStartLevelSnapshot.appliedUpgradeIds];
+    this.saveData.modificationLevels = { ...this.missionStartLevelSnapshot.modificationLevels };
+    this.saveData.modSelectSectorsUsed = [...this.missionStartLevelSnapshot.modSelectSectorsUsed];
+    this.saveData.unlockedAbilityIds = [...this.missionStartLevelSnapshot.unlockedAbilityIds];
+    this.saveData.abilitySelectSectorsUsed = [...this.missionStartLevelSnapshot.abilitySelectSectorsUsed];
+    this.saveToStorage();
+  }
+
+  /**
+   * Начисление опыта игроку. Возвращает количество полученных уровней.
+   */
+  public addPlayerXp(amount: number): { levelsGained: number; newLevel: number } {
+    if (amount <= 0) {
+      return { levelsGained: 0, newLevel: this.saveData.playerLevel };
+    }
+    this.saveData.playerXp += amount;
+    let levelsGained = 0;
+    while (this.saveData.playerXp >= getXpRequiredForLevel(this.saveData.playerLevel)) {
+      this.saveData.playerXp -= getXpRequiredForLevel(this.saveData.playerLevel);
+      this.saveData.playerLevel += 1;
+      levelsGained += 1;
+    }
+    this.saveToStorage();
+    return { levelsGained, newLevel: this.saveData.playerLevel };
+  }
+
+  /**
+   * Определяет состояние окна прокачки при повышении уровня:
+   * true -> выбор новой модификации (1 раз за фазу/сектор 1..3, максимум 3 модификации)
+   * false -> улучшение уже имеющихся модификаций (максимум 3 слота, по 5 уровней)
+   */
+  public shouldOfferNewModification(sector: number): boolean {
+    const ownedCount = this.saveData.appliedUpgradeIds.length;
+    if (ownedCount >= MAX_PLAYER_MODIFICATIONS) {
+      return false;
+    }
+    if (ownedCount === 0) {
+      return true;
+    }
+    const allOwnedMaxed = this.saveData.appliedUpgradeIds.every(
+      (id) => (this.saveData.modificationLevels[id] ?? 1) >= MAX_MODIFICATION_LEVEL,
+    );
+    if (allOwnedMaxed) {
+      return true;
+    }
+    if (!this.saveData.modSelectSectorsUsed.includes(sector)) {
+      return true;
+    }
+    return false;
+  }
+
+  public getUnlockedAbilityIds(): string[] {
+    return [...(this.saveData.unlockedAbilityIds ?? [])];
+  }
+
+  /**
+   * Проверяет, нужно ли предложить выбор 1 из 3 способностей на начальных уровнях текущей фазы (сектора 1..3).
+   * Способности не прокачиваются; всего максимум 3 способности (SHIFT, Q, E).
+   */
+  public shouldOfferNewAbility(sector: number): boolean {
+    const owned = this.saveData.unlockedAbilityIds ?? [];
+    if (owned.length >= MAX_PLAYER_ABILITIES) {
+      return false;
+    }
+    const usedSectors = this.saveData.abilitySelectSectorsUsed ?? [];
+    if (!usedSectors.includes(sector)) {
+      return true;
+    }
+    return false;
+  }
+
+  public selectNewAbility(abilityId: string, sector: number): void {
+    if (!this.saveData.unlockedAbilityIds) {
+      this.saveData.unlockedAbilityIds = [];
+    }
+    if (!this.saveData.abilitySelectSectorsUsed) {
+      this.saveData.abilitySelectSectorsUsed = [];
+    }
+    if (
+      !this.saveData.unlockedAbilityIds.includes(abilityId) &&
+      this.saveData.unlockedAbilityIds.length < MAX_PLAYER_ABILITIES
+    ) {
+      this.saveData.unlockedAbilityIds.push(abilityId);
+    }
+    if (!this.saveData.abilitySelectSectorsUsed.includes(sector)) {
+      this.saveData.abilitySelectSectorsUsed.push(sector);
+    }
+    this.saveToStorage();
+  }
+
+  /**
+   * Проверяет, есть ли хотя бы одна модификация, которую можно улучшить (уровень < 5).
+   */
+  public hasUpgradableModification(): boolean {
+    return this.saveData.appliedUpgradeIds.some(
+      (id) => (this.saveData.modificationLevels[id] ?? 1) < MAX_MODIFICATION_LEVEL,
+    );
+  }
+
+  public selectNewModification(modId: string, sector: number): void {
+    if (
+      !this.saveData.appliedUpgradeIds.includes(modId) &&
+      this.saveData.appliedUpgradeIds.length < MAX_PLAYER_MODIFICATIONS
+    ) {
+      this.saveData.appliedUpgradeIds.push(modId);
+      this.saveData.modificationLevels[modId] = 1;
+    }
+    if (!this.saveData.modSelectSectorsUsed.includes(sector)) {
+      this.saveData.modSelectSectorsUsed.push(sector);
+    }
+    this.saveToStorage();
+  }
+
+  public upgradeModification(modId: string): void {
+    if (!this.saveData.appliedUpgradeIds.includes(modId)) return;
+    const current = this.saveData.modificationLevels[modId] ?? 1;
+    if (current < MAX_MODIFICATION_LEVEL) {
+      this.saveData.modificationLevels[modId] = current + 1;
+      this.saveToStorage();
+    }
   }
 
   /**
@@ -419,65 +657,72 @@ export class CampaignManager {
     this.saveToStorage();
   }
 
-  public getShopMissionForSector(sector: number): string {
-    if (sector === 1) return '1-2';
-    if (!this.saveData.shopMissionBySector) {
-      this.saveData.shopMissionBySector = this.normalizeShopMissionBySector(
+  public getShopMissionsForSector(sector: number): string[] {
+    if (sector === 1) return ['1-2', '1-4'];
+    if (!this.saveData.shopMissionsBySector) {
+      this.saveData.shopMissionsBySector = this.normalizeShopMissionsBySector(
         undefined,
+        this.saveData.shopMissionBySector,
         this.saveData.currentSector,
         this.saveData.currentMission,
       );
       this.saveToStorage();
     }
-    const existing = this.saveData.shopMissionBySector[sector];
-    if (existing) return existing;
+    const existing = this.saveData.shopMissionsBySector[sector];
+    if (Array.isArray(existing) && existing.length >= 2) return existing;
 
-    const rolled = this.rollShopMissionForSector(
+    const rolled = this.rollShopMissionsForSector(
       sector,
       this.saveData.currentSector === sector ? this.saveData.currentMission : 1,
     );
-    this.saveData.shopMissionBySector[sector] = rolled;
+    this.saveData.shopMissionsBySector[sector] = rolled;
     this.saveToStorage();
     return rolled;
   }
 
   public shouldSpawnShopInMission(mission: CampaignMission): boolean {
-    return mission.id === this.getShopMissionForSector(mission.sector);
+    return this.getShopMissionsForSector(mission.sector).includes(mission.id);
+  }
+
+  public isShipPartLimitUpgraded(category: string): boolean {
+    return (this.saveData.upgradedShipPartCategories ?? []).includes(category);
+  }
+
+  public upgradeShipPartLimit(category: string): boolean {
+    if (!['guns', 'engines', 'body', 'wings'].includes(category)) return false;
+    if (!this.saveData.upgradedShipPartCategories) {
+      this.saveData.upgradedShipPartCategories = [];
+    }
+    if (this.saveData.upgradedShipPartCategories.includes(category)) {
+      return false;
+    }
+    this.saveData.upgradedShipPartCategories.push(category);
+    this.saveToStorage();
+    return true;
   }
 
   /**
-   * Получить максимальный лимит деталей для верфи по категории на основе прогресса кампании:
+   * Получить максимальный лимит деталей для верфи по категории:
    * - pilot: 1
-   * - body: 1 (начальный) -> 2 после прохождения миссии 2-2
-   * - wings: 2 (начальный) -> 4 (+2) после прохождения миссии 2-4
-   * - engines: 1 (начальный) -> 2 после прохождения миссии 1-5
-   * - guns: 1 (начальный) -> 2 после прохождения миссии 1-3
+   * - body: 1 (начальный) -> 2 (после улучшения в магазине)
+   * - wings: 2 (начальный) -> 4 (+2, после улучшения в магазине)
+   * - engines: 1 (начальный) -> 2 (после улучшения в магазине)
+   * - guns: 1 (начальный) -> 2 (после улучшения в магазине)
    */
   public getShipPartLimit(category: string): number {
     switch (category) {
       case 'guns':
-        return 1 + (this.isMissionCompleted('1-3') ? 1 : 0);
+        return 1 + (this.isShipPartLimitUpgraded('guns') ? 1 : 0);
       case 'engines':
-        return 1 + (this.isMissionCompleted('1-5') ? 1 : 0);
+        return 1 + (this.isShipPartLimitUpgraded('engines') ? 1 : 0);
       case 'body':
-        return 1 + (this.isMissionCompleted('2-2') ? 1 : 0);
+        return 1 + (this.isShipPartLimitUpgraded('body') ? 1 : 0);
       case 'wings':
-        return 2 + (this.isMissionCompleted('2-4') ? 2 : 0);
+        return 2 + (this.isShipPartLimitUpgraded('wings') ? 2 : 0);
       case 'pilot':
       default:
         return 1;
     }
-  }
-
-  /**
-   * Начисление металлолома с моментальным сохранением в localStorage
-   */
-  public addScrap(amount: number): number {
-    if (amount > 0) {
-      this.saveData.scrapBalance += Math.floor(amount);
-      this.saveToStorage();
-    }
-    return this.saveData.scrapBalance;
   }
 
   /**
@@ -487,13 +732,6 @@ export class CampaignManager {
     const currentId = `${this.saveData.currentSector}-${this.saveData.currentMission}`;
     const found = CAMPAIGN_MISSIONS.find((m) => m.id === currentId);
     return found || CAMPAIGN_MISSIONS[0];
-  }
-
-  /**
-   * Получить информацию о конкретной миссии по сектору и номеру
-   */
-  public getMission(sector: number, mission: number): CampaignMission | undefined {
-    return CAMPAIGN_MISSIONS.find((m) => m.sector === sector && m.mission === mission);
   }
 
   /**
@@ -643,10 +881,17 @@ export class CampaignManager {
       unlockedModuleIds: [...DEFAULT_UNLOCKED_MODULES],
       rewardedModuleMissions: [],
       appliedUpgradeIds: [],
+      modificationLevels: {},
+      modSelectSectorsUsed: [],
+      unlockedAbilityIds: [],
+      abilitySelectSectorsUsed: [],
+      playerLevel: 0,
+      playerXp: 0,
       rewardedTacticalMissions: [],
       savedShipAssembly: undefined,
       equippedMissileId: undefined,
-      shopMissionBySector: this.createInitialShopMissions(),
+      upgradedShipPartCategories: [],
+      shopMissionsBySector: this.createInitialShopMissions(),
       runId: this.generateRunId(),
       totalShipBuilderTime: 0,
       trackedFirstModification: false,
@@ -717,16 +962,6 @@ export class CampaignManager {
       this.saveData.state = 'in_progress';
     }
     this.saveToStorage();
-  }
-
-  /**
-   * Текстовая сводка прогресса кампании для UI (например, "СЕКТОР 1 // МИССИЯ 1-2")
-   */
-  public getProgressLabel(): string {
-    if (this.saveData.state === 'completed') {
-      return 'КАМПАНИЯ ЗАВЕРШЕНА (15/15)';
-    }
-    return `СЕКТОР ${this.saveData.currentSector} // МИССИЯ ${this.saveData.currentSector}-${this.saveData.currentMission}`;
   }
 
   /**

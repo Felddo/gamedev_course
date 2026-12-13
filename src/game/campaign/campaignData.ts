@@ -21,7 +21,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Оцените обстановку на внешнем рубеже. Отразите первую разведывательную волну дронов противника.',
     isBoss: false,
     targetDuration: 120, // 2:00
-    targetKills: 70,
+    targetKills: 56,
     enemyConfig: {
       spawnIntensity: 0.45,
       healthMultiplier: 1.0,
@@ -45,7 +45,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Вражеские звенья усиливают давление. На рубеже замечены звенья тяжёлых штурмовиков.',
     isBoss: false,
     targetDuration: 120, // 2:00
-    targetKills: 90,
+    targetKills: 74,
     enemyConfig: {
       spawnIntensity: 0.55,
       healthMultiplier: 1.25,
@@ -69,7 +69,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Корабль входит в плотный метеоритный пояс. Избегайте столкновений с астероидами и сдерживайте напор врагов.',
     isBoss: false,
     targetDuration: 130, // 2:10
-    targetKills: 114,
+    targetKills: 92,
     enemyConfig: {
       spawnIntensity: 0.65,
       healthMultiplier: 1.5,
@@ -93,7 +93,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Главные силы первого эшелона противника выходят на перехват. Высокая плотность скоростных перехватчиков и штурмовиков.',
     isBoss: false,
     targetDuration: 140, // 2:20
-    targetKills: 136,
+    targetKills: 110,
     enemyConfig: {
       spawnIntensity: 0.75,
       healthMultiplier: 1.75,
@@ -117,7 +117,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Внимание: в сектор входит тяжёлый Ракетный крейсер, стреляющий веером из пяти снарядов. Уничтожьте его, чтобы открыть путь во второй сектор!',
     isBoss: true,
     targetDuration: 180, // 3:00
-    targetKills: 160,
+    targetKills: 130,
     enemyConfig: {
       spawnIntensity: 0.85,
       healthMultiplier: 2.0,
@@ -143,7 +143,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
       bulletDamage: 16,
       bulletSpeed: 380,
       spawnDelay: 60,
-      spawnKills: 120,
+      spawnKills: 98,
       spreadCount: 5,
       tint: 0xff8844,
     },
@@ -164,7 +164,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Вход во второй сектор. Противник применяет ракетные фрегаты с дальнобойными плазменными орудиями.',
     isBoss: false,
     targetDuration: 130, // 2:10
-    targetKills: 180,
+    targetKills: 148,
     enemyConfig: {
       spawnIntensity: 0.9,
       healthMultiplier: 2.3,
@@ -188,7 +188,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Вражеские эскадрильи пытаются зажать корабль в кольцо. Усиленный натиск стреляющих фрегатов и тяжелых эсминцев.',
     isBoss: false,
     targetDuration: 135, // 2:15
-    targetKills: 204,
+    targetKills: 168,
     enemyConfig: {
       spawnIntensity: 1.0,
       healthMultiplier: 2.6,
@@ -212,7 +212,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Экстремальная концентрация астероидов и плазменных залпов. Растёт доля тяжёлых эсминцев с веерным огнём.',
     isBoss: false,
     targetDuration: 140, // 2:20
-    targetKills: 226,
+    targetKills: 185,
     enemyConfig: {
       spawnIntensity: 1.1,
       healthMultiplier: 2.9,
@@ -236,7 +236,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Массированная атака вражеского флота перед подходом Ударного авианосца.',
     isBoss: false,
     targetDuration: 150, // 2:30
-    targetKills: 250,
+    targetKills: 205,
     enemyConfig: {
       spawnIntensity: 1.2,
       healthMultiplier: 3.2,
@@ -260,7 +260,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Тревога! В сектор входит Ударный авианосец, ведущий огонь компактными параллельными группами из 4 снарядов. Ликвидируйте босса для прорыва к Цитадели!',
     isBoss: true,
     targetDuration: 200, // 3:20
-    targetKills: 270,
+    targetKills: 222,
     enemyConfig: {
       spawnIntensity: 1.3,
       healthMultiplier: 3.5,
@@ -286,7 +286,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
       bulletDamage: 20,
       bulletSpeed: 410,
       spawnDelay: 65,
-      spawnKills: 200,
+      spawnKills: 165,
       spreadCount: 4,
       tint: 0xff3366,
     },
@@ -307,7 +307,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Вы вошли в центральный сектор вражеской армады. Враги предельно агрессивны, броня кораблей максимальна.',
     isBoss: false,
     targetDuration: 140, // 2:20
-    targetKills: 294,
+    targetKills: 240,
     enemyConfig: {
       spawnIntensity: 1.4,
       healthMultiplier: 3.9,
@@ -331,7 +331,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Пробивайтесь сквозь эшелонированную оборону главного боевого ретранслятора.',
     isBoss: false,
     targetDuration: 145, // 2:25
-    targetKills: 316,
+    targetKills: 260,
     enemyConfig: {
       spawnIntensity: 1.5,
       healthMultiplier: 4.3,
@@ -355,7 +355,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Непрерывные волны фрегатов и эсминцев. Не останавливайтесь ни на секунду.',
     isBoss: false,
     targetDuration: 150, // 2:30
-    targetKills: 340,
+    targetKills: 280,
     enemyConfig: {
       spawnIntensity: 1.6,
       healthMultiplier: 4.7,
@@ -379,7 +379,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'Преддверие финальной битвы. Враг бросает в бой все резервы: максимальная концентрация тяжелых эсминцев. Выдержите этот натиск!',
     isBoss: false,
     targetDuration: 155, // 2:35
-    targetKills: 360,
+    targetKills: 295,
     enemyConfig: {
       spawnIntensity: 1.75,
       healthMultiplier: 5.1,
@@ -403,7 +403,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     briefing: 'ФИНАЛ: Флагманский линкор армады лично возглавил оборону ядра. Уничтожьте его, чтобы завершить кампанию и освободить все 3 сектора!',
     isBoss: true,
     targetDuration: 220, // 3:40
-    targetKills: 384,
+    targetKills: 315,
     enemyConfig: {
       spawnIntensity: 1.85,
       healthMultiplier: 5.5,
@@ -430,7 +430,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
       bulletDamage: 26,
       bulletSpeed: 440,
       spawnDelay: 70,
-      spawnKills: 288,
+      spawnKills: 236,
       spreadCount: 7,
       tint: 0xff1144,
     },

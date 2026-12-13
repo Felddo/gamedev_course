@@ -1,4 +1,4 @@
-import { buildPartsCatalog, CategoryData, FolderNode, PartItem } from './partsCatalog';
+import { buildPartsCatalog, CategoryData, PartItem } from './partsCatalog';
 import { soundFx } from '../audio';
 import { campaignManager } from '../campaign/CampaignManager';
 import { SavedDroppedPart } from '../campaign/types';
@@ -53,10 +53,6 @@ const CATEGORY_LIMIT_METADATA: Record<string, { title: string; icon: string }> =
   engines: { title: 'Двигатели', icon: '' },
   guns: { title: 'Пушки', icon: '' },
 };
-
-export function getCategoryMaxLimit(catId: string): number {
-  return campaignManager.getShipPartLimit(catId);
-}
 
 // Лимиты на установку модулей по категориям (рассчитываются динамически от прогресса кампании)
 export const CATEGORY_LIMITS = new Proxy(CATEGORY_LIMIT_METADATA as any, {
@@ -419,7 +415,6 @@ export class ShipBuilderModal {
   private container: HTMLElement;
   private catalog: CategoryData[];
   private activeCategoryId: string;
-  private activeSubfolderName: string | null = null;
   private activeRarityFilter: 'all' | 'common' | 'rare' | 'legendary' = 'all';
   private droppedParts: DroppedPartInstance[] = [];
   private selectedPartUid: string | null = null;
@@ -472,7 +467,6 @@ export class ShipBuilderModal {
 
   // Analytics: замер времени в конструкторе корабля
   private shipBuilderStartTime: number | null = null;
-  private totalShipBuilderTime = 0;
 
   // Callbacks
   public onLaunch: ((assembly: CustomShipAssembly) => void) | null = null;
@@ -482,13 +476,10 @@ export class ShipBuilderModal {
   constructor() {
     this.container = document.body;
     this.catalog = buildPartsCatalog();
-    this.totalShipBuilderTime = campaignManager.getTotalShipBuilderTime();
+    campaignManager.getTotalShipBuilderTime();
 
     const firstCat = this.catalog[0];
     this.activeCategoryId = firstCat?.id || 'body';
-    if (firstCat && firstCat.hasSubfolders && firstCat.folders.length > 0) {
-      this.activeSubfolderName = firstCat.folders[0].name;
-    }
 
     this.createDom();
     this.bindEvents();
@@ -641,7 +632,6 @@ export class ShipBuilderModal {
                   <!-- ОТЦЕНТРИРОВАННОЕ ОКНО, ГДЕ СОБИРАЕТСЯ САМ КОСМОЛЕТ -->
                   <div class="shipyard-center-bay" id="shipyard-center-bay" role="region" aria-label="Отсек сборки корабля">
                     <div class="hangar-grid-lines"></div>
-                    <div class="hangar-reticle"></div>
                     <span class="corner-bracket corner-tl"></span>
                     <span class="corner-bracket corner-tr"></span>
                     <span class="corner-bracket corner-bl"></span>
@@ -1320,7 +1310,7 @@ export class ShipBuilderModal {
     if (this.shipBuilderStartTime === null) {
       this.shipBuilderStartTime = Date.now();
     }
-    this.totalShipBuilderTime = campaignManager.getTotalShipBuilderTime();
+    campaignManager.getTotalShipBuilderTime();
     this.modalEl.classList.remove('hidden');
     const flowEl = this.modalEl.querySelector('#shipyard-columns-flow');
     if (flowEl) flowEl.scrollLeft = 0;
@@ -1333,7 +1323,7 @@ export class ShipBuilderModal {
     if (this.shipBuilderStartTime === null) return;
     const elapsedSeconds = Math.max(0, (Date.now() - this.shipBuilderStartTime) / 1000);
     this.shipBuilderStartTime = null;
-    this.totalShipBuilderTime = campaignManager.addShipBuilderTime(elapsedSeconds);
+    campaignManager.addShipBuilderTime(elapsedSeconds);
   }
 
   /**
@@ -1935,7 +1925,6 @@ export class ShipBuilderModal {
 
     this.centerBayEl.classList.remove('drag-active');
     const draggedPart = this.touchDragPart;
-    const hasMoved = this.hasMovedSignificantly;
 
     const bayRect = this.centerBayEl.getBoundingClientRect();
     const isOverBay =

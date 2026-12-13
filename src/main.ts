@@ -12,22 +12,12 @@ import { VirtualJoystick } from './game/VirtualJoystick';
 import { track } from './analytics';
 import menuBgUrl from './assets/menu_bg.jpg';
 import {
-  isMobilePhone,
-  isTabletDevice,
   isMobileOrTabletDevice,
   isPortraitOrientation,
   isIPhoneDevice,
   isIosDevice,
   updateDeviceClasses,
 } from './game/deviceUtils';
-
-export {
-  isMobilePhone,
-  isTabletDevice,
-  isMobileOrTabletDevice,
-  isPortraitOrientation,
-  updateDeviceClasses,
-};
 
 // Применение классов устройства к body
 updateDeviceClasses();
@@ -45,7 +35,7 @@ let wasPausedByOrientation = false;
 const shipBuilderModal = new ShipBuilderModal();
 
 // Сенсорный джойстик для мобильных устройств
-export const virtualJoystick = new VirtualJoystick((x, y) => {
+const virtualJoystick = new VirtualJoystick((x, y) => {
   if (phaserGame) {
     const scene = phaserGame.scene.getScene('GameScene') as GameScene;
     if (scene) {
@@ -147,16 +137,23 @@ const menuScrapBalance = document.getElementById('menu-scrap-balance') as HTMLEl
 const mcScrapTotal = document.getElementById('mc-scrap-total') as HTMLElement;
 const mcScrapBalance = document.getElementById('mc-scrap-balance') as HTMLElement;
 
-// Rocket Dash HUD Elements (Клавиша SHIFT)
+// HUD 3-х круговых слотов способностей (SHIFT, Q, E)
 const dashHud = document.getElementById('dash-hud') as HTMLElement;
-const dashAbilitySlot = document.getElementById('dash-ability-slot') as HTMLElement | null;
-const dashTriggerCard = document.getElementById('dash-trigger-card') as HTMLElement;
-const dashTimerText = document.getElementById('dash-timer-text') as HTMLElement;
+const abilitySlotEls = [0, 1, 2].map((i) => ({
+  slot: document.getElementById(`ability-slot-${i}`) as HTMLElement | null,
+  btn: document.getElementById(`ability-btn-${i}`) as HTMLButtonElement | null,
+  icon: document.getElementById(`ability-icon-${i}`) as HTMLElement | null,
+  timer: document.getElementById(`ability-timer-${i}`) as HTMLElement | null,
+  lastAbilityId: '' as string,
+}));
 
-// Super Tank Overdrive HUD Elements (Клавиша Q)
-const superAbilitySlot = document.getElementById('super-ability-slot') as HTMLElement | null;
-const superTriggerCard = document.getElementById('super-trigger-card') as HTMLElement;
-const superTimerText = document.getElementById('super-timer-text') as HTMLElement;
+const LOCKED_SLOT_ICON_SVG = `
+  <svg class="ability-lock-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="9" y="16" width="18" height="13" rx="2.5" fill="#0f172a" stroke="#475569" stroke-width="1.8"/>
+    <path d="M13 16 V12 C13 9 15.2 7 18 7 C20.8 7 23 9 23 12 V16" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="18" cy="22" r="2" fill="#64748b"/>
+  </svg>
+`;
 
 // Top-left Esc Pause Button Element
 const topEscBtn = document.getElementById('btn-top-esc') as HTMLButtonElement;
@@ -321,8 +318,7 @@ function attachAudioHover(button: HTMLElement): void {
   btnMcMenu,
   btnCcMenu,
   btnCcRestart,
-  dashTriggerCard,
-  superTriggerCard,
+  ...abilitySlotEls.map((s) => s.btn),
 ].forEach((btn) => {
   if (btn) attachAudioHover(btn);
 });
@@ -407,23 +403,6 @@ function launchGame(): void {
     } catch (err) {
       console.warn('GameScene еще инициализируется, фоновая пауза пропущена:', err);
     }
-  }
-
-  // Проверяем, есть ли неразыгранная модификация за завершенную контрольную миссию (например, после перезагрузки)
-  const pendingMission = campaignManager.getPendingModificationMission();
-  if (pendingMission) {
-    updateJoystickVisibility();
-    shipModificationModal.open(pendingMission, () => {
-      if (phaserGame) {
-        const scene = phaserGame.scene.getScene('GameScene') as GameScene;
-        if (scene) {
-          scene.applyCampaignUpgrades();
-        }
-      }
-      const nextMission = campaignManager.getCurrentMission();
-      launchDirectCombat(nextMission);
-    });
-    return;
   }
 
   // Появление голографического зеленого окна конструктора корабля
@@ -1122,8 +1101,6 @@ modalGoMenuBtn?.addEventListener('click', returnToMenuFromGameOver);
 // Управление окнами завершения миссии и кампании
 function showMissionComplete(
   missionId: string,
-  title: string,
-  subtitle: string,
   time: string,
   kills: number,
   score: number,
@@ -1144,42 +1121,14 @@ function showMissionComplete(
   if (mcKills) mcKills.textContent = kills.toString();
   if (mcScore) mcScore.textContent = score.toString();
 
-  // Выделенное уведомление о разблокировке деталей и лимитов верфи
+  // Выделенное уведомление о разблокировке редких и легендарных деталей верфи
   if (mcUnlockBanner && mcUnlockText) {
-    if (missionId === '1-3') {
-      mcUnlockBanner.className = 'mc-unlock-banner unlock-guns';
-      if (mcUnlockIcon) mcUnlockIcon.textContent = '⚡';
-      mcUnlockText.innerHTML = `
-        <div class="mc-unlock-body">
-          <div class="mc-unlock-headline">МОДЕРНИЗАЦИЯ ОРУЖИЯ</div>
-          <div class="mc-unlock-subtext">ЛИМИТ ПУШЕК УВЕЛИЧЕН НА 1 <span class="mc-limit-tag">МАКС: 2 ПУШКИ</span></div>
-        </div>
-      `;
-    } else if (missionId === '1-5') {
+    if (missionId === '1-5') {
       mcUnlockBanner.className = 'mc-unlock-banner unlock-rare-engine';
       if (mcUnlockIcon) mcUnlockIcon.textContent = '⭐';
       mcUnlockText.innerHTML = `
         <div class="mc-unlock-body">
           <div class="mc-unlock-headline">ДОСТУПНЫ РЕДКИЕ ЧАСТИ КОРАБЛЯ</div>
-          <div class="mc-unlock-subtext mc-subtext-engine">🚀 ЛИМИТ ДВИГАТЕЛЕЙ УВЕЛИЧЕН НА 1 <span class="mc-limit-tag">МАКС: 2 ДВИГАТЕЛЯ</span></div>
-        </div>
-      `;
-    } else if (missionId === '2-2') {
-      mcUnlockBanner.className = 'mc-unlock-banner unlock-body';
-      if (mcUnlockIcon) mcUnlockIcon.textContent = '🛡️';
-      mcUnlockText.innerHTML = `
-        <div class="mc-unlock-body">
-          <div class="mc-unlock-headline">МОДЕРНИЗАЦИЯ КАРКАСА</div>
-          <div class="mc-unlock-subtext">ЛИМИТ ТЕЛА УВЕЛИЧЕН НА 1 <span class="mc-limit-tag">МАКС: 2 КОРПУСА</span></div>
-        </div>
-      `;
-    } else if (missionId === '2-4') {
-      mcUnlockBanner.className = 'mc-unlock-banner unlock-wings';
-      if (mcUnlockIcon) mcUnlockIcon.textContent = '🪽';
-      mcUnlockText.innerHTML = `
-        <div class="mc-unlock-body">
-          <div class="mc-unlock-headline">АЭРОДИНАМИЧЕСКИЙ ПРОРЫВ</div>
-          <div class="mc-unlock-subtext">ЛИМИТ КРЫЛЬЕВ УВЕЛИЧЕН НА 2 <span class="mc-limit-tag">ТО ЕСТЬ 4 КРЫЛА</span></div>
         </div>
       `;
     } else if (missionId === '2-5') {
@@ -1257,25 +1206,6 @@ function startNextMission(): void {
     return;
   }
 
-  // Проверяем, полагается ли выбор модификации за завершенную контрольную миссию
-  const pendingMission = campaignManager.getPendingModificationMission();
-  if (pendingMission) {
-    updateJoystickVisibility();
-    shipModificationModal.open(pendingMission, (_selectedMod) => {
-      // Модификация немедленно применяется к кораблю в сцене
-      if (phaserGame) {
-        const scene = phaserGame.scene.getScene('GameScene') as GameScene;
-        if (scene) {
-          scene.applyCampaignUpgrades();
-        }
-      }
-      // На уровнях с модификациями окно конструктора пропускается — сразу в бой
-      const nextMission = campaignManager.getCurrentMission();
-      launchDirectCombat(nextMission);
-    });
-    return;
-  }
-
   openShipyardBeforeNextMission();
 }
 
@@ -1339,8 +1269,6 @@ window.addEventListener('mission-completed', ((e: CustomEvent) => {
   } else {
     showMissionComplete(
       detail.missionId || `${detail.sector}-${detail.mission}`,
-      detail.title || 'Миссия',
-      detail.subtitle || '',
       detail.time || '00:00',
       detail.kills || 0,
       detail.score || 0,
@@ -1390,6 +1318,29 @@ window.addEventListener('tank-destroyed', ((e: CustomEvent) => {
   showGameOver(detail.time || '00:00', detail.kills || 0, detail.score || 0, detail.reason);
 }) as EventListener);
 
+window.addEventListener('open-level-up-modal', ((e: CustomEvent) => {
+  if (!isGameStarted || !mainMenu.classList.contains('hidden')) return;
+  const scene = phaserGame?.scene.getScene('GameScene') as GameScene | undefined;
+  if (!scene) return;
+  const detail = e.detail || {};
+  const sector = typeof detail.sector === 'number' ? detail.sector : 1;
+  const level = typeof detail.level === 'number' ? detail.level : campaignManager.getPlayerLevel();
+
+  isGamePaused = true;
+  updateJoystickVisibility();
+  shipModificationModal.openLevelUp(sector, level, () => {
+    isGamePaused = false;
+    updateJoystickVisibility();
+    if (phaserGame && !wasPausedByOrientation) {
+      const activeScene = phaserGame.scene.getScene('GameScene') as GameScene;
+      if (activeScene) {
+        activeScene.input.keyboard?.resetKeys();
+        activeScene.onLevelUpModalClosed();
+      }
+    }
+  });
+}) as EventListener);
+
 window.addEventListener('open-flying-shop', ((e: CustomEvent) => {
   if (!isGameStarted || !mainMenu.classList.contains('hidden')) return;
   const scene = phaserGame?.scene.getScene('GameScene') as GameScene | undefined;
@@ -1403,6 +1354,7 @@ window.addEventListener('open-flying-shop', ((e: CustomEvent) => {
     purchasedIds: detail.purchasedIds || new Set<string>(),
     getScrap: () => scene.getAvailableShopScrap(),
     onBuy: (offer) => scene.purchaseShopMissile(offer),
+    onBuyPartLimit: (category, price) => scene.purchaseShopPartLimit(category, price),
     onClose: () => {
       isGamePaused = false;
       updateJoystickVisibility();
@@ -1433,14 +1385,13 @@ function addTouchClick(el: HTMLElement | null, handler: (e: Event) => void): voi
   el.addEventListener('click', trigger);
 }
 
-// Интерактивный клик/тап по плашке ракетного рывка внизу экрана
-addTouchClick(dashTriggerCard, () => {
-  window.dispatchEvent(new CustomEvent('request-tank-dash'));
-});
-
-// Интерактивный клик/тап по плашке супертанка внизу экрана
-addTouchClick(superTriggerCard, () => {
-  window.dispatchEvent(new CustomEvent('request-tank-super'));
+// Интерактивный клик/тап по 3 кружкам способностей (SHIFT, Q, E)
+abilitySlotEls.forEach((slotEl, slotIndex) => {
+  addTouchClick(slotEl.btn, () => {
+    window.dispatchEvent(
+      new CustomEvent('request-ability-slot', { detail: { slotIndex } }),
+    );
+  });
 });
 
 // Клик/тап по кнопке паузы [ESC] в левом верхнем углу
@@ -1481,65 +1432,83 @@ function updateAbilityCircleState(
   }
 }
 
-// Синхронизация состояния ракетного рывка с круговой кнопкой способности
-window.addEventListener('tank-dash-state', ((e: CustomEvent<{
-  cooldown: number;
-  maxCooldown: number;
-  isReady: boolean;
-  isDashing: boolean;
+// Синхронизация состояния всех 3 слотов способностей с кружками в правом нижнем углу
+window.addEventListener('ability-hud-state', ((e: CustomEvent<{
+  slots: Array<{
+    unlocked: boolean;
+    abilityId?: string;
+    name?: string;
+    iconSvg?: string;
+    accentColor?: string;
+    cooldown: number;
+    maxCooldown: number;
+    duration: number;
+    maxDuration: number;
+    isReady: boolean;
+    isActive: boolean;
+  }>;
 }>) => {
-  const state = e.detail;
-  if (!state) return;
+  const slots = e.detail?.slots;
+  if (!Array.isArray(slots)) return;
 
-  const progressPercent = state.maxCooldown > 0
-    ? ((state.maxCooldown - state.cooldown) / state.maxCooldown) * 100
-    : 0;
+  const keyLabels = ['SHIFT', 'Q', 'E'];
 
-  updateAbilityCircleState(
-    dashAbilitySlot,
-    dashTriggerCard,
-    dashTimerText,
-    'dashing',
-    state.isDashing,
-    state.isReady,
-    state.isDashing ? 100 : progressPercent,
-    !state.isDashing && !state.isReady ? state.cooldown.toFixed(1) : '',
-  );
-}) as EventListener);
+  slots.forEach((state, idx) => {
+    const ui = abilitySlotEls[idx];
+    if (!ui || !ui.btn) return;
 
-// Синхронизация состояния овердрайва супертанка с круговой кнопкой способности
-window.addEventListener('tank-super-state', ((e: CustomEvent<{
-  cooldown: number;
-  maxCooldown: number;
-  duration: number;
-  maxDuration: number;
-  isReady: boolean;
-  isActive: boolean;
-}>) => {
-  const state = e.detail;
-  if (!state) return;
+    if (!state.unlocked || !state.abilityId) {
+      ui.slot?.classList.add('is-locked');
+      ui.slot?.classList.remove('cooling', 'active', 'dashing');
+      ui.btn.classList.add('is-locked');
+      ui.btn.classList.remove('cooling', 'active', 'dashing');
+      ui.btn.style.setProperty('--ability-fill', '0');
+      ui.btn.style.removeProperty('--ability-accent');
+      ui.btn.style.removeProperty('--ability-glow');
+      ui.btn.title = `Слот способности ${idx + 1} [${keyLabels[idx]}] (заблокировано)`;
+      if (ui.icon && ui.lastAbilityId !== '__locked__') {
+        ui.icon.innerHTML = LOCKED_SLOT_ICON_SVG;
+        ui.lastAbilityId = '__locked__';
+      }
+      if (ui.timer) ui.timer.textContent = '';
+      return;
+    }
 
-  const durationPercent = state.maxDuration > 0 ? (state.duration / state.maxDuration) * 100 : 0;
-  const cooldownPercent = state.maxCooldown > 0
-    ? ((state.maxCooldown - state.cooldown) / state.maxCooldown) * 100
-    : 0;
+    ui.slot?.classList.remove('is-locked');
+    ui.btn.classList.remove('is-locked');
+    if (state.accentColor) {
+      ui.btn.style.setProperty('--ability-accent', state.accentColor);
+      ui.btn.style.setProperty('--ability-glow', `${state.accentColor}88`);
+    }
+    ui.btn.title = `${state.name || state.abilityId} [${keyLabels[idx]}]`;
 
-  const timerText = state.isActive
-    ? state.duration.toFixed(1)
-    : !state.isReady
-      ? state.cooldown.toFixed(1)
-      : '';
+    if (ui.icon && ui.lastAbilityId !== state.abilityId && state.iconSvg) {
+      ui.icon.innerHTML = state.iconSvg;
+      ui.lastAbilityId = state.abilityId;
+    }
 
-  updateAbilityCircleState(
-    superAbilitySlot,
-    superTriggerCard,
-    superTimerText,
-    'active',
-    state.isActive,
-    state.isReady,
-    state.isActive ? durationPercent : cooldownPercent,
-    timerText,
-  );
+    const durationPercent = state.maxDuration > 0 ? (state.duration / state.maxDuration) * 100 : 100;
+    const cooldownPercent = state.maxCooldown > 0
+      ? ((state.maxCooldown - state.cooldown) / state.maxCooldown) * 100
+      : 100;
+
+    const timerText = state.isActive && state.maxDuration > 0
+      ? state.duration.toFixed(1)
+      : !state.isReady
+        ? state.cooldown.toFixed(1)
+        : '';
+
+    updateAbilityCircleState(
+      ui.slot,
+      ui.btn,
+      ui.timer,
+      'active',
+      state.isActive,
+      state.isReady,
+      state.isActive ? durationPercent : cooldownPercent,
+      timerText,
+    );
+  });
 }) as EventListener);
 
 // Горячие клавиши

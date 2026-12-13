@@ -19,6 +19,7 @@ import {
   MISSILE_RARITY_CONFIG,
   parseMissileId,
 } from './shop/missilesCatalog';
+import { getModificationValue } from './modifications/modificationsData';
 
 export interface EnergyTrailSegment {
   missileUid: number;
@@ -67,6 +68,7 @@ export class WeaponSystem {
   public modFireRateMultiplier = 1.0;
   public modDamageMultiplier = 1.0;
   public hasAnnihilationProtocol = false;
+  public annihilationBossBonus = 0;
 
   public getBulletDamage(baseDamage: number): number {
     return (baseDamage + this.bulletDamageBonus) * this.modDamageMultiplier;
@@ -143,7 +145,7 @@ export class WeaponSystem {
     this.resetUpgrades();
   }
 
-  public applyUpgrade(upgradeId: string): void {
+  public applyUpgrade(upgradeId: string, level = 1): void {
     if (this.appliedUpgrades.has(upgradeId)) return;
     this.appliedUpgrades.add(upgradeId);
     if (upgradeId === 'turret_explosive_shells') {
@@ -156,12 +158,13 @@ export class WeaponSystem {
     } else if (upgradeId === 'turret_piercing_slugs') {
       this.hasPiercing = true;
     } else if (upgradeId === 'overclocked_capacitor') {
-      this.modFireRateMultiplier *= 1.35;
+      this.modFireRateMultiplier *= 1.0 + getModificationValue('overclocked_capacitor', level);
     } else if (upgradeId === 'reinforced_barrels') {
-      this.modDamageMultiplier *= 1.2;
+      this.modDamageMultiplier *= 1.0 + getModificationValue('reinforced_barrels', level);
       this.modFireRateMultiplier *= 0.9;
     } else if (upgradeId === 'annihilation_protocol') {
       this.hasAnnihilationProtocol = true;
+      this.annihilationBossBonus = getModificationValue('annihilation_protocol', level);
     }
   }
 
@@ -175,6 +178,7 @@ export class WeaponSystem {
     this.modFireRateMultiplier = 1.0;
     this.modDamageMultiplier = 1.0;
     this.hasAnnihilationProtocol = false;
+    this.annihilationBossBonus = 0;
   }
 
   public applyAssemblyStats(stats: CalculatedShipStats): void {
@@ -410,7 +414,9 @@ export class WeaponSystem {
 
     const vx = Math.cos(fireAngle) * SUPER_BLASTER_SPEED;
     const vy = Math.sin(fireAngle) * SUPER_BLASTER_SPEED;
-    const superDamage = SUPER_BLASTER_DAMAGE + Math.max(0, spec.damage - BLASTER_DAMAGE);
+    const levelBonusScale = 1 + Math.max(0, player.levelDamageScaleBonus || 0) * 0.5;
+    const superDamage =
+      (SUPER_BLASTER_DAMAGE + Math.max(0, spec.damage - BLASTER_DAMAGE)) * levelBonusScale;
 
     this.lasers.push({
       sprite,
@@ -436,12 +442,141 @@ export class WeaponSystem {
     particleManager.spawnMuzzleFlash(muzzleX, muzzleY, fireAngle);
   }
 
-  public update(seconds: number): void {
+  /**
+   * Способность «Ракетный веер»: залп 7 самонаводящихся микроракет.
+   */
+  public fireHomingSwarm(
+    player: PlayerShip,
+    enemies: EnemyShip[],
+    particleManager?: ParticleManager,
+    damageScale = 1.0,
+  ): void {
+    soundFx.playSuperCannon();
+    const count = 7;
+    const baseAngle = player.aimAngle;
+    const spreadSpan = Math.PI * 0.72;
+    const speed = 560;
+    const activeEnemies = enemies.filter((e) => e.sprite?.active && e.hp > 0);
+
+    for (let i = 0; i < count; i++) {
+      const t = count > 1 ? i / (count - 1) - 0.5 : 0;
+      const angle = baseAngle + t * spreadSpan;
+      const sx = player.x + Math.cos(angle) * 20;
+      const sy = player.y + Math.sin(angle) * 20;
+
+      const sprite = this.scene.add.sprite(sx, sy, 'player_missile');
+      sprite.setRotation(angle + Math.PI / 2);
+      sprite.setScale(0.75, 0.75);
+      sprite.setTint(0xfb7185);
+      sprite.setDepth(12);
+
+      const target =
+        activeEnemies.length > 0 ? activeEnemies[i % activeEnemies.length] : null;
+
+      this.lasers.push({
+        sprite,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        lifetime: 2.2,
+        damage: this.getBulletDamage(8.0 * damageScale),
+        isExplosive: true,
+        pierceCount: 1,
+        hitEnemies: new Set(),
+        missileTypeCode: '003',
+        missileRarity: 'rare',
+        bouncesLeft: 0,
+        visualTrailTimer: 0,
+        trailPhase: 0,
+        prevTrailX: sx,
+        prevTrailY: sy,
+        missileUid: this.nextMissileUid++,
+        isSubProjectile: true,
+        isHoming: true,
+        homingTarget: target,
+      });
+
+      particleManager?.spawnMuzzleFlash(sx, sy, angle);
+    }
+  }
+
+  /**
+   * Одиночный снаряд (для дрона-турели или отражённых снарядов зеркального купола).
+   */
+  public fireAbilityBolt(
+    x: number,
+    y: number,
+    angle: number,
+    speed: number,
+    damage: number,
+    tint = 0x60a5fa,
+  ): void {
+    const sprite = this.scene.add.sprite(x, y, 'player_missile');
+    sprite.setRotation(angle + Math.PI / 2);
+    sprite.setScale(0.7, 0.7);
+    sprite.setTint(tint);
+    sprite.setDepth(12);
+
+    this.lasers.push({
+      sprite,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      lifetime: 1.4,
+      damage,
+      isExplosive: false,
+      pierceCount: 1,
+      hitEnemies: new Set(),
+      visualTrailTimer: 0,
+      trailPhase: 0,
+      prevTrailX: x,
+      prevTrailY: y,
+      missileUid: this.nextMissileUid++,
+      isSubProjectile: true,
+    });
+  }
+
+  public update(seconds: number, enemies?: EnemyShip[]): void {
     if (this.rightClickCooldownTimer > 0) {
       this.rightClickCooldownTimer -= seconds;
     }
     for (let i = this.lasers.length - 1; i >= 0; i--) {
       const laser = this.lasers[i];
+      if (laser.isHoming) {
+        let target = laser.homingTarget;
+        if ((!target || !target.sprite?.active || target.hp <= 0) && enemies && enemies.length > 0) {
+          let bestDist = 650;
+          target = null;
+          for (const candidate of enemies) {
+            if (!candidate.sprite?.active || candidate.hp <= 0) continue;
+            const d = Phaser.Math.Distance.Between(
+              laser.sprite.x,
+              laser.sprite.y,
+              candidate.sprite.x,
+              candidate.sprite.y,
+            );
+            if (d < bestDist) {
+              bestDist = d;
+              target = candidate;
+            }
+          }
+          laser.homingTarget = target;
+        }
+        if (target && target.sprite?.active && target.hp > 0) {
+          const speed = Math.hypot(laser.vx, laser.vy) || 520;
+          const curAngle = Math.atan2(laser.vy, laser.vx);
+          const desiredAngle = Phaser.Math.Angle.Between(
+            laser.sprite.x,
+            laser.sprite.y,
+            target.sprite.x,
+            target.sprite.y,
+          );
+          const diff = Phaser.Math.Angle.Wrap(desiredAngle - curAngle);
+          const maxTurn = 6.5 * seconds;
+          const newAngle = curAngle + Phaser.Math.Clamp(diff, -maxTurn, maxTurn);
+          laser.vx = Math.cos(newAngle) * speed;
+          laser.vy = Math.sin(newAngle) * speed;
+          laser.sprite.setRotation(newAngle + Math.PI / 2);
+        }
+      }
       laser.sprite.x += laser.vx * seconds;
       laser.sprite.y += laser.vy * seconds;
       laser.lifetime -= seconds;

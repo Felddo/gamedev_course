@@ -11,7 +11,6 @@ export class VirtualJoystick {
   private stickEl: HTMLElement | null = null;
   private activePointerId: number | null = null;
   private onMoveCallback: (x: number, y: number) => void;
-  private isVisible = false;
 
   constructor(onMove: (x: number, y: number) => void) {
     this.onMoveCallback = onMove;
@@ -137,7 +136,6 @@ export class VirtualJoystick {
   }
 
   public setVisible(visible: boolean): void {
-    this.isVisible = visible;
     if (!this.container) return;
     if (visible) {
       this.container.classList.remove('hidden');
@@ -145,10 +143,6 @@ export class VirtualJoystick {
       this.container.classList.add('hidden');
       this.reset();
     }
-  }
-
-  public getIsVisible(): boolean {
-    return this.isVisible;
   }
 
   public destroy(): void {

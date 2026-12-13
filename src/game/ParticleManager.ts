@@ -579,85 +579,6 @@ export class ParticleManager {
   }
 
   /**
-   * Голографическая фиолетовая вспышка и искры при подбирании сферы опыта
-   */
-  public spawnExpPickup(x: number, y: number, expValue: number): void {
-    // 1. Расширяющееся голографическое фиолетовое кольцо
-    const ring = this.scene.add.circle(x, y, 14, 0xc084fc, 0.85);
-    ring.setStrokeStyle(2, 0xf3e8ff, 1.0);
-    ring.setDepth(16);
-    this.scene.tweens.add({
-      targets: ring,
-      scale: 2.2,
-      alpha: 0,
-      duration: 220,
-      ease: 'Cubic.easeOut',
-      onComplete: () => ring.destroy(),
-    });
-
-    // 2. Искры фиолетового голографического спектра
-    const sparkCount = Math.min(14, Math.max(7, Math.round(expValue / 3)));
-    const colors = [0xffffff, 0xf3e8ff, 0xe9d5ff, 0xc084fc, 0xa855f7];
-    for (let i = 0; i < sparkCount; i++) {
-      const spark = this.scene.add.sprite(x, y, 'spark_particle');
-      spark.setScale(Phaser.Math.FloatBetween(0.8, 1.5));
-      spark.setTint(colors[i % colors.length]);
-      spark.setDepth(16);
-      spark.setBlendMode(Phaser.BlendModes.ADD);
-
-      const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
-      const speed = Phaser.Math.Between(70, 220);
-      this.particles.push({
-        sprite: spark,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        alpha: 1.0,
-        decay: 3.5,
-      });
-    }
-
-    // 3. Всплывающий голографический текст начисления опыта
-    const expText = this.scene.add.text(x, y - 8, `+${expValue} EXP`, {
-      fontFamily: "'Orbitron', 'Rajdhani', monospace",
-      fontSize: '13px',
-      fontStyle: 'bold',
-      color: '#f3e8ff',
-      stroke: '#581c87',
-      strokeThickness: 3,
-    });
-    expText.setOrigin(0.5, 0.5);
-    expText.setDepth(17);
-
-    this.scene.tweens.add({
-      targets: expText,
-      y: y - 36,
-      alpha: 0,
-      scale: 1.15,
-      duration: 650,
-      ease: 'Sine.easeOut',
-      onComplete: () => expText.destroy(),
-    });
-  }
-
-  /**
-   * Легкий след искр позади притягивающейся сферы опыта
-   */
-  public spawnExpTrailSpark(x: number, y: number): void {
-    const spark = this.scene.add.sprite(x, y, 'spark_particle');
-    spark.setScale(0.7);
-    spark.setTint(0xc084fc);
-    spark.setDepth(14);
-    spark.setBlendMode(Phaser.BlendModes.ADD);
-    this.particles.push({
-      sprite: spark,
-      vx: Phaser.Math.Between(-15, 15),
-      vy: Phaser.Math.Between(-15, 15),
-      alpha: 0.8,
-      decay: 4.5,
-    });
-  }
-
-  /**
    * Янтарно-золотая вспышка и металлические искры при подбирании металлолома
    */
   public spawnScrapPickup(x: number, y: number, scrapValue: number): void {
@@ -717,6 +638,54 @@ export class ParticleManager {
   /**
    * Эффект ионизации космического газа и свечение туманности при касании границы сектора
    */
+  public spawnXpPickup(x: number, y: number): void {
+    const ring = this.scene.add.circle(x, y, 12, 0x38bdf8, 0.8);
+    ring.setStrokeStyle(2, 0xbae6fd, 1.0);
+    ring.setDepth(16);
+    this.scene.tweens.add({
+      targets: ring,
+      scale: 2.0,
+      alpha: 0,
+      duration: 200,
+      ease: 'Cubic.easeOut',
+      onComplete: () => ring.destroy(),
+    });
+
+    const colors = [0xffffff, 0xe0f2fe, 0x7dd3fc, 0x38bdf8, 0x0ea5e9];
+    for (let i = 0; i < 6; i++) {
+      const spark = this.scene.add.sprite(x, y, 'spark_particle');
+      spark.setScale(Phaser.Math.FloatBetween(0.7, 1.3));
+      spark.setTint(colors[i % colors.length]);
+      spark.setDepth(16);
+      spark.setBlendMode(Phaser.BlendModes.ADD);
+
+      const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
+      const speed = Phaser.Math.Between(60, 180);
+      this.particles.push({
+        sprite: spark,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        alpha: 1.0,
+        decay: 3.8,
+      });
+    }
+  }
+
+  public spawnXpTrailSpark(x: number, y: number): void {
+    const spark = this.scene.add.sprite(x, y, 'spark_particle');
+    spark.setScale(0.65);
+    spark.setTint(0x38bdf8);
+    spark.setDepth(14);
+    spark.setBlendMode(Phaser.BlendModes.ADD);
+    this.particles.push({
+      sprite: spark,
+      vx: Phaser.Math.Between(-15, 15),
+      vy: Phaser.Math.Between(-15, 15),
+      alpha: 0.8,
+      decay: 4.5,
+    });
+  }
+
   public spawnNebulaContact(x: number, y: number): void {
     const ring = this.scene.add.circle(x, y, 16, 0xa855f7, 0.45);
     ring.setDepth(12);
@@ -753,72 +722,6 @@ export class ParticleManager {
         onComplete: () => p.destroy(),
       });
     }
-  }
-
-  /**
-   * Электрическая дуга между двумя координатами (Электромагнитный разряд)
-   */
-  public spawnElectricArc(x1: number, y1: number, x2: number, y2: number): void {
-    const gfx = this.scene.add.graphics();
-    gfx.setDepth(15);
-
-    const dist = Phaser.Math.Distance.Between(x1, y1, x2, y2);
-    const steps = Math.max(4, Math.min(10, Math.floor(dist / 30)));
-    const angle = Phaser.Math.Angle.Between(x1, y1, x2, y2);
-    const perpAngle = angle + Math.PI / 2;
-
-    const points: Array<{ x: number; y: number }> = [{ x: x1, y: y1 }];
-    for (let i = 1; i < steps; i++) {
-      const t = i / steps;
-      const baseX = Phaser.Math.Linear(x1, x2, t);
-      const baseY = Phaser.Math.Linear(y1, y2, t);
-      const jitter = Phaser.Math.Between(-14, 14);
-      points.push({
-        x: baseX + Math.cos(perpAngle) * jitter,
-        y: baseY + Math.sin(perpAngle) * jitter,
-      });
-    }
-    points.push({ x: x2, y: y2 });
-
-    // Внешнее свечение дуги
-    gfx.lineStyle(4.5, 0x0284c7, 0.6);
-    gfx.beginPath();
-    gfx.moveTo(points[0].x, points[0].y);
-    for (let i = 1; i < points.length; i++) {
-      gfx.lineTo(points[i].x, points[i].y);
-    }
-    gfx.strokePath();
-
-    // Яркое белое ядро молнии
-    gfx.lineStyle(1.8, 0xffffff, 0.95);
-    gfx.beginPath();
-    gfx.moveTo(points[0].x, points[0].y);
-    for (let i = 1; i < points.length; i++) {
-      gfx.lineTo(points[i].x, points[i].y);
-    }
-    gfx.strokePath();
-
-    // Искры на концах дуги
-    for (const pt of [points[0], points[points.length - 1]]) {
-      const spark = this.scene.add.circle(pt.x, pt.y, 4, 0x67e8f9, 0.9);
-      spark.setDepth(16);
-      this.scene.tweens.add({
-        targets: spark,
-        alpha: 0,
-        scale: 1.8,
-        duration: 160,
-        onComplete: () => spark.destroy(),
-      });
-    }
-
-    // Быстрое затухание графики
-    this.scene.tweens.add({
-      targets: gfx,
-      alpha: 0,
-      duration: 160,
-      ease: 'Quad.easeOut',
-      onComplete: () => gfx.destroy(),
-    });
   }
 
   public destroy(): void {

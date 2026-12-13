@@ -38,7 +38,7 @@ export const MISSILE_RARITY_CONFIG: Record<MissileRarity, MissileRarityInfo> = {
     glowColor: 'rgba(148, 163, 184, 0.35)',
     badgeBg: 'rgba(148, 163, 184, 0.16)',
     textColor: '#cbd5e1',
-    pricesBySector: { 1: 15, 2: 55, 3: 100 },
+    pricesBySector: { 1: 45, 2: 140, 3: 260 },
   },
   rare: {
     rarity: 'rare',
@@ -50,7 +50,7 @@ export const MISSILE_RARITY_CONFIG: Record<MissileRarity, MissileRarityInfo> = {
     glowColor: 'rgba(250, 204, 21, 0.4)',
     badgeBg: 'rgba(250, 204, 21, 0.18)',
     textColor: '#fde047',
-    pricesBySector: { 1: 30, 2: 110, 3: 200 },
+    pricesBySector: { 1: 90, 2: 260, 3: 480 },
   },
   legendary: {
     rarity: 'legendary',
@@ -62,7 +62,7 @@ export const MISSILE_RARITY_CONFIG: Record<MissileRarity, MissileRarityInfo> = {
     glowColor: 'rgba(239, 68, 68, 0.48)',
     badgeBg: 'rgba(239, 68, 68, 0.18)',
     textColor: '#fca5a5',
-    pricesBySector: { 1: 55, 2: 200, 3: 350 },
+    pricesBySector: { 1: 160, 2: 450, 3: 800 },
   },
 };
 

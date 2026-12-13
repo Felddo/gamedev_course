@@ -68,14 +68,14 @@
 .shop-missile-card {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 14px 12px;
+  align-items: stretch;
+  text-align: left;
+  padding: 10px 11px;
   border-radius: 8px;
   background: linear-gradient(180deg, rgba(6, 30, 24, 0.94) 0%, rgba(2, 16, 12, 0.98) 100%);
   border: 2px solid var(--rarity-border, #94a3b8);
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 18px var(--rarity-glow, rgba(148, 163, 184, 0.3));
-  gap: 9px;
+  gap: 7px;
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
@@ -87,92 +87,58 @@
   opacity: 0.78;
 }
 
+.shop-card-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
 .shop-card-header {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 4px;
 }
 
 .shop-card-title {
   margin: 0;
   font-family: var(--font-display, 'Orbitron', sans-serif);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
-  line-height: 1.22;
+  line-height: 1.2;
   color: #f8fafc;
-  min-height: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.shop-card-meta {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  flex-wrap: wrap;
 }
 
 .shop-rarity-tag {
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.8px;
-  padding: 3px 7px;
+  padding: 2px 6px;
   border-radius: 3px;
   color: var(--rarity-text, #cbd5e1);
   background: var(--rarity-badge-bg, rgba(148, 163, 184, 0.16));
   border: 1px solid var(--rarity-border, #94a3b8);
 }
 
-/* Выделенный заметный блок урона */
-.shop-dmg-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.6px;
-  padding: 3px 9px;
-  border-radius: 4px;
-  color: #fed7aa;
-  background: linear-gradient(135deg, rgba(249, 115, 22, 0.34), rgba(234, 88, 12, 0.22));
-  border: 1.5px solid #fb923c;
-  box-shadow: 0 0 12px rgba(249, 115, 22, 0.4), inset 0 0 6px rgba(251, 146, 60, 0.2);
-  text-shadow: 0 0 8px rgba(249, 115, 22, 0.7);
-}
-
-.shop-dmg-icon {
-  color: #fbbf24;
-  font-size: 12px;
-  line-height: 1;
-}
-
-.shop-dmg-val {
-  color: #ffffff;
-  font-size: 13.5px;
-  font-weight: 800;
-}
-
 .shop-card-model-box {
-  width: 78px;
-  height: 78px;
+  width: 54px;
+  height: 54px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
+  border-radius: 8px;
   background: radial-gradient(circle, var(--rarity-badge-bg, rgba(148, 163, 184, 0.14)) 0%, rgba(2, 12, 8, 0.75) 75%);
   border: 1px solid var(--rarity-border, #94a3b8);
   flex-shrink: 0;
 }
 
 .shop-missile-img {
-  max-width: 52px;
-  max-height: 60px;
+  max-width: 36px;
+  max-height: 44px;
   width: auto;
   height: auto;
   object-fit: contain;
@@ -182,13 +148,10 @@
 .shop-card-desc {
   margin: 0;
   font-family: var(--font-ui, 'Rajdhani', sans-serif);
-  font-size: 13.5px;
-  line-height: 1.3;
+  font-size: 12.5px;
+  line-height: 1.26;
   color: #cbd5e1;
   flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .shop-buy-btn {
@@ -275,37 +238,29 @@
 /* Адаптация под планшеты и небольшие экраны */
 @media (max-width: 860px) {
   .shop-modal-window {
-    padding: 14px;
+    padding: 12px;
     max-width: 96vw;
   }
   .shop-cards-grid {
-    gap: 10px;
+    gap: 8px;
   }
   .shop-missile-card {
-    padding: 10px 8px;
-    gap: 7px;
+    padding: 8px 9px;
+    gap: 6px;
   }
   .shop-card-title {
-    font-size: 12px;
-    min-height: 30px;
-  }
-  .shop-dmg-tag {
-    font-size: 11px;
-    padding: 2px 7px;
-  }
-  .shop-dmg-val {
-    font-size: 12px;
+    font-size: 11.5px;
   }
   .shop-card-model-box {
-    width: 62px;
-    height: 62px;
+    width: 44px;
+    height: 44px;
   }
   .shop-missile-img {
-    max-width: 40px;
-    max-height: 48px;
+    max-width: 30px;
+    max-height: 36px;
   }
   .shop-card-desc {
-    font-size: 12px;
+    font-size: 11.5px;
   }
 }
 
@@ -349,69 +304,55 @@
   }
   .shop-missile-card {
     display: grid;
-    grid-template-columns: 50px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto auto;
     align-items: center;
     text-align: left;
-    padding: 7px 8px;
-    gap: 3px 8px;
+    padding: 6px 8px;
+    gap: 4px 8px;
+  }
+  .shop-card-top {
+    grid-column: 1 / 3;
+    grid-row: 1;
+    gap: 7px;
   }
   .shop-card-header {
-    grid-column: 2 / 4;
-    grid-row: 1;
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
     gap: 6px;
   }
   .shop-card-title {
-    min-height: auto;
-    font-size: 11.5px;
-    justify-content: flex-start;
-    text-align: left;
-  }
-  .shop-card-meta {
-    flex-wrap: nowrap;
-    gap: 4px;
-    flex-shrink: 0;
+    font-size: 11px;
   }
   .shop-rarity-tag {
     font-size: 8.5px;
-    padding: 2px 5px;
-  }
-  .shop-dmg-tag {
-    font-size: 10px;
-    padding: 2px 6px;
-  }
-  .shop-dmg-val {
-    font-size: 11px;
+    padding: 1.5px 5px;
+    flex-shrink: 0;
   }
   .shop-card-model-box {
-    grid-column: 1;
-    grid-row: 1 / 3;
-    width: 48px;
-    height: 48px;
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
   }
   .shop-missile-img {
-    max-width: 32px;
-    max-height: 38px;
+    max-width: 24px;
+    max-height: 30px;
   }
   .shop-card-desc {
-    grid-column: 2;
+    grid-column: 1;
     grid-row: 2;
-    font-size: 11px;
-    line-height: 1.2;
-    justify-content: flex-start;
-    text-align: left;
+    font-size: 10.5px;
+    line-height: 1.18;
   }
   .shop-buy-btn {
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 2;
     width: auto;
-    min-width: 72px;
-    min-height: 30px;
-    padding: 4px 8px;
-    font-size: 12px;
+    min-width: 68px;
+    min-height: 28px;
+    padding: 3px 8px;
+    font-size: 11.5px;
   }
   .shop-status-notice {
     font-size: 11px;
@@ -466,54 +407,43 @@
   }
   .shop-cards-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 7px;
+    gap: 6px;
   }
   .shop-missile-card {
-    padding: 6px 6px;
+    padding: 5px 6px;
     gap: 4px;
+  }
+  .shop-card-top {
+    gap: 5px;
   }
   .shop-card-header {
-    gap: 3px;
+    gap: 2px;
   }
   .shop-card-title {
-    font-size: 10.5px;
-    min-height: 24px;
-    line-height: 1.15;
-  }
-  .shop-card-meta {
-    gap: 4px;
+    font-size: 10px;
+    line-height: 1.12;
   }
   .shop-rarity-tag {
-    font-size: 8px;
-    padding: 1.5px 4px;
-  }
-  .shop-dmg-tag {
-    font-size: 9.5px;
-    padding: 2px 6px;
-  }
-  .shop-dmg-icon {
-    font-size: 9.5px;
-  }
-  .shop-dmg-val {
-    font-size: 10.5px;
+    font-size: 7.5px;
+    padding: 1px 4px;
   }
   .shop-card-model-box {
-    width: 38px;
-    height: 38px;
-    border-radius: 7px;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
   }
   .shop-missile-img {
-    max-width: 26px;
-    max-height: 32px;
+    max-width: 20px;
+    max-height: 24px;
   }
   .shop-card-desc {
-    font-size: 10px;
-    line-height: 1.15;
+    font-size: 9.5px;
+    line-height: 1.12;
   }
   .shop-buy-btn {
-    min-height: 28px;
-    padding: 3px 6px;
-    font-size: 11px;
+    min-height: 25px;
+    padding: 2px 6px;
+    font-size: 10.5px;
   }
   .shop-status-notice {
     font-size: 10.5px;
@@ -527,5 +457,239 @@
     padding: 3px 11px;
     font-size: 10.5px;
     letter-spacing: 0.8px;
+  }
+}
+
+/* ==========================================================
+   2-Я СТРОКА МАГАЗИНА: УВЕЛИЧЕНИЕ ЛИМИТА ЧАСТЕЙ КОРАБЛЯ
+   ========================================================== */
+.shop-row-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shop-row-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  color: #fde68a;
+  padding-bottom: 3px;
+  border-bottom: 1px solid rgba(250, 204, 21, 0.22);
+}
+
+.shop-row-hint {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 10px;
+  font-weight: 600;
+  color: #94a3b8;
+  letter-spacing: 0.8px;
+}
+
+.shop-parts-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.shop-part-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 10px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, rgba(6, 28, 22, 0.92) 0%, rgba(2, 14, 10, 0.98) 100%);
+  border: 1.5px solid color-mix(in srgb, var(--part-accent, #34d399) 65%, transparent);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 10px rgba(16, 185, 129, 0.08);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.shop-part-card:hover:not(.upgraded) {
+  transform: translateY(-2px);
+  border-color: var(--part-accent, #34d399);
+}
+
+.shop-part-card.upgraded {
+  opacity: 0.75;
+  border-color: rgba(52, 211, 153, 0.55);
+}
+
+.shop-part-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shop-part-icon {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--part-accent, #34d399);
+  background: rgba(2, 18, 13, 0.85);
+  border: 1px solid color-mix(in srgb, var(--part-accent, #34d399) 55%, transparent);
+}
+
+.shop-part-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.shop-part-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shop-part-name {
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shop-part-limit {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--part-accent, #34d399);
+}
+
+.shop-part-buy-btn {
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  border: 1.5px solid color-mix(in srgb, var(--part-accent, #34d399) 75%, transparent);
+  background: rgba(66, 44, 6, 0.55);
+  color: #fef08a;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.16s ease, transform 0.12s ease;
+}
+
+.shop-part-buy-btn:hover:not(:disabled) {
+  background: rgba(250, 204, 21, 0.22);
+}
+
+.shop-part-buy-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.shop-part-buy-btn.insufficient {
+  background: rgba(30, 41, 59, 0.65);
+  color: #94a3b8;
+}
+
+.shop-part-buy-btn:disabled {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: #34d399;
+  color: #6ee7b7;
+  cursor: default;
+}
+
+/* Адаптация 2-й строки магазина для телефонов (портрет) */
+@media (max-width: 680px) and (min-height: 521px) {
+  .shop-modal-body {
+    overflow-y: auto;
+    max-height: 76dvh;
+  }
+  .shop-row-label {
+    font-size: 9.5px;
+    letter-spacing: 1px;
+  }
+  .shop-row-hint {
+    font-size: 8.5px;
+  }
+  .shop-parts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .shop-part-card {
+    padding: 6px 8px;
+    gap: 5px;
+  }
+  .shop-part-icon {
+    width: 24px;
+    height: 24px;
+  }
+  .shop-part-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+  .shop-part-name {
+    font-size: 10px;
+  }
+  .shop-part-limit {
+    font-size: 9.5px;
+  }
+  .shop-part-buy-btn {
+    min-height: 26px;
+    padding: 3px 6px;
+    font-size: 11px;
+  }
+}
+
+/* Адаптация 2-й строки магазина для телефонов (горизонтальный режим) */
+@media (max-height: 520px) {
+  .shop-modal-body {
+    overflow-y: auto;
+    max-height: 72dvh;
+  }
+  .shop-row-section {
+    gap: 4px;
+  }
+  .shop-row-label {
+    font-size: 9px;
+    letter-spacing: 0.9px;
+    padding-bottom: 2px;
+  }
+  .shop-row-hint {
+    font-size: 8px;
+  }
+  .shop-parts-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .shop-part-card {
+    padding: 5px 6px;
+    gap: 4px;
+  }
+  .shop-part-top {
+    gap: 5px;
+  }
+  .shop-part-icon {
+    width: 22px;
+    height: 22px;
+  }
+  .shop-part-icon svg {
+    width: 13px;
+    height: 13px;
+  }
+  .shop-part-name {
+    font-size: 9.5px;
+  }
+  .shop-part-limit {
+    font-size: 9px;
+  }
+  .shop-part-buy-btn {
+    min-height: 24px;
+    padding: 2px 5px;
+    font-size: 10.5px;
   }
 }

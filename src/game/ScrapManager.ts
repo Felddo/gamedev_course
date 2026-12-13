@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { soundFx } from './audio';
 import { ParticleManager } from './ParticleManager';
 import { ScrapPickup } from './types';
+import { getModificationValue } from './modifications/modificationsData';
 
 /**
  * Менеджер единственной валюты «Металлолом» (Scrap Metal):
@@ -19,9 +20,9 @@ export class ScrapManager {
     this.scene = scene;
   }
 
-  public applyModification(id: string): void {
+  public applyModification(id: string, level = 1): void {
     if (id === 'magnetic_collector') {
-      this.magnetRadiusMultiplier = 1.6;
+      this.magnetRadiusMultiplier = 1.0 + getModificationValue('magnetic_collector', level);
     }
   }
 
@@ -31,6 +32,20 @@ export class ScrapManager {
 
   public getItems(): ScrapPickup[] {
     return this.items;
+  }
+
+  public pullToward(cx: number, cy: number, radius: number, force: number, seconds: number): void {
+    for (const item of this.items) {
+      if (!item.sprite?.active) continue;
+      const dx = cx - item.x;
+      const dy = cy - item.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 8 && dist <= radius) {
+        item.x += (dx / dist) * force * seconds;
+        item.y += (dy / dist) * force * seconds;
+        item.sprite.setPosition(item.x, item.y);
+      }
+    }
   }
 
   /**
@@ -168,6 +183,12 @@ export class ScrapManager {
         item.sprite.destroy();
         this.items.splice(i, 1);
       }
+    }
+  }
+
+  public magnetizeAll(): void {
+    for (const item of this.items) {
+      item.isMagnetized = true;
     }
   }
 
