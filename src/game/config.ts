@@ -9,18 +9,18 @@ export function createGame(parent: string): Phaser.Game {
   const initialCssW = Math.max(1, Math.round(rect?.width || (typeof window !== 'undefined' ? window.innerWidth : 1280)));
   const initialCssH = Math.max(1, Math.round(rect?.height || (typeof window !== 'undefined' ? window.innerHeight : 720)));
   const initialDpr = getGameDpr();
-  const useAntialias = !isMobileOrTabletDevice();
+  const useAntialiasGL = !isMobileOrTabletDevice();
 
   const config: Phaser.Types.Core.GameConfig = {
     type: Phaser.AUTO,
     parent,
     backgroundColor: '#02040a',
-    antialias: useAntialias,
-    antialiasGL: useAntialias,
+    antialias: true,
+    antialiasGL: useAntialiasGL,
     roundPixels: false,
     render: {
-      antialias: useAntialias,
-      antialiasGL: useAntialias,
+      antialias: true,
+      antialiasGL: useAntialiasGL,
       roundPixels: false,
       powerPreference: 'default',
       mipmapFilter: 'LINEAR',
