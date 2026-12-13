@@ -1327,8 +1327,11 @@ window.addEventListener('tank-destroyed', ((e: CustomEvent) => {
 }) as EventListener);
 
 window.addEventListener('open-level-up-modal', ((e: CustomEvent) => {
-  if (!isGameStarted || !mainMenu.classList.contains('hidden')) return;
   const scene = phaserGame?.scene.getScene('GameScene') as GameScene | undefined;
+  if (!isGameStarted || !mainMenu.classList.contains('hidden')) {
+    scene?.onLevelUpModalClosed(false);
+    return;
+  }
   if (!scene) return;
   const detail = e.detail || {};
   const sector = typeof detail.sector === 'number' ? detail.sector : 1;
@@ -1339,19 +1342,22 @@ window.addEventListener('open-level-up-modal', ((e: CustomEvent) => {
   shipModificationModal.openLevelUp(sector, level, () => {
     isGamePaused = false;
     updateJoystickVisibility();
-    if (phaserGame && !wasPausedByOrientation) {
+    if (phaserGame) {
       const activeScene = phaserGame.scene.getScene('GameScene') as GameScene;
       if (activeScene) {
         activeScene.input.keyboard?.resetKeys();
-        activeScene.onLevelUpModalClosed();
+        activeScene.onLevelUpModalClosed(!wasPausedByOrientation);
       }
     }
   });
 }) as EventListener);
 
 window.addEventListener('open-flying-shop', ((e: CustomEvent) => {
-  if (!isGameStarted || !mainMenu.classList.contains('hidden')) return;
   const scene = phaserGame?.scene.getScene('GameScene') as GameScene | undefined;
+  if (!isGameStarted || !mainMenu.classList.contains('hidden')) {
+    scene?.onShopModalClosed(false);
+    return;
+  }
   if (!scene) return;
   const detail = e.detail || {};
 
@@ -1366,13 +1372,11 @@ window.addEventListener('open-flying-shop', ((e: CustomEvent) => {
     onClose: () => {
       isGamePaused = false;
       updateJoystickVisibility();
-      if (phaserGame && !wasPausedByOrientation) {
+      if (phaserGame) {
         const activeScene = phaserGame.scene.getScene('GameScene') as GameScene;
         if (activeScene) {
           activeScene.input.keyboard?.resetKeys();
-          if (activeScene.scene.isPaused()) {
-            activeScene.scene.resume();
-          }
+          activeScene.onShopModalClosed(!wasPausedByOrientation);
         }
       }
     },

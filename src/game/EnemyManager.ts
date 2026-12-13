@@ -630,6 +630,10 @@ export class EnemyManager {
     // 2. Обновление полета красных плазменных зарядов врагов
     for (let b = this.enemyBullets.length - 1; b >= 0; b--) {
       const bullet = this.enemyBullets[b];
+      if (!bullet || !bullet.sprite?.active) {
+        this.enemyBullets.splice(b, 1);
+        continue;
+      }
       bullet.sprite.x += bullet.vx * seconds;
       bullet.sprite.y += bullet.vy * seconds;
       bullet.lifetime -= seconds;
@@ -1038,7 +1042,7 @@ export class EnemyManager {
 
     for (let i = 0; i < this.enemyBullets.length; i++) {
       const b = this.enemyBullets[i];
-      if (!b.sprite?.active) continue;
+      if (!b || !b.sprite?.active) continue;
       const d = Phaser.Math.Distance.Between(x, y, b.sprite.x, b.sprite.y);
       if (d < bestDist) {
         bestDist = d;
@@ -1175,6 +1179,12 @@ export class EnemyManager {
     const bulletHitRadius = player.isMirrorShieldActive ? 34 : 16;
     for (let b = this.enemyBullets.length - 1; b >= 0; b--) {
       const bullet = this.enemyBullets[b];
+      if (!bullet || !bullet.sprite?.active) {
+        if (b < this.enemyBullets.length) {
+          this.enemyBullets.splice(b, 1);
+        }
+        continue;
+      }
       const dist = Phaser.Math.Distance.Between(
         player.x,
         player.y,
@@ -1192,18 +1202,23 @@ export class EnemyManager {
             : Math.atan2(-bullet.vy, -bullet.vx);
           onReflectBullet?.(bx, by, reflectAngle, Math.max(8, bullet.damage));
           particleManager.spawnHitSparks(bx, by);
-          bullet.sprite.destroy();
-          this.enemyBullets.splice(b, 1);
+          if (bullet.sprite?.active) bullet.sprite.destroy();
+          const idx = this.enemyBullets.indexOf(bullet);
+          if (idx !== -1) this.enemyBullets.splice(idx, 1);
           continue;
         }
 
+        const bx = bullet.sprite.x;
+        const by = bullet.sprite.y;
         const isDead = player.takeDamage(bullet.damage);
         soundFx.playHit();
         this.scene.cameras.main.shake(140, 0.007);
-        particleManager.spawnHitSparks(bullet.sprite.x, bullet.sprite.y);
+        particleManager.spawnHitSparks(bx, by);
 
-        bullet.sprite.destroy();
-        this.enemyBullets.splice(b, 1);
+        if (bullet.sprite?.active) bullet.sprite.destroy();
+        const idx = this.enemyBullets.indexOf(bullet);
+        if (idx !== -1) this.enemyBullets.splice(idx, 1);
+        b = Math.min(b, this.enemyBullets.length);
 
         if (isDead) {
           onGameOver();

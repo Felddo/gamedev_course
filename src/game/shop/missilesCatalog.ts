@@ -242,17 +242,26 @@ function resolveSectorNumber(sectorOrMissionId?: number | string | null): number
 export function rollShopMissileOffers(
   sectorOrMissionId?: number | string | null,
   count = 3,
+  excludeCodes: string[] = [],
 ): ShopMissileOffer[] {
   const sector = resolveSectorNumber(sectorOrMissionId);
   const rarity = getRarityForSector(sector);
-  const shuffledCodes = [...ALL_MISSILE_CODES];
+  const excludeSet = new Set(excludeCodes);
 
-  for (let i = shuffledCodes.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffledCodes[i], shuffledCodes[j]] = [shuffledCodes[j], shuffledCodes[i]];
-  }
+  const shuffle = (arr: MissileTypeCode[]): MissileTypeCode[] => {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  };
 
-  return shuffledCodes
-    .slice(0, Math.min(count, shuffledCodes.length))
+  const primaryPool = shuffle(ALL_MISSILE_CODES.filter((c) => !excludeSet.has(c)));
+  const fallbackPool = shuffle(ALL_MISSILE_CODES.filter((c) => excludeSet.has(c)));
+  const combined = [...primaryPool, ...fallbackPool];
+
+  return combined
+    .slice(0, Math.min(count, combined.length))
     .map((code) => buildMissileSpec(rarity, code, sector));
 }

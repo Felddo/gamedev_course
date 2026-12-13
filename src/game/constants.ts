@@ -36,7 +36,7 @@ export const ENEMY_BULLET_LIFETIME = 2.8;
 
 // 1. Разведчик (spaceShips_001.png)
 // Очень мало здоровья, высокая скорость, не стреляет, небольшой урон при столкновении
-export const ENEMY_SCOUT_HP = 3;
+export const ENEMY_SCOUT_HP = 2;
 export const ENEMY_SCOUT_SPEED = 170;
 export const ENEMY_SCOUT_COLLISION_DAMAGE = 8;
 export const ENEMY_SCOUT_SCORE = 15;
@@ -45,7 +45,7 @@ export const ENEMY_SCOUT_RADIUS = 20;
 
 // 2. Перехватчик (spaceShips_002.png)
 // Здоровья немного больше, чем у разведчика, очень высокая скорость, не стреляет, урон выше разведчика
-export const ENEMY_INTERCEPTOR_HP = 7;
+export const ENEMY_INTERCEPTOR_HP = 5;
 export const ENEMY_INTERCEPTOR_SPEED = 215;
 export const ENEMY_INTERCEPTOR_COLLISION_DAMAGE = 14;
 export const ENEMY_INTERCEPTOR_SCORE = 35;
@@ -54,7 +54,7 @@ export const ENEMY_INTERCEPTOR_RADIUS = 22;
 
 // 3. Тяжёлый штурмовик (spaceShips_003.png)
 // Среднее количество здоровья, низкая скорость, не стреляет, высокий урон при столкновении
-export const ENEMY_ASSAULT_HP = 18;
+export const ENEMY_ASSAULT_HP = 13;
 export const ENEMY_ASSAULT_SPEED = 75;
 export const ENEMY_ASSAULT_COLLISION_DAMAGE = 25;
 export const ENEMY_ASSAULT_SCORE = 65;
@@ -63,7 +63,7 @@ export const ENEMY_ASSAULT_RADIUS = 26;
 
 // 4. Ракетный фрегат (spaceShips_004.png)
 // Достаточно много здоровья, средняя скорость, стреляет одиночными снарядами в сторону игрока
-export const ENEMY_FRIGATE_HP = 32;
+export const ENEMY_FRIGATE_HP = 22;
 export const ENEMY_FRIGATE_SPEED = 95;
 export const ENEMY_FRIGATE_COLLISION_DAMAGE = 18;
 export const ENEMY_FRIGATE_SCORE = 120;
@@ -76,7 +76,7 @@ export const ENEMY_FRIGATE_BULLET_DAMAGE = 12;
 
 // 5. Тяжёлый эсминец (spaceShips_005.png)
 // Очень много здоровья, низкая скорость, веер из 3 снарядов, большая перезарядка, высокий урон при столкновении
-export const ENEMY_DESTROYER_HP = 60;
+export const ENEMY_DESTROYER_HP = 42;
 export const ENEMY_DESTROYER_SPEED = 60;
 export const ENEMY_DESTROYER_COLLISION_DAMAGE = 30;
 export const ENEMY_DESTROYER_SCORE = 260;
@@ -215,7 +215,7 @@ export const GAME_PHASES: PhaseInfo[] = [
     scoreThreshold: 200,
     subtitle: 'ВНИМАНИЕ: МЕТЕОРИТНЫЙ ПОТОК И ТЯЖЕЛЫЕ БОЕВЫЕ КРЕЙСЕРЫ!',
     spawnIntensity: 0.5,
-    healthMultiplier: 1.5,
+    healthMultiplier: 1.2,
     maxMeteors: 22,
     meteorSpawnInterval: 1.1,
     initialMeteorCount: 8,
@@ -226,7 +226,7 @@ export const GAME_PHASES: PhaseInfo[] = [
     scoreThreshold: 1000,
     subtitle: 'ВНИМАНИЕ: СИЛЬНЫЙ МЕТЕОРИТНЫЙ ПОТОК И ТЯЖЕЛЫЕ БОЕВЫЕ КРЕЙСЕРЫ!',
     spawnIntensity: 0.75,
-    healthMultiplier: 1.5,
+    healthMultiplier: 1.25,
     maxMeteors: 25,
     meteorSpawnInterval: 1.05,
     initialMeteorCount: 10,
@@ -237,7 +237,7 @@ export const GAME_PHASES: PhaseInfo[] = [
     scoreThreshold: 2000,
     subtitle: 'ТРЕВОГА: МАССИРОВАННЫЙ НАЛЕТ И ВЫСОКАЯ ПЛОТНОСТЬ АСТЕРОИДОВ!',
     spawnIntensity: 0.95,
-    healthMultiplier: 1.55,
+    healthMultiplier: 1.3,
     maxMeteors: 24,
     meteorSpawnInterval: 1.0,
     initialMeteorCount: 9,
@@ -248,7 +248,7 @@ export const GAME_PHASES: PhaseInfo[] = [
     scoreThreshold: 3000,
     subtitle: 'КРИТИЧЕСКАЯ УГРОЗА: ЭКСТРЕМАЛЬНЫЙ ШТОРМ И АРМАДА ПРОТИВНИКА!',
     spawnIntensity: 1.15,
-    healthMultiplier: 1.65,
+    healthMultiplier: 1.35,
     maxMeteors: 26,
     meteorSpawnInterval: 0.95,
     initialMeteorCount: 11,

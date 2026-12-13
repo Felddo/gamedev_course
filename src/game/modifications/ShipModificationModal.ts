@@ -251,8 +251,6 @@ export class ShipModificationModal {
 
         <div class="mod-short-desc">${mod.shortDesc}</div>
 
-        ${this.renderLevelBars(1)}
-
         <button type="button" class="mod-select-btn" data-btn-index="${index}">
           ВЫБРАТЬ // [${index + 1}]
         </button>

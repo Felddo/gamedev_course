@@ -32,6 +32,7 @@ export class FlyingShopManager {
   private shop: FlyingShop | null = null;
   private currentOffers: ShopMissileOffer[] = [];
   private purchasedIds = new Set<string>();
+  private lastOfferedCodes = new Set<string>();
   private redrawTimer = 0;
 
   constructor(scene: Phaser.Scene) {
@@ -73,8 +74,25 @@ export class FlyingShopManager {
       return;
     }
 
-    this.currentOffers = rollShopMissileOffers(mission.sector, 3);
+    this.refreshOffers(mission.sector);
     this.spawnShop();
+  }
+
+  public refreshOffers(sector = 1): ShopMissileOffer[] {
+    const excludeCodes = new Set<string>(this.lastOfferedCodes);
+    const equippedId = campaignManager.getEquippedMissileId();
+    if (equippedId) {
+      const code = equippedId.split('_')[1];
+      if (code) excludeCodes.add(code);
+    }
+    for (const pid of this.purchasedIds) {
+      const code = pid.split('_')[1];
+      if (code) excludeCodes.add(code);
+    }
+
+    this.currentOffers = rollShopMissileOffers(sector, 3, Array.from(excludeCodes));
+    this.lastOfferedCodes = new Set(this.currentOffers.map((o) => o.typeCode));
+    return this.currentOffers;
   }
 
   private spawnShop(): void {

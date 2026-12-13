@@ -84,6 +84,7 @@ export class GameScene extends Phaser.Scene {
   private abilityManager!: AbilityManager;
   private pendingLevelUps = 0;
   private isLevelUpModalOpen = false;
+  private isShopModalOpen = false;
   private neonBarrierManager!: NeonBarrierManager;
 
   // Опасные зоны плазменного шлейфа двигателей
@@ -406,6 +407,7 @@ export class GameScene extends Phaser.Scene {
     this.xpManager?.reset();
     this.pendingLevelUps = 0;
     this.isLevelUpModalOpen = false;
+    this.isShopModalOpen = false;
     this.inMissionScrapCollected = 0;
     this.wasBossKilled = false;
     this.cameras.main.setZoom(getGameDpr());
@@ -440,6 +442,7 @@ export class GameScene extends Phaser.Scene {
     this.xpManager?.reset();
     this.pendingLevelUps = 0;
     this.isLevelUpModalOpen = false;
+    this.isShopModalOpen = false;
     this.inMissionScrapCollected = 0;
     this.wasBossKilled = false;
     if (this.game?.loop?.running) {
@@ -479,6 +482,8 @@ export class GameScene extends Phaser.Scene {
     }
     this.isMenuMode = false;
     this.isGameOver = false;
+    this.isLevelUpModalOpen = false;
+    this.isShopModalOpen = false;
     this.gameOverModalDelayTimer = 0;
     this.pendingGameOverDetail = null;
     this.isMissionWon = false;
@@ -1080,6 +1085,7 @@ export class GameScene extends Phaser.Scene {
     if (
       this.pendingLevelUps <= 0 ||
       this.isLevelUpModalOpen ||
+      this.isShopModalOpen ||
       this.isGameOver ||
       this.isMenuMode
     ) {
@@ -1132,23 +1138,44 @@ export class GameScene extends Phaser.Scene {
     };
   }
 
-  public onLevelUpModalClosed(): void {
+  public onLevelUpModalClosed(allowResume = true): void {
     this.isLevelUpModalOpen = false;
     this.applyCampaignUpgrades();
     this.playerShip.levelDamageScaleBonus = campaignManager.getPlayerLevel() * 0.14;
     this.abilityManager?.syncFromCampaign();
-    if (this.pendingLevelUps > 0 && !this.isGameOver && !this.isMenuMode) {
+    if (this.pendingLevelUps > 0 && !this.isShopModalOpen && !this.isGameOver && !this.isMenuMode) {
       this.tryOpenLevelUpModal();
       return;
     }
-    if (this.scene.isPaused()) {
+    if (allowResume && !this.isShopModalOpen && this.scene.isPaused()) {
+      this.scene.resume();
+    }
+    this.checkMissionVictory();
+  }
+
+  public onShopModalClosed(allowResume = true): void {
+    this.isShopModalOpen = false;
+    if (this.pendingLevelUps > 0 && !this.isLevelUpModalOpen && !this.isGameOver && !this.isMenuMode) {
+      this.tryOpenLevelUpModal();
+      return;
+    }
+    if (allowResume && !this.isLevelUpModalOpen && this.scene.isPaused()) {
       this.scene.resume();
     }
     this.checkMissionVictory();
   }
 
   private openFlyingShop(): void {
-    if (this.isGameOver || this.isMissionWon || this.isMenuMode) return;
+    if (
+      this.isGameOver ||
+      this.isMissionWon ||
+      this.isMenuMode ||
+      this.isLevelUpModalOpen ||
+      this.isShopModalOpen
+    ) {
+      return;
+    }
+    this.isShopModalOpen = true;
     this.input.keyboard?.resetKeys();
     this.playerShip.resetJoystick();
     if (this.scene.isActive() && !this.scene.isPaused()) {
