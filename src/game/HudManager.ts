@@ -353,6 +353,13 @@ export class HudManager {
     return fallback;
   }
 
+  private getSafeAreaLeft(): number {
+    if (typeof document === 'undefined' || !window.getComputedStyle) return 0;
+    const raw = window.getComputedStyle(document.documentElement).getPropertyValue('--safe-area-left');
+    const parsed = parseFloat(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.ceil(parsed) : 0;
+  }
+
   private getSafeAreaRight(): number {
     if (typeof document === 'undefined' || !window.getComputedStyle) return 0;
     const raw = window.getComputedStyle(document.documentElement).getPropertyValue('--safe-area-right');
@@ -643,9 +650,9 @@ export class HudManager {
       this.radarBg.setSize(size, size);
     }
 
-    const rightSafe = this.getSafeAreaRight();
-    const rxMargin = Math.max(isPhone ? 12 : (isCompact ? 10 : 20), rightSafe > 0 ? rightSafe + 6 : 0);
-    const rx = Math.round(width - size / 2 - rxMargin);
+    const leftSafe = this.getSafeAreaLeft();
+    const lxMargin = Math.max(isPhone ? 12 : (isCompact ? 10 : 20), leftSafe > 0 ? leftSafe + 6 : 0);
+    const rx = Math.round(size / 2 + lxMargin);
     const topBarHeight = this.getTopBarHeight();
     const xpBarHeight = this.getXpBarHeight();
     const topMargin = isPhone ? 10 : (isCompact ? 10 : 14);

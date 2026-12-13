@@ -356,6 +356,12 @@ export class CampaignManager {
     return getXpRequiredForLevel(this.getPlayerLevel());
   }
 
+  private notifyModificationsUpdated(): void {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('modifications-updated'));
+    }
+  }
+
   public getModificationLevels(): Record<string, number> {
     return { ...(this.saveData.modificationLevels ?? {}) };
   }
@@ -393,6 +399,7 @@ export class CampaignManager {
     this.saveData.unlockedAbilityIds = [...this.missionStartLevelSnapshot.unlockedAbilityIds];
     this.saveData.abilitySelectSectorsUsed = [...this.missionStartLevelSnapshot.abilitySelectSectorsUsed];
     this.saveToStorage();
+    this.notifyModificationsUpdated();
   }
 
   /**
@@ -482,6 +489,7 @@ export class CampaignManager {
       this.saveData.modSelectSectorsUsed.push(sector);
     }
     this.saveToStorage();
+    this.notifyModificationsUpdated();
   }
 
   public upgradeModification(modId: string): void {
@@ -490,6 +498,7 @@ export class CampaignManager {
     if (current < MAX_MODIFICATION_LEVEL) {
       this.saveData.modificationLevels[modId] = current + 1;
       this.saveToStorage();
+      this.notifyModificationsUpdated();
     }
   }
 
@@ -885,6 +894,7 @@ export class CampaignManager {
       updatedAt: Date.now(),
     };
     this.saveToStorage();
+    this.notifyModificationsUpdated();
   }
 
   public getRunId(): string {

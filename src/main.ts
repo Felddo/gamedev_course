@@ -5,6 +5,7 @@ import { soundFx } from './game/audio';
 import { GameScene } from './game/GameScene';
 import { ShipBuilderModal, CustomShipAssembly } from './game/shipBuilder/ShipBuilderModal';
 import { shipModificationModal } from './game/modifications/ShipModificationModal';
+import { modsHudController } from './game/modifications/ModsHudController';
 import { shopModal } from './game/shop/ShopModal';
 import { campaignManager } from './game/campaign/CampaignManager';
 import { CampaignMission, ScrapVictoryBreakdown } from './game/campaign/types';
@@ -342,6 +343,7 @@ function pauseGame(): void {
 function resumeGame(): void {
   isGamePaused = false;
   soundFx.playUiClick();
+  modsHudController.closeTooltip();
   modalPause.classList.add('hidden');
   modalSettings.classList.add('hidden');
   modalExit.classList.add('hidden');
@@ -371,6 +373,7 @@ function launchGame(): void {
   mainMenu.classList.add('hidden');
   gameContainer?.classList.remove('hidden');
   dashHud?.classList.add('hidden');
+  modsHudController.setVisible(false);
   topEscBtn?.classList.add('hidden');
   modalPause?.classList.add('hidden');
   hideMissionComplete();
@@ -432,6 +435,7 @@ function launchDirectCombat(nextMission: CampaignMission): void {
   mainMenu.classList.add('hidden');
   gameContainer?.classList.remove('hidden');
   dashHud?.classList.remove('hidden');
+  modsHudController.setVisible(true);
   topEscBtn?.classList.remove('hidden');
   modalPause?.classList.add('hidden');
   hideMissionComplete();
@@ -482,6 +486,7 @@ function startCombatFromBuilder(assembly?: CustomShipAssembly): void {
 
   isGamePaused = false;
   dashHud?.classList.remove('hidden');
+  modsHudController.setVisible(true);
   topEscBtn?.classList.remove('hidden');
   updateJoystickVisibility();
   checkOrientation();
@@ -545,6 +550,7 @@ function returnToMainMenu(): void {
   updateMenuCampaignInfo();
 
   dashHud?.classList.add('hidden');
+  modsHudController.setVisible(false);
   topEscBtn?.classList.add('hidden');
   gameContainer?.classList.add('hidden');
   mainMenu.classList.remove('hidden');
@@ -994,6 +1000,7 @@ modalExitConfirmBtn?.addEventListener('click', () => {
   isGamePaused = false;
   gameContainer.classList.add('hidden');
   dashHud?.classList.add('hidden');
+  modsHudController.setVisible(false);
   topEscBtn?.classList.add('hidden');
 
   if (phaserGame) {
@@ -1049,6 +1056,7 @@ function showGameOver(time: string, kills: number, score: number, reason?: strin
     }
   }
   dashHud?.classList.add('hidden');
+  modsHudController.setVisible(false);
   topEscBtn?.classList.add('hidden');
   modalPause?.classList.add('hidden');
   isGamePaused = false;
@@ -1069,6 +1077,7 @@ function restartFromGameOver(): void {
   campaignManager.prepareRetry();
   gameContainer?.classList.remove('hidden');
   dashHud?.classList.add('hidden');
+  modsHudController.setVisible(false);
   topEscBtn?.classList.add('hidden');
   isGameStarted = true;
   isGamePaused = true;
@@ -1120,6 +1129,7 @@ function showMissionComplete(
   modalPause?.classList.add('hidden');
   isGamePaused = true;
   dashHud?.classList.add('hidden');
+  modsHudController.setVisible(false);
   topEscBtn?.classList.add('hidden');
   updateJoystickVisibility();
 
@@ -1190,6 +1200,7 @@ function showCampaignComplete(totalScore: number, scrapBalance?: number): void {
   modalPause?.classList.add('hidden');
   isGamePaused = true;
   dashHud?.classList.add('hidden');
+  modsHudController.setVisible(false);
   topEscBtn?.classList.add('hidden');
   updateJoystickVisibility();
 
@@ -1221,6 +1232,7 @@ function openShipyardBeforeNextMission(): void {
   const nextMission = campaignManager.getCurrentMission();
 
   dashHud?.classList.add('hidden');
+  modsHudController.setVisible(false);
   topEscBtn?.classList.add('hidden');
   modalPause?.classList.add('hidden');
   isGamePaused = true;

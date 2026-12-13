@@ -55,16 +55,15 @@ export class ShipModificationModal {
         <div class="modal-modification-window">
           <div class="modal-card-scanlines"></div>
           <header class="mod-header-wrap">
-            <div class="mod-badge" id="mod-modal-badge">LEVEL UP // СИСТЕМА МОДИФИКАЦИЙ</div>
+            <div class="mod-levelup-banner" id="mod-levelup-banner">
+              <span class="mod-levelup-arrow" aria-hidden="true">▲</span>
+              <span class="mod-levelup-label">ПОВЫШЕНИЕ УРОВНЯ</span>
+              <span class="mod-levelup-num" id="mod-modal-level">УР. 1</span>
+            </div>
             <h2 class="mod-title" id="mod-modal-title">ВЫБЕРИТЕ МОДИФИКАЦИЮ</h2>
-            <div class="mod-subtitle" id="mod-modal-subtitle">ВЫБЕРИТЕ 1 ИЗ 3 СИСТЕМ</div>
           </header>
 
           <div class="mod-cards-grid" id="mod-cards-grid"></div>
-
-          <footer class="mod-footer">
-            <span class="mod-hint-text" id="mod-hint-text">СОВЕТ: НАЖМИТЕ НА КАРТОЧКУ ИЛИ КЛАВИШИ [1], [2], [3] ДЛЯ ВЫБОРА</span>
-          </footer>
         </div>
       `;
 
@@ -101,10 +100,11 @@ export class ShipModificationModal {
         ? 'select'
         : 'upgrade';
 
-    const badgeEl = this.modalEl.querySelector('#mod-modal-badge');
+    this.modalEl.classList.toggle('is-ability-mode', this.currentMode === 'ability');
+
+    const levelNumEl = this.modalEl.querySelector('#mod-modal-level');
     const titleEl = this.modalEl.querySelector('#mod-modal-title');
-    const subtitleEl = this.modalEl.querySelector('#mod-modal-subtitle');
-    const hintEl = this.modalEl.querySelector('#mod-hint-text');
+    if (levelNumEl) levelNumEl.textContent = `УР. ${playerLevel}`;
 
     if (this.currentMode === 'ability') {
       const unlockedIds = campaignManager.getUnlockedAbilityIds();
@@ -113,14 +113,7 @@ export class ShipModificationModal {
       const slotKeys = ['SHIFT', 'Q', 'E'];
       const slotKey = slotKeys[unlockedIds.length] ?? 'E';
 
-      if (badgeEl) badgeEl.textContent = `УРОВЕНЬ ${playerLevel} // НОВАЯ СПОСОБНОСТЬ`;
       if (titleEl) titleEl.textContent = 'ВЫБЕРИТЕ СПОСОБНОСТЬ';
-      if (subtitleEl) {
-        subtitleEl.textContent = `ФАЗА ${sector} // ВЫБЕРИТЕ 1 ИЗ ${this.currentAbilityOffers.length} СПОСОБНОСТЕЙ (СЛОТ ${unlockedIds.length + 1} ИЗ ${MAX_PLAYER_ABILITIES} · КЛАВИША [${slotKey}])`;
-      }
-      if (hintEl) {
-        hintEl.textContent = 'СОВЕТ: НАЖМИТЕ НА КАРТОЧКУ ИЛИ КЛАВИШИ [1], [2], [3] ДЛЯ ВЫБОРА';
-      }
 
       this.renderAbilityCards(slotKey);
     } else if (this.currentMode === 'select') {
@@ -128,14 +121,7 @@ export class ShipModificationModal {
       this.currentOffers = getRandomModifications(3, appliedIds);
       this.cardsContainer.classList.remove('mod-cards-grid--4');
 
-      if (badgeEl) badgeEl.textContent = `УРОВЕНЬ ${playerLevel} // НОВАЯ МОДИФИКАЦИЯ`;
       if (titleEl) titleEl.textContent = 'ВЫБЕРИТЕ МОДИФИКАЦИЮ';
-      if (subtitleEl) {
-        subtitleEl.textContent = `ФАЗА ${sector} // ВЫБЕРИТЕ 1 ИЗ ${this.currentOffers.length} СИСТЕМ (СЛОТ ${appliedIds.length + 1} ИЗ ${MAX_PLAYER_MODIFICATIONS})`;
-      }
-      if (hintEl) {
-        hintEl.textContent = 'СОВЕТ: НАЖМИТЕ НА КАРТОЧКУ ИЛИ КЛАВИШИ [1], [2], [3] ДЛЯ ВЫБОРА';
-      }
 
       this.renderSelectCards();
     } else {
@@ -153,14 +139,7 @@ export class ShipModificationModal {
       }
       this.cardsContainer.classList.remove('mod-cards-grid--4');
 
-      if (badgeEl) badgeEl.textContent = `УРОВЕНЬ ${playerLevel} // ПРОКАЧКА СИСТЕМ`;
       if (titleEl) titleEl.textContent = 'УЛУЧШЕНИЕ МОДИФИКАЦИЙ';
-      if (subtitleEl) {
-        subtitleEl.textContent = 'БЕСПЛАТНОЕ УСИЛЕНИЕ УСТАНОВЛЕННЫХ МОДИФИКАТОРОВ (МАКС. 5 УРОВНЕЙ)';
-      }
-      if (hintEl) {
-        hintEl.textContent = 'СОВЕТ: НАЖМИТЕ НА ОТКРЫТУЮ КАРТОЧКУ ИЛИ КЛАВИШИ [1]–[3] ДЛЯ УЛУЧШЕНИЯ';
-      }
 
       this.renderUpgradeSlots();
     }
@@ -431,7 +410,7 @@ export class ShipModificationModal {
 
     this.currentAbilityOffers.forEach((ability, index) => {
       const card = document.createElement('div');
-      card.className = 'mod-card';
+      card.className = 'mod-card ability-card';
       card.setAttribute('data-ability-id', ability.id);
       card.setAttribute('data-index', index.toString());
 
@@ -445,10 +424,15 @@ export class ShipModificationModal {
       card.innerHTML = `
         <div class="mod-card-top">
           <span class="mod-category-badge">${ability.categoryLabel}</span>
-          <span class="mod-card-index">[${index + 1}]</span>
+          <span class="mod-card-index">[${slotKey}] · [${index + 1}]</span>
         </div>
 
-        <div class="mod-icon-wrapper">
+        <div class="mod-icon-wrapper is-triangle">
+          <svg class="ability-triangle-frame" viewBox="0 0 100 92" aria-hidden="true">
+            <polygon class="ability-triangle-bg" points="50,5 95,86 5,86"></polygon>
+            <polygon class="ability-triangle-stroke" points="50,5 95,86 5,86"></polygon>
+            <polygon class="ability-triangle-inner" points="50,17 83,79 17,79"></polygon>
+          </svg>
           <div class="mod-icon-svg">${ability.iconSvg}</div>
         </div>
 
@@ -459,7 +443,7 @@ export class ShipModificationModal {
         <div class="mod-short-desc">${ability.shortDesc}</div>
 
         <button type="button" class="mod-select-btn" data-btn-index="${index}">
-          ВЫБРАТЬ [${slotKey}] // [${index + 1}]
+          АКТИВИРОВАТЬ [${slotKey}] // [${index + 1}]
         </button>
       `;
 

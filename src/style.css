@@ -789,6 +789,11 @@ canvas {
   transition: opacity 0.25s ease, visibility 0.25s;
 }
 
+#modal-settings,
+#modal-exit {
+  z-index: 112;
+}
+
 #modal-ios-fullscreen {
   z-index: 160;
 }
@@ -2526,55 +2531,59 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
   bottom: 0;
 }
 
-/* Круглая кнопка способности */
+/* Треугольная кнопка способности */
 .ability-circle-btn {
   all: unset;
   position: relative;
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
+  width: 98px;
+  height: 90px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 50% 40%, rgba(6, 48, 34, 0.94) 0%, rgba(2, 18, 13, 0.97) 100%);
-  border: 2.5px solid var(--ability-accent, rgba(52, 211, 153, 0.85));
-  box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.7),
-    0 0 22px var(--ability-glow, rgba(16, 185, 129, 0.38)),
-    inset 0 0 18px rgba(16, 185, 129, 0.14);
+  background: transparent;
+  border: none;
+  box-shadow: none;
   cursor: pointer;
   touch-action: manipulation;
-  overflow: hidden;
+  overflow: visible;
   box-sizing: border-box;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.14s ease, filter 0.14s ease, opacity 0.2s ease;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.7))
+          drop-shadow(0 0 12px var(--ability-glow, rgba(16, 185, 129, 0.35)));
+  transition: transform 0.14s ease, filter 0.18s ease, opacity 0.2s ease;
 }
 
 .ability-circle-btn:hover:not(.is-locked) {
-  border-color: #ecfdf5;
-  box-shadow:
-    0 10px 28px rgba(0, 0, 0, 0.78),
-    0 0 30px var(--ability-glow, rgba(52, 211, 153, 0.62)),
-    inset 0 0 22px rgba(52, 211, 153, 0.24);
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.78))
+          drop-shadow(0 0 18px var(--ability-glow, rgba(52, 211, 153, 0.65)));
   transform: translateY(-2px);
 }
 
 .ability-circle-btn:active:not(.is-locked) {
   transform: scale(0.94);
-  filter: brightness(1.18);
+  filter: brightness(1.18) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
 }
 
 /* Заблокированный (ещё не открытый) слот способности */
 .ability-circle-btn.is-locked {
   cursor: default;
-  border: 2px dashed rgba(100, 116, 139, 0.45);
-  background: radial-gradient(circle at 50% 40%, rgba(15, 23, 42, 0.72) 0%, rgba(2, 6, 14, 0.86) 100%);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), inset 0 0 12px rgba(0, 0, 0, 0.6);
-  opacity: 0.75;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+  opacity: 0.78;
+}
+
+.ability-circle-btn.is-locked .ability-ring-bg {
+  fill: rgba(8, 15, 28, 0.84);
+}
+
+.ability-circle-btn.is-locked .ability-ring-track {
+  stroke: rgba(100, 116, 139, 0.52);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 4;
 }
 
 .ability-circle-btn.is-locked .ability-fill-sweep,
-.ability-circle-btn.is-locked .ability-ring-svg {
-  opacity: 0.15;
+.ability-circle-btn.is-locked .ability-ring-progress,
+.ability-circle-btn.is-locked .ability-inner-triangle {
+  opacity: 0.12;
 }
 
 .ability-slot.is-locked .ability-key-hint {
@@ -2586,14 +2595,14 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
   box-shadow: none;
 }
 
-/* Сектор радиального заполнения внутри кружка */
+/* Сектор радиального заполнения внутри треугольника */
 .ability-fill-sweep {
   position: absolute;
-  inset: 4px;
-  border-radius: 50%;
+  inset: 0;
+  clip-path: polygon(50% 6%, 95% 88%, 5% 88%);
   pointer-events: none;
   background: conic-gradient(
-    from 0deg,
+    from 0deg at 50% 60%,
     rgba(16, 185, 129, 0.28) 0%,
     rgba(52, 211, 153, 0.36) calc(var(--ability-fill, 100) * 1%),
     rgba(2, 12, 9, 0.84) calc(var(--ability-fill, 100) * 1%),
@@ -2602,49 +2611,60 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
   transition: opacity 0.15s ease;
 }
 
-/* Внешнее SVG-кольцо прогресса перезарядки */
+/* Внешний треугольный SVG-контур прогресса перезарядки */
 .ability-ring-svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  transform: rotate(-90deg);
   pointer-events: none;
+  overflow: visible;
+}
+
+.ability-ring-bg {
+  fill: rgba(3, 24, 18, 0.92);
+  stroke: none;
 }
 
 .ability-ring-track {
   fill: none;
-  stroke: rgba(16, 185, 129, 0.16);
-  stroke-width: 5.5;
+  stroke: rgba(16, 185, 129, 0.24);
+  stroke-width: 4;
+  stroke-linejoin: round;
 }
 
 .ability-ring-progress {
   fill: none;
-  stroke: #34d399;
-  stroke-width: 5.5;
-  stroke-linecap: butt;
+  stroke: var(--ability-accent, #34d399);
+  stroke-width: 4.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
   stroke-dasharray: 100;
   stroke-dashoffset: calc(100 - var(--ability-fill, 100));
-  filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.8));
+  filter: drop-shadow(0 0 6px var(--ability-glow, rgba(52, 211, 153, 0.8)));
   transition: stroke 0.2s ease;
 }
 
-.ability-inner-ring {
-  position: absolute;
-  inset: 12px;
-  border-radius: 50%;
-  border: 1.2px solid rgba(110, 231, 183, 0.24);
-  pointer-events: none;
+.ability-inner-triangle {
+  fill: none;
+  stroke: rgba(110, 231, 183, 0.22);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
 }
 
-/* Иконки внутри кружков */
+.ability-inner-ring {
+  display: none;
+}
+
+/* Иконки внутри треугольников (смещены в визуальный центр тяжести треугольника) */
 .ability-icon-wrap,
 .dash-engine-wrap,
 .super-tank-icon-wrap {
   position: relative;
   z-index: 2;
-  width: 50px;
-  height: 50px;
+  width: 42px;
+  height: 42px;
+  transform: translateY(10px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2672,7 +2692,7 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
   position: absolute;
   z-index: 4;
   left: 50%;
-  top: 50%;
+  top: 60%;
   transform: translate(-50%, -50%);
   font-family: var(--font-display);
   font-size: 24px;
@@ -2708,16 +2728,21 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
   transition: all 0.15s ease;
 }
 
-/* Состояние перезарядки: кружок пустеет и плавно заполняется до 100% */
+/* Состояние перезарядки: треугольник пустеет и плавно заполняется до 100% */
 .ability-circle-btn.cooling {
-  border-color: rgba(148, 163, 184, 0.45);
-  background: radial-gradient(circle at 50% 40%, rgba(15, 23, 42, 0.9) 0%, rgba(2, 10, 14, 0.96) 100%);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6), inset 0 0 14px rgba(0, 0, 0, 0.65);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+}
+
+.ability-circle-btn.cooling .ability-ring-bg {
+  fill: rgba(4, 12, 22, 0.92);
 }
 
 .ability-circle-btn.cooling .ability-fill-sweep {
   background: conic-gradient(
-    from 0deg,
+    from 0deg at 50% 60%,
     rgba(16, 185, 129, 0.32) 0%,
     rgba(52, 211, 153, 0.44) calc(var(--ability-fill, 0) * 1%),
     rgba(2, 10, 14, 0.88) calc(var(--ability-fill, 0) * 1%),
@@ -2761,8 +2786,10 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
 
 /* Активный форсаж (SHIFT) */
 .ability-circle-btn.dashing {
-  border-color: #fb923c;
-  box-shadow: 0 0 28px rgba(249, 115, 22, 0.85), inset 0 0 20px rgba(249, 115, 22, 0.35);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 0 16px rgba(249, 115, 22, 0.85));
   transform: scale(1.04);
 }
 
@@ -2793,8 +2820,10 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
 }
 
 .ability-circle-btn.active {
-  border-color: var(--ability-accent, #f59e0b);
-  box-shadow: 0 0 28px var(--ability-glow, rgba(245, 158, 11, 0.85)), inset 0 0 20px rgba(255, 255, 255, 0.2);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 0 16px var(--ability-glow, rgba(245, 158, 11, 0.85)));
   transform: scale(1.04);
 }
 
@@ -2855,8 +2884,8 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
 .is-phone .ability-circle-btn,
 .is-mobile .ability-circle-btn,
 .touch-device .ability-circle-btn {
-  width: 60px;
-  height: 60px;
+  width: 64px;
+  height: 58px;
 }
 
 .is-phone .ability-icon-wrap,
@@ -2868,8 +2897,9 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
 .touch-device .ability-icon-wrap,
 .touch-device .dash-engine-wrap,
 .touch-device .super-tank-icon-wrap {
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
+  transform: translateY(7px);
 }
 
 .is-phone .ability-timer-badge,
@@ -2889,17 +2919,316 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
     bottom: 76px;
   }
   .ability-circle-btn {
-    width: 60px;
-    height: 60px;
+    width: 64px;
+    height: 58px;
   }
   .ability-icon-wrap,
   .dash-engine-wrap,
   .super-tank-icon-wrap {
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
+    transform: translateY(7px);
   }
   .ability-timer-badge {
     font-size: 13px;
+  }
+}
+
+/* ==========================================================
+   MODIFICATIONS HUD GRID (3 квадрата в правом верхнем углу)
+   Поверх паузы (z-index: 105 > 100), чтобы не замыливалась
+   ========================================================== */
+.mods-hud {
+  position: fixed;
+  top: 88px;
+  right: max(20px, env(safe-area-inset-right, 20px));
+  z-index: 105;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.25s;
+}
+
+.mods-hud.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-10px);
+}
+
+.mods-hud-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 50px);
+  gap: 8px;
+  align-items: start;
+}
+
+.mods-hud-slot {
+  --mod-accent: #10b981;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.mods-hud-card {
+  width: 50px;
+  height: 50px;
+  padding: 6px;
+  border-radius: 6px;
+  background: rgba(2, 14, 10, 0.88);
+  border: 1.5px solid color-mix(in srgb, var(--mod-accent) 72%, transparent);
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.65),
+    0 0 12px color-mix(in srgb, var(--mod-accent) 22%, transparent),
+    inset 0 0 10px color-mix(in srgb, var(--mod-accent) 12%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.mods-hud-slot:not(.is-empty) .mods-hud-card:hover,
+.mods-hud-slot.is-active .mods-hud-card {
+  transform: translateY(-2px);
+  border-color: var(--mod-accent);
+  background: rgba(4, 24, 18, 0.96);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.75),
+    0 0 16px color-mix(in srgb, var(--mod-accent) 45%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--mod-accent) 20%, transparent);
+}
+
+.mods-hud-slot:not(.is-empty) .mods-hud-card:active {
+  transform: scale(0.95);
+}
+
+.mods-hud-slot.is-empty .mods-hud-card {
+  border-color: rgba(16, 185, 129, 0.24);
+  background: rgba(2, 12, 8, 0.58);
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.55);
+  cursor: default;
+}
+
+.mods-hud-icon {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.mods-hud-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mods-hud-empty-svg {
+  color: rgba(52, 211, 153, 0.35);
+}
+
+/* Толстенькие наклонные черты уровня под каждой иконкой */
+.mods-hud-levels {
+  min-height: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 2px;
+  pointer-events: none;
+}
+
+.mods-hud-slash {
+  display: inline-block;
+  width: 5px;
+  height: 10px;
+  border-radius: 1px;
+  background: var(--mod-accent);
+  transform: skewX(-22deg);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--mod-accent) 70%, transparent);
+}
+
+/* Всплывающее описание под указанной иконкой */
+.mods-hud-tooltip {
+  --tooltip-shift-x: 0px;
+  --arrow-left: 50%;
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 50%;
+  transform: translateX(calc(-50% + var(--tooltip-shift-x)));
+  width: max-content;
+  min-width: 190px;
+  max-width: min(260px, calc(100vw - 20px));
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: rgba(2, 14, 10, 0.96);
+  border: 1.5px solid color-mix(in srgb, var(--mod-accent) 80%, transparent);
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.85),
+    0 0 18px color-mix(in srgb, var(--mod-accent) 30%, transparent);
+  z-index: 10;
+  pointer-events: auto;
+  text-align: left;
+}
+
+.mods-hud-tooltip::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: var(--arrow-left);
+  width: 10px;
+  height: 10px;
+  background: rgba(2, 14, 10, 0.96);
+  border-top: 1.5px solid color-mix(in srgb, var(--mod-accent) 80%, transparent);
+  border-left: 1.5px solid color-mix(in srgb, var(--mod-accent) 80%, transparent);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.mods-hud-tooltip.hidden {
+  display: none;
+}
+
+.mods-hud-tooltip-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.mods-hud-tooltip-name {
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #ecfdf5;
+  line-height: 1.25;
+}
+
+.mods-hud-tooltip-level {
+  flex-shrink: 0;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--mod-accent);
+  background: color-mix(in srgb, var(--mod-accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mod-accent) 45%, transparent);
+  border-radius: 3px;
+  padding: 1px 5px;
+}
+
+.mods-hud-tooltip-bonus {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--mod-accent);
+  margin-bottom: 5px;
+}
+
+.mods-hud-tooltip-desc {
+  margin: 0;
+  font-family: var(--font-ui, 'Rajdhani', sans-serif);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #cbd5e1;
+}
+
+/* Адаптивность для телефонов и компактных экранов */
+.is-phone .mods-hud {
+  top: 70px;
+  right: max(12px, env(safe-area-inset-right, 12px));
+}
+
+.is-phone .mods-hud-grid,
+.is-mobile .mods-hud-grid,
+.touch-device .mods-hud-grid {
+  grid-template-columns: repeat(3, 40px);
+  gap: 6px;
+}
+
+.is-phone .mods-hud-card,
+.is-mobile .mods-hud-card,
+.touch-device .mods-hud-card {
+  width: 40px;
+  height: 40px;
+  padding: 5px;
+  border-radius: 5px;
+}
+
+.is-phone .mods-hud-slash,
+.is-mobile .mods-hud-slash,
+.touch-device .mods-hud-slash {
+  width: 4px;
+  height: 8px;
+}
+
+.is-phone .mods-hud-levels,
+.is-mobile .mods-hud-levels,
+.touch-device .mods-hud-levels {
+  min-height: 9px;
+  gap: 2.5px;
+}
+
+@media (max-width: 850px), (max-height: 520px) {
+  .mods-hud {
+    top: 82px;
+    right: max(10px, env(safe-area-inset-right, 10px));
+  }
+  .is-phone .mods-hud {
+    top: 70px;
+    right: max(12px, env(safe-area-inset-right, 12px));
+  }
+  .mods-hud-grid {
+    grid-template-columns: repeat(3, 40px);
+    gap: 6px;
+  }
+  .mods-hud-card {
+    width: 40px;
+    height: 40px;
+    padding: 5px;
+  }
+  .mods-hud-slash {
+    width: 4px;
+    height: 8px;
+  }
+  .mods-hud-tooltip {
+    min-width: 175px;
+    max-width: min(230px, calc(100vw - 20px));
+    padding: 8px 10px;
+  }
+  .mods-hud-tooltip-name {
+    font-size: 10.5px;
+  }
+  .mods-hud-tooltip-desc {
+    font-size: 12px;
+  }
+}
+
+@media (max-height: 390px) {
+  .is-phone .mods-hud {
+    top: 66px;
+  }
+  .is-phone .mods-hud-grid {
+    grid-template-columns: repeat(3, 36px);
+    gap: 5px;
+  }
+  .is-phone .mods-hud-card {
+    width: 36px;
+    height: 36px;
+    padding: 4px;
+  }
+  .is-phone .mods-hud-slash {
+    width: 3.5px;
+    height: 7px;
   }
 }
 
@@ -3026,27 +3355,26 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
   transform-origin: 18px 33px;
 }
 
-/* Активное состояние овердрайва (Q) */
+/* Активное состояние способности */
 .ability-circle-btn.active {
-  border-color: #fb923c;
-  box-shadow: 0 0 28px rgba(249, 115, 22, 0.65), inset 0 0 18px rgba(249, 115, 22, 0.25);
+  background: transparent;
+  border: none;
+  box-shadow: none;
   animation: super-active-glow 1s infinite alternate ease-in-out;
 }
 
 @keyframes super-active-glow {
   0% {
-    border-color: rgba(249, 115, 22, 0.85);
-    box-shadow: 0 4px 22px rgba(249, 115, 22, 0.4), 0 0 18px rgba(249, 115, 22, 0.35);
+    filter: drop-shadow(0 0 8px rgba(249, 115, 22, 0.55));
   }
   100% {
-    border-color: rgba(251, 146, 60, 1);
-    box-shadow: 0 4px 28px rgba(249, 115, 22, 0.7), 0 0 26px rgba(251, 146, 60, 0.6);
+    filter: drop-shadow(0 0 16px rgba(251, 146, 60, 0.95));
   }
 }
 
 .ability-circle-btn.active .ability-fill-sweep {
   background: conic-gradient(
-    from 0deg,
+    from 0deg at 50% 60%,
     rgba(249, 115, 22, 0.35) 0%,
     rgba(250, 204, 21, 0.3) calc(var(--ability-fill, 100) * 1%),
     rgba(2, 12, 9, 0.72) calc(var(--ability-fill, 100) * 1%),

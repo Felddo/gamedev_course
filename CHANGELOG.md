@@ -2,6 +2,18 @@
 
 Короткий журнал работы над проектом. Не нужно писать длинный отчёт.
 
+## Перенос миникарты, сетка модификаторов в HUD, треугольные способности и выделение уровня в окнах прокачки
+
+**Что сделано:**
+- **Миникарта в левом углу и сетка из 3 модификаторов в правом углу:**
+  - В [HudManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/HudManager.ts) тактический радар (миникарта) перенесён в левый верхний угол с учётом `safe-area-left`.
+  - Добавлен [ModsHudController.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/modifications/ModsHudController.ts) и разметка `#mods-hud` в [index.html](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/index.html) и [style.css](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/style.css) (подключено в [CampaignManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/campaign/CampaignManager.ts) и [main.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/main.ts)): 3 квадратных слота с иконками модификаторов, толстыми наклонными чертами уровня под каждой иконкой, описанием при наведении/нажатии, отображением поверх размытия паузы (`z-index: 105`) и адаптацией под телефоны.
+- **Треугольные способности и отдельное окно выбора способности:**
+  - В [index.html](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/index.html) и [style.css](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/style.css) кнопки способностей в правом нижнем углу переделаны из круглых в треугольные с SVG-контуром прогресса, центрированными иконками/таймером и треугольным `drop-shadow` свечением в состояниях перезарядки и активности.
+  - В [ShipModificationModal.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/modifications/ShipModificationModal.ts) и [modifications.css](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/modifications/modifications.css) окно выбора способности (`.is-ability-mode`) переведено в сине-циановую палитру с треугольными рамками иконок (`.is-triangle`), чтобы визуально отличаться от окон выбора и улучшения модификаций.
+- **Очистка текстов и акцент на повышении уровня в окнах прокачки:**
+  - В [ShipModificationModal.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/modifications/ShipModificationModal.ts) и [modifications.css](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/modifications/modifications.css) убраны нижняя строка «СОВЕТ» и подзаголовок фазы/слота, а в шапке добавлена яркая плашка `▲ ПОВЫШЕНИЕ УРОВНЯ` с бейджем текущего уровня (`УР. X`).
+
 ## 12 способностей в треугольном HUD, баланс опыта, магазин с лимитами частей и сбор добычи перед победой
 
 **Что сделано:**
