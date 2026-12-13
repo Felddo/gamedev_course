@@ -9,6 +9,8 @@ import { CustomShipAssembly } from './shipBuilder/ShipBuilderModal';
 export class ParticleManager {
   private scene: Phaser.Scene;
   private particles: DebrisParticle[] = [];
+  private lastScrapPickupFxAt = 0;
+  private lastXpPickupFxAt = 0;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -581,38 +583,27 @@ export class ParticleManager {
   /**
    * Янтарно-золотая вспышка и металлические искры при подбирании металлолома
    */
-  public spawnScrapPickup(x: number, y: number, scrapValue: number): void {
-    // 1. Расширяющееся янтарное кольцо
-    const ring = this.scene.add.circle(x, y, 14, 0xf59e0b, 0.85);
-    ring.setStrokeStyle(2, 0xfef08a, 1.0);
-    ring.setDepth(16);
-    this.scene.tweens.add({
-      targets: ring,
-      scale: 2.2,
-      alpha: 0,
-      duration: 220,
-      ease: 'Cubic.easeOut',
-      onComplete: () => ring.destroy(),
-    });
+  public spawnScrapPickup(x: number, y: number, _scrapValue: number): void {
+    const now = this.scene.time?.now ?? performance.now();
+    if (now - this.lastScrapPickupFxAt < 75 || this.particles.length >= 160) return;
+    this.lastScrapPickupFxAt = now;
 
-    // 2. Искры золотого металлического спектра
-    const sparkCount = Math.min(14, Math.max(7, Math.round(scrapValue * 1.5)));
-    const colors = [0xffffff, 0xfef08a, 0xfde047, 0xfbbf24, 0xf59e0b, 0xd97706];
-    for (let i = 0; i < sparkCount; i++) {
+    const colors = [0xfef08a, 0xfbbf24, 0xf59e0b];
+    for (let i = 0; i < 3; i++) {
       const spark = this.scene.add.sprite(x, y, 'spark_particle');
-      spark.setScale(Phaser.Math.FloatBetween(0.8, 1.5));
-      spark.setTint(colors[i % colors.length]);
+      spark.setScale(0.9);
+      spark.setTint(colors[i]);
       spark.setDepth(16);
       spark.setBlendMode(Phaser.BlendModes.ADD);
 
-      const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
-      const speed = Phaser.Math.Between(70, 220);
+      const angle = (i * Math.PI * 2) / 3 + Phaser.Math.FloatBetween(-0.4, 0.4);
+      const speed = Phaser.Math.Between(70, 140);
       this.particles.push({
         sprite: spark,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
-        alpha: 1.0,
-        decay: 3.5,
+        alpha: 0.95,
+        decay: 4.5,
       });
     }
   }
@@ -620,70 +611,40 @@ export class ParticleManager {
   /**
    * Искры металлической пыли при магнитном полете металлолома к кораблю
    */
-  public spawnScrapTrailSpark(x: number, y: number): void {
-    const spark = this.scene.add.sprite(x, y, 'spark_particle');
-    spark.setScale(0.7);
-    spark.setTint(0xfbbf24);
-    spark.setDepth(14);
-    spark.setBlendMode(Phaser.BlendModes.ADD);
-    this.particles.push({
-      sprite: spark,
-      vx: Phaser.Math.Between(-15, 15),
-      vy: Phaser.Math.Between(-15, 15),
-      alpha: 0.8,
-      decay: 4.5,
-    });
+  public spawnScrapTrailSpark(_x: number, _y: number): void {
+    // Упрощено для стабильного FPS на мобильных устройствах
   }
 
   /**
    * Эффект ионизации космического газа и свечение туманности при касании границы сектора
    */
   public spawnXpPickup(x: number, y: number): void {
-    const ring = this.scene.add.circle(x, y, 12, 0x38bdf8, 0.8);
-    ring.setStrokeStyle(2, 0xbae6fd, 1.0);
-    ring.setDepth(16);
-    this.scene.tweens.add({
-      targets: ring,
-      scale: 2.0,
-      alpha: 0,
-      duration: 200,
-      ease: 'Cubic.easeOut',
-      onComplete: () => ring.destroy(),
-    });
+    const now = this.scene.time?.now ?? performance.now();
+    if (now - this.lastXpPickupFxAt < 75 || this.particles.length >= 160) return;
+    this.lastXpPickupFxAt = now;
 
-    const colors = [0xffffff, 0xe0f2fe, 0x7dd3fc, 0x38bdf8, 0x0ea5e9];
-    for (let i = 0; i < 6; i++) {
+    const colors = [0xe0f2fe, 0x38bdf8];
+    for (let i = 0; i < 2; i++) {
       const spark = this.scene.add.sprite(x, y, 'spark_particle');
-      spark.setScale(Phaser.Math.FloatBetween(0.7, 1.3));
-      spark.setTint(colors[i % colors.length]);
+      spark.setScale(0.85);
+      spark.setTint(colors[i]);
       spark.setDepth(16);
       spark.setBlendMode(Phaser.BlendModes.ADD);
 
-      const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
-      const speed = Phaser.Math.Between(60, 180);
+      const angle = i * Math.PI + Phaser.Math.FloatBetween(-0.5, 0.5);
+      const speed = Phaser.Math.Between(60, 120);
       this.particles.push({
         sprite: spark,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
-        alpha: 1.0,
-        decay: 3.8,
+        alpha: 0.9,
+        decay: 4.8,
       });
     }
   }
 
-  public spawnXpTrailSpark(x: number, y: number): void {
-    const spark = this.scene.add.sprite(x, y, 'spark_particle');
-    spark.setScale(0.65);
-    spark.setTint(0x38bdf8);
-    spark.setDepth(14);
-    spark.setBlendMode(Phaser.BlendModes.ADD);
-    this.particles.push({
-      sprite: spark,
-      vx: Phaser.Math.Between(-15, 15),
-      vy: Phaser.Math.Between(-15, 15),
-      alpha: 0.8,
-      decay: 4.5,
-    });
+  public spawnXpTrailSpark(_x: number, _y: number): void {
+    // Упрощено для стабильного FPS на мобильных устройствах
   }
 
   public spawnNebulaContact(x: number, y: number): void {

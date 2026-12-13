@@ -15,6 +15,7 @@ export class ScrapManager {
   private scene: Phaser.Scene;
   private items: ScrapPickup[] = [];
   public magnetRadiusMultiplier = 1.0;
+  private lastPickupSoundAt = 0;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -140,12 +141,8 @@ export class ScrapManager {
         item.y += item.vy * seconds;
       }
 
-      // 2. Металлическое мерцание и вращение
-      item.pulseTimer += seconds;
+      // 2. Вращение фрагмента
       item.sprite.rotation += item.rotationSpeed * seconds;
-      const pulse = 1.0 + Math.sin(item.pulseTimer * 4.2) * 0.12;
-      item.sprite.setScale(item.baseScale * pulse);
-      item.sprite.setAlpha(0.88 + Math.sin(item.pulseTimer * 3.2) * 0.12);
 
       // 3. Дистанция до корабля игрока
       const dx = playerX - item.x;
@@ -163,18 +160,17 @@ export class ScrapManager {
           item.x += (dx / dist) * step;
           item.y += (dy / dist) * step;
         }
-
-        // Золотистый шлейф металлической звездной пыли при притяжении
-        if (particleManager && Math.random() < 0.22) {
-          particleManager.spawnScrapTrailSpark(item.x, item.y);
-        }
       }
 
       item.sprite.setPosition(item.x, item.y);
 
       // 5. Момент подбора металлолома кораблем
       if (dist <= COLLECT_RADIUS) {
-        soundFx.playScrapPickup();
+        const now = this.scene.time?.now ?? performance.now();
+        if (now - this.lastPickupSoundAt >= 65) {
+          this.lastPickupSoundAt = now;
+          soundFx.playScrapPickup();
+        }
         if (particleManager) {
           particleManager.spawnScrapPickup(item.x, item.y, item.value);
         }

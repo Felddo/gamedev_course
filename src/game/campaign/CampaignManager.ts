@@ -415,27 +415,11 @@ export class CampaignManager {
 
   /**
    * Определяет состояние окна прокачки при повышении уровня:
-   * true -> выбор новой модификации (1 раз за фазу/сектор 1..3, максимум 3 модификации)
-   * false -> улучшение уже имеющихся модификаций (максимум 3 слота, по 5 уровней)
+   * true -> выбор новой модификации (все 3 модификатора выдаются уже в 1-й фазе)
+   * false -> улучшение уже имеющихся модификаций (максимум 3 слота, по 6 уровней)
    */
-  public shouldOfferNewModification(sector: number): boolean {
-    const ownedCount = this.saveData.appliedUpgradeIds.length;
-    if (ownedCount >= MAX_PLAYER_MODIFICATIONS) {
-      return false;
-    }
-    if (ownedCount === 0) {
-      return true;
-    }
-    const allOwnedMaxed = this.saveData.appliedUpgradeIds.every(
-      (id) => (this.saveData.modificationLevels[id] ?? 1) >= MAX_MODIFICATION_LEVEL,
-    );
-    if (allOwnedMaxed) {
-      return true;
-    }
-    if (!this.saveData.modSelectSectorsUsed.includes(sector)) {
-      return true;
-    }
-    return false;
+  public shouldOfferNewModification(_sector: number): boolean {
+    return this.saveData.appliedUpgradeIds.length < MAX_PLAYER_MODIFICATIONS;
   }
 
   public getUnlockedAbilityIds(): string[] {

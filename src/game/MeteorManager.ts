@@ -564,7 +564,6 @@ export class MeteorManager {
           // Физический отскок астероида
           this.reflectMeteor(meteor, nx, ny);
 
-          soundFx.playHit();
           this.emitImpactSparks(enemy.sprite.x, enemy.sprite.y, particleManager);
           // ВРАГИ НЕ ПОГИБАЮТ И НЕ ПОЛУЧАЮТ УРОНА ОТ АСТЕРОИДОВ
         }

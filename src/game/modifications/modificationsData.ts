@@ -3,6 +3,8 @@
  * Централизованный каталог 10 модификаций по мотивам Soul Knight.
  */
 
+import { MAX_MODIFICATION_LEVEL } from '../campaign/xpConfig';
+
 export type ModificationCategory = 'utility' | 'weapon' | 'resources' | 'defense' | 'mobility';
 
 export interface ShipModification {
@@ -13,7 +15,7 @@ export interface ShipModification {
   bonusValue: string;
   shortDesc: string;
   description?: string;
-  levelValues: [number, number, number, number, number];
+  levelValues: [number, number, number, number, number, number];
   accentColor: string;
   secondaryColor: string;
   badgeBg: string;
@@ -29,7 +31,7 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     categoryLabel: 'ПОЛЕЗНОСТЬ',
     bonusValue: '+8% ДАЛЬНОСТЬ НАВЕДЕНИЯ',
     shortDesc: 'Увеличивает радиус обнаружения и автонаведения на врагов на 8%',
-    levelValues: [0.08, 0.14, 0.20, 0.26, 0.32],
+    levelValues: [0.08, 0.14, 0.20, 0.26, 0.32, 0.38],
     accentColor: '#06b6d4',
     secondaryColor: '#0891b2',
     badgeBg: 'rgba(6, 182, 212, 0.16)',
@@ -61,7 +63,7 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     categoryLabel: 'ПОЛЕЗНОСТЬ',
     bonusValue: '+20% РАДИУС СБОРА',
     shortDesc: 'Притягивает металлолом и опыт к кораблю с увеличенной на 20% дистанции',
-    levelValues: [0.20, 0.35, 0.50, 0.65, 0.80],
+    levelValues: [0.20, 0.35, 0.50, 0.65, 0.80, 1.00],
     accentColor: '#38bdf8',
     secondaryColor: '#0284c7',
     badgeBg: 'rgba(56, 189, 248, 0.16)',
@@ -92,7 +94,7 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     categoryLabel: 'ОРУЖИЕ',
     bonusValue: '+10% СКОРОСТРЕЛЬНОСТЬ',
     shortDesc: 'Увеличивает темп стрельбы всех установленных пушек на 10%',
-    levelValues: [0.10, 0.18, 0.26, 0.34, 0.42],
+    levelValues: [0.10, 0.18, 0.26, 0.34, 0.42, 0.50],
     accentColor: '#f59e0b',
     secondaryColor: '#d97706',
     badgeBg: 'rgba(245, 158, 11, 0.16)',
@@ -122,7 +124,7 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     categoryLabel: 'ОРУЖИЕ',
     bonusValue: '+8% УРОН / -10% ТЕМП',
     shortDesc: 'Увеличивает урон пушек на 8%, но снижает скорострельность на 10%',
-    levelValues: [0.08, 0.14, 0.20, 0.26, 0.32],
+    levelValues: [0.08, 0.14, 0.20, 0.26, 0.32, 0.38],
     accentColor: '#ef4444',
     secondaryColor: '#b91c1c',
     badgeBg: 'rgba(239, 68, 68, 0.16)',
@@ -154,7 +156,7 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     categoryLabel: 'РЕСУРСЫ',
     bonusValue: '+10% МЕТАЛЛОЛОМА',
     shortDesc: 'Увеличивает количество металлолома, выпадающего из врагов, на 10%',
-    levelValues: [0.10, 0.18, 0.26, 0.34, 0.42],
+    levelValues: [0.10, 0.18, 0.26, 0.34, 0.42, 0.50],
     accentColor: '#eab308',
     secondaryColor: '#ca8a04',
     badgeBg: 'rgba(234, 179, 8, 0.16)',
@@ -185,7 +187,7 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     categoryLabel: 'ЗАЩИТА',
     bonusValue: '-10% ВХОДЯЩИЙ УРОН',
     shortDesc: 'Уменьшает весь получаемый кораблём урон на 10%',
-    levelValues: [0.10, 0.17, 0.24, 0.31, 0.38],
+    levelValues: [0.10, 0.17, 0.24, 0.31, 0.38, 0.45],
     accentColor: '#10b981',
     secondaryColor: '#059669',
     badgeBg: 'rgba(168, 85, 247, 0.16)',
@@ -211,7 +213,7 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     categoryLabel: 'МОБИЛЬНОСТЬ',
     bonusValue: '+10% СКОРОСТЬ ХОДА',
     shortDesc: 'Увеличивает скорость передвижения корабля на 10%',
-    levelValues: [0.10, 0.17, 0.24, 0.31, 0.38],
+    levelValues: [0.10, 0.17, 0.24, 0.31, 0.38, 0.45],
     accentColor: '#0ea5e9',
     secondaryColor: '#0284c7',
     badgeBg: 'rgba(14, 165, 233, 0.16)',
@@ -240,7 +242,7 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     categoryLabel: 'ОРУЖИЕ',
     bonusValue: '+12% УРОН ПО БОССАМ',
     shortDesc: 'Увеличивает наносимый урон по боссам на 12%',
-    levelValues: [0.12, 0.20, 0.28, 0.36, 0.45],
+    levelValues: [0.12, 0.20, 0.28, 0.36, 0.45, 0.55],
     accentColor: '#a855f7',
     secondaryColor: '#7e22ce',
     badgeBg: 'rgba(168, 85, 247, 0.16)',
@@ -270,7 +272,7 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     categoryLabel: 'ЗАЩИТА',
     bonusValue: '+1 HP ЗА 15 УБИЙСТВ',
     shortDesc: 'Восстанавливает 1 единицу прочности корпуса за каждые 15 уничтоженных врагов',
-    levelValues: [1, 2, 3, 4, 5],
+    levelValues: [1, 2, 3, 4, 5, 6],
     accentColor: '#22c55e',
     secondaryColor: '#16a34a',
     badgeBg: 'rgba(34, 197, 94, 0.16)',
@@ -292,7 +294,7 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     categoryLabel: 'ПОЛЕЗНОСТЬ',
     bonusValue: 'ЭМИ-ВОЛНА (ОТКАТ 9 СЕК)',
     shortDesc: 'При получении урона выпускает импульс, отталкивающий врагов и уничтожающий снаряды. Перезарядка 9 сек.',
-    levelValues: [9, 8, 7, 6, 5],
+    levelValues: [9, 8, 7, 6, 5, 4],
     accentColor: '#06b6d4',
     secondaryColor: '#0891b2',
     badgeBg: 'rgba(6, 182, 212, 0.16)',
@@ -326,17 +328,17 @@ export function getModificationById(id: string): ShipModification | undefined {
 }
 
 /**
- * Возвращает числовое значение модификации для заданного уровня (1..5).
+ * Возвращает числовое значение модификации для заданного уровня (1..6).
  */
 export function getModificationValue(id: string, level = 1): number {
   const mod = getModificationById(id);
   if (!mod) return 0;
-  const idx = Math.max(0, Math.min(4, Math.floor(level) - 1));
+  const idx = Math.max(0, Math.min(mod.levelValues.length - 1, Math.floor(level) - 1));
   return mod.levelValues[idx];
 }
 
 /**
- * Форматированный текст бонуса для заданного уровня модификации (1..5).
+ * Форматированный текст бонуса для заданного уровня модификации (1..6).
  */
 export function getModificationBonusLabel(id: string, level = 1): string {
   const val = getModificationValue(id, level);
@@ -371,8 +373,8 @@ export function getModificationBonusLabel(id: string, level = 1): string {
  * Краткая строка перехода бонуса при улучшении с currentLevel на currentLevel + 1.
  */
 export function getModificationUpgradeDeltaLabel(id: string, currentLevel: number): string {
-  if (currentLevel >= 5) {
-    return `${getModificationBonusLabel(id, 5)} (МАКС.)`;
+  if (currentLevel >= MAX_MODIFICATION_LEVEL) {
+    return `${getModificationBonusLabel(id, MAX_MODIFICATION_LEVEL)} (МАКС.)`;
   }
   const curVal = getModificationValue(id, currentLevel);
   const nextVal = getModificationValue(id, currentLevel + 1);

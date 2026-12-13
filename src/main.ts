@@ -91,6 +91,8 @@ const modalSettingsX = document.getElementById('modal-settings-x') as HTMLButton
 const toggleAudioBtn = document.getElementById('toggle-audio-btn') as HTMLButtonElement;
 const toggleFullscreenBtn = document.getElementById('toggle-fullscreen-btn') as HTMLButtonElement;
 const btnMenuFullscreen = document.getElementById('btn-menu-fullscreen') as HTMLButtonElement;
+const btnPauseFullscreen = document.getElementById('btn-pause-fullscreen') as HTMLButtonElement | null;
+const pauseFsBtnText = document.getElementById('pause-fs-btn-text') as HTMLElement | null;
 const menuFullscreenNotice = document.getElementById('menu-fullscreen-notice') as HTMLElement;
 const noticeTag = document.getElementById('notice-tag') as HTMLElement;
 const noticeDesc = document.getElementById('notice-desc') as HTMLElement;
@@ -231,15 +233,6 @@ const missionObjTitle = document.getElementById('mission-obj-title') as HTMLElem
 const missionObjSubtitle = document.getElementById('mission-obj-subtitle') as HTMLElement | null;
 let missionBannerTimeout: number | null = null;
 
-function formatEnemyWord(count: number): string {
-  const mod100 = count % 100;
-  const mod10 = count % 10;
-  if (mod100 >= 11 && mod100 <= 14) return 'ВРАГОВ';
-  if (mod10 === 1) return 'ВРАГА';
-  if (mod10 >= 2 && mod10 <= 4) return 'ВРАГА';
-  return 'ВРАГОВ';
-}
-
 function showPhaseAnnouncement(_phaseNumber?: number, _title?: string, _subtitle?: string): void {
   const mission = campaignManager.getCurrentMission();
   if (!missionObjectiveBanner || !mission) return;
@@ -254,15 +247,14 @@ function showPhaseAnnouncement(_phaseNumber?: number, _title?: string, _subtitle
     Math.round((15 + ((mission.sector - 1) * 5 + (mission.mission - 1)) * 5) * 1.5);
 
   if (missionObjBadge) {
-    missionObjBadge.textContent = `БОЕВАЯ ЗАДАЧА // УРОВЕНЬ ${mission.id}`;
+    missionObjBadge.textContent = `УРОВЕНЬ ${mission.id}`;
   }
   if (missionObjTitle) {
-    missionObjTitle.textContent = 'УНИЧТОЖИТЬ ВСЕХ ВРАГОВ';
+    missionObjTitle.textContent = 'УНИЧТОЖИТЬ ВРАГОВ';
   }
   if (missionObjSubtitle) {
-    const enemyWord = formatEnemyWord(totalEnemies);
-    const bossNote = mission.isBoss ? ' (ВКЛЮЧАЯ БОССА)' : '';
-    missionObjSubtitle.innerHTML = `НЕОБХОДИМО ЛИКВИДИРОВАТЬ: <span class="mission-obj-count">${totalEnemies}</span> ${enemyWord}${bossNote}`;
+    const bossNote = mission.isBoss ? ' (+БОСС)' : '';
+    missionObjSubtitle.innerHTML = `ЦЕЛЬ: <span class="mission-obj-count">${totalEnemies}</span>${bossNote}`;
   }
 
   missionObjectiveBanner.classList.remove('hidden', 'animate-pulse');
@@ -853,6 +845,19 @@ function syncFullscreenUI(): void {
     }
   }
 
+  if (btnPauseFullscreen) {
+    if (isFs) {
+      btnPauseFullscreen.classList.add('active');
+      if (pauseFsBtnText) pauseFsBtnText.textContent = isStandalone ? 'ПОЛНЫЙ ЭКРАН' : 'ВЫЙТИ';
+    } else if (needsIosGuide) {
+      btnPauseFullscreen.classList.remove('active');
+      if (pauseFsBtnText) pauseFsBtnText.textContent = 'КАК ВКЛЮЧИТЬ';
+    } else {
+      btnPauseFullscreen.classList.remove('active');
+      if (pauseFsBtnText) pauseFsBtnText.textContent = 'НА ВЕСЬ ЭКРАН';
+    }
+  }
+
   if (menuFullscreenNotice) {
     if (isFs) {
       menuFullscreenNotice.classList.add('is-fullscreen');
@@ -953,6 +958,9 @@ toggleFullscreenBtn?.addEventListener('click', () => {
   void handleToggleFullscreen();
 });
 btnMenuFullscreen?.addEventListener('click', () => {
+  void handleToggleFullscreen();
+});
+btnPauseFullscreen?.addEventListener('click', () => {
   void handleToggleFullscreen();
 });
 document.addEventListener('fullscreenchange', syncFullscreenUI);

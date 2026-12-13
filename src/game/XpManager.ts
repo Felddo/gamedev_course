@@ -26,6 +26,7 @@ export class XpManager {
   private scene: Phaser.Scene;
   private items: XpPickup[] = [];
   public magnetRadiusMultiplier = 1.0;
+  private lastPickupSoundAt = 0;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -140,11 +141,7 @@ export class XpManager {
         item.y += item.vy * seconds;
       }
 
-      item.pulseTimer += seconds;
       item.sprite.rotation += item.rotationSpeed * seconds;
-      const pulse = 1.0 + Math.sin(item.pulseTimer * 4.5) * 0.12;
-      item.sprite.setScale(item.baseScale * pulse);
-      item.sprite.setAlpha(0.88 + Math.sin(item.pulseTimer * 3.4) * 0.12);
 
       const dx = playerX - item.x;
       const dy = playerY - item.y;
@@ -159,16 +156,16 @@ export class XpManager {
           item.x += (dx / dist) * step;
           item.y += (dy / dist) * step;
         }
-
-        if (particleManager && Math.random() < 0.2) {
-          particleManager.spawnXpTrailSpark(item.x, item.y);
-        }
       }
 
       item.sprite.setPosition(item.x, item.y);
 
       if (dist <= COLLECT_RADIUS) {
-        soundFx.playScrapPickup();
+        const now = this.scene.time?.now ?? performance.now();
+        if (now - this.lastPickupSoundAt >= 65) {
+          this.lastPickupSoundAt = now;
+          soundFx.playScrapPickup();
+        }
         if (particleManager) {
           particleManager.spawnXpPickup(item.x, item.y);
         }

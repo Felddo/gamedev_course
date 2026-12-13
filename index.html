@@ -66,16 +66,16 @@
         <div class="phase-glow-sweep"></div>
         <div class="phase-header-badge">
           <span class="phase-pulse-dot"></span>
-          <span id="mission-obj-badge" class="phase-header-code">БОЕВАЯ ЗАДАЧА // УРОВЕНЬ 1-1</span>
+          <span id="mission-obj-badge" class="phase-header-code">УРОВЕНЬ 1-1</span>
         </div>
-        <h2 id="mission-obj-title" class="phase-main-title mission-obj-title">УНИЧТОЖИТЬ ВСЕХ ВРАГОВ</h2>
+        <h2 id="mission-obj-title" class="phase-main-title mission-obj-title">УНИЧТОЖИТЬ ВРАГОВ</h2>
         <div class="phase-divider">
           <span class="phase-divider-line"></span>
           <span class="phase-divider-notch">◆</span>
           <span class="phase-divider-line"></span>
         </div>
         <div class="phase-sub-wrap">
-          <span id="mission-obj-subtitle" class="phase-subtitle mission-obj-subtitle">НЕОБХОДИМО ЛИКВИДИРОВАТЬ: 23 ПРОТИВНИКОВ</span>
+          <span id="mission-obj-subtitle" class="phase-subtitle mission-obj-subtitle">ЦЕЛЬ: 23</span>
         </div>
       </div>
     </div>
@@ -326,7 +326,11 @@
             <span class="modal-badge pause-badge">PAUSE</span>
             <h2>ТАКТИЧЕСКАЯ ПАУЗА // PAUSED</h2>
           </div>
-          <div class="pause-status-code">SYS: STANDBY</div>
+          <button id="btn-pause-fullscreen" class="pause-fullscreen-btn" type="button"
+            title="Переключить полноэкранный режим">
+            <span class="pause-fs-icon" aria-hidden="true">⛶</span>
+            <span id="pause-fs-btn-text" class="pause-fs-btn-text">НА ВЕСЬ ЭКРАН</span>
+          </button>
         </header>
 
         <div class="modal-card-body">

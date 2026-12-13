@@ -2121,15 +2121,57 @@ canvas {
   text-shadow: 0 0 12px rgba(52, 211, 153, 0.95);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-height: 520px) {
   .mission-objective-banner {
-    top: 30%;
+    top: 23%;
   }
   .mission-objective-card {
-    min-width: 260px;
-    padding: 12px 20px;
-    gap: 6px;
+    min-width: 190px;
+    max-width: 280px;
+    padding: 8px 14px;
+    gap: 3px;
   }
+  .mission-objective-card .phase-header-code {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+  }
+  .mission-objective-card .mission-obj-title {
+    font-size: 13px;
+    letter-spacing: 1.5px;
+  }
+  .mission-objective-card .phase-divider {
+    margin: 1px 0;
+  }
+  .mission-objective-card .mission-obj-subtitle {
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+}
+
+body.is-phone .mission-objective-banner {
+  top: 22%;
+}
+
+body.is-phone .mission-objective-card {
+  min-width: 175px;
+  max-width: 250px;
+  padding: 6px 12px;
+  gap: 2px;
+}
+
+body.is-phone .mission-objective-card .phase-header-code {
+  font-size: 8.5px;
+  letter-spacing: 1.2px;
+}
+
+body.is-phone .mission-objective-card .mission-obj-title {
+  font-size: 12px;
+  letter-spacing: 1.2px;
+}
+
+body.is-phone .mission-objective-card .mission-obj-subtitle {
+  font-size: 10.5px;
+  letter-spacing: 0.8px;
 }
 
 /* --- СНИЗУ: 3 БЛОКА УЛУЧШЕНИЙ (БАШНЯ И ГУСЕНИЦЫ) --- */
@@ -3058,13 +3100,43 @@ canvas {
   box-shadow: 0 0 8px rgba(16, 185, 129, 0.4);
 }
 
-.pause-status-code {
+.pause-fullscreen-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  background: rgba(6, 78, 59, 0.45);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  color: var(--holo-text-primary);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 1.5px;
-  color: var(--holo-accent-light);
-  opacity: 0.85;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+  white-space: nowrap;
+}
+
+.pause-fullscreen-btn:hover {
+  background: rgba(16, 185, 129, 0.28);
+  border-color: var(--holo-accent-light);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.35);
+}
+
+.pause-fullscreen-btn:active {
+  transform: scale(0.96);
+}
+
+.pause-fullscreen-btn.active {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: var(--holo-accent-light);
+  color: #a7f3d0;
+}
+
+.pause-fs-icon {
+  font-size: 12px;
+  line-height: 1;
 }
 
 /* Карточка регулировки громкости */

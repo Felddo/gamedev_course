@@ -162,9 +162,9 @@ export function updateDeviceClasses(): void {
 
 /**
  * Коэффициент масштабирования пикселей устройства (Device Pixel Ratio) для HiDPI-рендеринга Phaser.
- * Ограничен значением 1.5, чтобы сохранять четкость без 4x–9x перегрузки GPU на Retina/смартфонах.
+ * Ограничен значением 2, чтобы сохранять максимальную четкость шрифтов и миникарты на Retina/смартфонах без 9x перегрузки GPU.
  */
 export function getGameDpr(): number {
   if (typeof window === 'undefined') return 1;
-  return Math.min(Math.max(window.devicePixelRatio || 1, 1), 1.5);
+  return Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
 }
