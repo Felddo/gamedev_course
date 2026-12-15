@@ -113,8 +113,12 @@ export class AbilityManager {
     this.syncFromCampaign();
   }
 
-  private getAbilityDamageScale(): number {
-    return 1 + campaignManager.getPlayerLevel() * 0.14;
+  private getAbilityDamageScale(playerShip: PlayerShip): number {
+    return 1 + (playerShip.installedStats?.abilityDamageBonus || 0);
+  }
+
+  private getAbilityCooldownScale(playerShip: PlayerShip): number {
+    return 1 / (1 + (playerShip.installedStats?.abilityOverdriveBonus || 0));
   }
 
   public tryTriggerSlot(slotIndex: 0 | 1 | 2, ctx: AbilityContext): void {
@@ -134,6 +138,8 @@ export class AbilityManager {
 
     const { playerShip, weaponSystem, enemyManager, particleManager } = ctx;
     const id: AbilityId = ability.id;
+    const cdScale = this.getAbilityCooldownScale(playerShip);
+    const scaledCooldown = ability.cooldown * cdScale;
 
     switch (id) {
       case 'boost': {
@@ -142,7 +148,7 @@ export class AbilityManager {
         slot.maxDuration = ability.duration;
         slot.durationTimer = ability.duration;
         slot.maxCooldown =
-          ability.cooldown *
+          scaledCooldown *
           playerShip.dashCooldownMultiplier *
           (playerShip.installedStats?.dashCooldownMultiplier || 1.0);
         slot.cooldownTimer = 0;
@@ -155,7 +161,7 @@ export class AbilityManager {
         slot.isActive = true;
         slot.maxDuration = totalDur;
         slot.durationTimer = totalDur;
-        slot.maxCooldown = ability.cooldown;
+        slot.maxCooldown = scaledCooldown;
         slot.cooldownTimer = 0;
         break;
       }
@@ -180,8 +186,8 @@ export class AbilityManager {
         particleManager.spawnSparkBurst(targetX, targetY);
         this.scene.cameras.main.shake(120, 0.005);
 
-        slot.maxCooldown = ability.cooldown;
-        slot.cooldownTimer = ability.cooldown;
+        slot.maxCooldown = scaledCooldown;
+        slot.cooldownTimer = scaledCooldown;
         break;
       }
 
@@ -191,7 +197,7 @@ export class AbilityManager {
         slot.isActive = true;
         slot.maxDuration = ability.duration;
         slot.durationTimer = ability.duration;
-        slot.maxCooldown = ability.cooldown;
+        slot.maxCooldown = scaledCooldown;
         this.spawnRing(playerShip.x, playerShip.y, 65, 0xfb923c);
         break;
       }
@@ -201,11 +207,11 @@ export class AbilityManager {
           playerShip,
           enemyManager.getEnemies(),
           particleManager,
-          this.getAbilityDamageScale(),
+          this.getAbilityDamageScale(playerShip),
         );
         this.scene.cameras.main.shake(140, 0.006);
-        slot.maxCooldown = ability.cooldown;
-        slot.cooldownTimer = ability.cooldown;
+        slot.maxCooldown = scaledCooldown;
+        slot.cooldownTimer = scaledCooldown;
         break;
       }
 
@@ -215,7 +221,7 @@ export class AbilityManager {
         slot.isActive = true;
         slot.maxDuration = ability.duration;
         slot.durationTimer = ability.duration;
-        slot.maxCooldown = ability.cooldown;
+        slot.maxCooldown = scaledCooldown;
         break;
       }
 
@@ -232,7 +238,7 @@ export class AbilityManager {
         slot.isActive = true;
         slot.maxDuration = ability.duration;
         slot.durationTimer = ability.duration;
-        slot.maxCooldown = ability.cooldown;
+        slot.maxCooldown = scaledCooldown;
         break;
       }
 
@@ -242,7 +248,7 @@ export class AbilityManager {
         slot.isActive = true;
         slot.maxDuration = ability.duration;
         slot.durationTimer = ability.duration;
-        slot.maxCooldown = ability.cooldown;
+        slot.maxCooldown = scaledCooldown;
         this.spawnRing(playerShip.x, playerShip.y, 58, 0x60a5fa);
         break;
       }
@@ -254,7 +260,7 @@ export class AbilityManager {
         slot.isActive = true;
         slot.maxDuration = ability.duration;
         slot.durationTimer = ability.duration;
-        slot.maxCooldown = ability.cooldown;
+        slot.maxCooldown = scaledCooldown;
         this.spawnRing(playerShip.x, playerShip.y, 54, 0x4ade80);
         break;
       }
@@ -265,7 +271,7 @@ export class AbilityManager {
         slot.isActive = true;
         slot.maxDuration = ability.duration;
         slot.durationTimer = ability.duration;
-        slot.maxCooldown = ability.cooldown;
+        slot.maxCooldown = scaledCooldown;
         this.spawnRing(playerShip.x, playerShip.y, 56, 0xa78bfa);
         break;
       }
@@ -277,13 +283,13 @@ export class AbilityManager {
           playerShip.x,
           playerShip.y,
           380,
-          12 * this.getAbilityDamageScale(),
+          12 * this.getAbilityDamageScale(playerShip),
           3.0,
           particleManager,
           ctx.onEnemyKilled,
         );
-        slot.maxCooldown = ability.cooldown;
-        slot.cooldownTimer = ability.cooldown;
+        slot.maxCooldown = scaledCooldown;
+        slot.cooldownTimer = scaledCooldown;
         break;
       }
 
@@ -309,7 +315,7 @@ export class AbilityManager {
         slot.isActive = true;
         slot.maxDuration = ability.duration;
         slot.durationTimer = ability.duration;
-        slot.maxCooldown = ability.cooldown;
+        slot.maxCooldown = scaledCooldown;
         break;
       }
     }
@@ -364,7 +370,7 @@ export class AbilityManager {
             drone.y,
             drone.angle,
             760,
-            weaponSystem.getBulletDamage(3.5 * this.getAbilityDamageScale()),
+            weaponSystem.getBulletDamage(3.5 * this.getAbilityDamageScale(playerShip)),
             0xa3e635,
           );
           soundFx.playSuperCannon();
@@ -398,7 +404,7 @@ export class AbilityManager {
           sing.x,
           sing.y,
           220,
-          22 * this.getAbilityDamageScale(),
+          22 * this.getAbilityDamageScale(playerShip),
           particleManager,
           ctx.onEnemyKilled,
           380,
@@ -448,7 +454,7 @@ export class AbilityManager {
         this.beamTickTimer -= seconds;
         if (this.beamTickTimer <= 0) {
           this.beamTickTimer = 0.12;
-          const beamDmg = 5.0 * this.getAbilityDamageScale();
+          const beamDmg = 5.0 * this.getAbilityDamageScale(playerShip);
           enemyManager.applyBeamDamage(x1, y1, x2, y2, 20, beamDmg, particleManager, ctx.onEnemyKilled);
           meteorManager.applyBeamDamage(x1, y1, x2, y2, 20, beamDmg, particleManager, ctx.onScoreGained);
         }
@@ -515,7 +521,7 @@ export class AbilityManager {
         playerShip.x,
         playerShip.y,
         250,
-        25 * this.getAbilityDamageScale(),
+        25 * this.getAbilityDamageScale(playerShip),
         particleManager,
         ctx.onEnemyKilled,
       );

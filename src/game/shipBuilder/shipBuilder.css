@@ -194,6 +194,15 @@
   flex-shrink: 0;
 }
 
+.shipyard-header-actions .shipyard-action-btn {
+  min-width: 112px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 11.5px;
+  letter-spacing: 1.2px;
+}
+
 /* Кнопки действий */
 .shipyard-action-btn {
   all: unset;
@@ -218,10 +227,6 @@
   background: linear-gradient(135deg, rgba(16, 185, 129, 0.45) 0%, rgba(5, 150, 105, 0.65) 100%);
   border: 1.5px solid var(--holo-accent-light);
   color: #ffffff;
-  padding: 10px 22px;
-  min-height: 40px;
-  font-size: 13px;
-  letter-spacing: 1.4px;
   box-shadow: 0 0 18px rgba(16, 185, 129, 0.48);
 }
 
@@ -235,9 +240,22 @@
   background: rgba(245, 158, 11, 0.18);
   border: 1.5px solid rgba(245, 158, 11, 0.75);
   color: #fef3c7;
-  padding: 7px 12px;
-  min-height: 36px;
   box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+}
+
+.shipyard-action-btn.btn-help {
+  background: rgba(14, 165, 233, 0.18);
+  border: 1.5px solid rgba(56, 189, 248, 0.7);
+  color: #e0f2fe;
+  box-shadow: 0 0 12px rgba(14, 165, 233, 0.25);
+}
+
+.shipyard-action-btn.btn-help:hover {
+  background: rgba(14, 165, 233, 0.35);
+  border-color: #7dd3fc;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.55);
+  transform: translateY(-1px);
 }
 
 .shipyard-action-btn.btn-fullscreen:hover {
@@ -522,7 +540,7 @@
 .rarity-lanes-container {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
+  gap: 8px;
   width: 100%;
   align-items: start;
 }
@@ -530,7 +548,7 @@
 .rarity-lane {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -541,32 +559,34 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 4px 2px;
-  background: rgba(3, 20, 15, 0.96);
-  backdrop-filter: blur(4px);
+  gap: 5px;
+  padding: 6px 4px;
+  background: rgba(3, 18, 13, 0.96);
+  backdrop-filter: blur(6px);
   border-bottom: 2px solid;
-  border-radius: 3px 3px 0 0;
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  font-weight: 700;
-  letter-spacing: 0.6px;
+  border-radius: 6px 6px 2px 2px;
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
 .rarity-dot {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   flex-shrink: 0;
+  box-shadow: 0 0 6px currentColor;
 }
 
 .rarity-lane-cards {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
 }
 
@@ -579,62 +599,65 @@
   opacity: 0.45;
 }
 
-/* КАРТОЧКА МОДУЛЯ */
+/* КАРТОЧКА МОДУЛЯ — ТАКТИЧЕСКАЯ КАРТА С ФОНОМ И АКЦЕНТОМ */
 .part-card {
   position: relative;
   cursor: grab;
-  border-radius: 4px;
-  padding: 6px 3px;
+  border-radius: 8px;
+  padding: 8px 6px 7px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  transition: all 0.16s ease;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  background: rgba(3, 24, 18, 0.7);
+  overflow: hidden;
 }
 
-/* 1. ОБЫЧНЫЙ - СЕРЫЙ ЦВЕТ */
+/* 1. ОБЫЧНЫЙ - СТАЛЬНОЙ СЕРЫЙ */
 .part-card.rarity-common {
-  border: 1.5px solid rgba(148, 163, 184, 0.75);
-  background: rgba(30, 41, 59, 0.6);
-  box-shadow: 0 0 6px rgba(100, 116, 139, 0.25);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-top: 2.5px solid #94a3b8;
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.85) 0%, rgba(15, 23, 42, 0.92) 100%);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .part-card.rarity-common:hover {
   border-color: #cbd5e1;
-  background: rgba(51, 65, 85, 0.85);
-  box-shadow: 0 0 14px rgba(148, 163, 184, 0.55);
+  background: linear-gradient(180deg, rgba(51, 65, 85, 0.92) 0%, rgba(20, 30, 48, 0.96) 100%);
+  box-shadow: 0 6px 18px rgba(148, 163, 184, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15);
   transform: translateY(-2px);
 }
 
-/* 2. РЕДКИЙ - ЖЕЛТЫЙ ЦВЕТ */
+/* 2. РЕДКИЙ - ЗОЛОТОЙ / ЯНТАРНЫЙ */
 .part-card.rarity-rare {
-  border: 1.5px solid #eab308;
-  background: rgba(45, 36, 10, 0.65);
-  box-shadow: 0 0 8px rgba(234, 179, 8, 0.35);
+  border: 1px solid rgba(234, 179, 8, 0.55);
+  border-top: 2.5px solid #facc15;
+  background: linear-gradient(180deg, rgba(52, 40, 10, 0.85) 0%, rgba(24, 18, 5, 0.94) 100%);
+  box-shadow: 0 4px 14px rgba(234, 179, 8, 0.2), inset 0 1px 0 rgba(250, 204, 21, 0.12);
 }
 
 .part-card.rarity-rare:hover {
-  border-color: #facc15;
-  background: rgba(65, 52, 14, 0.9);
-  box-shadow: 0 0 16px rgba(250, 204, 21, 0.65);
+  border-color: #fde047;
+  background: linear-gradient(180deg, rgba(72, 55, 14, 0.92) 0%, rgba(32, 24, 6, 0.96) 100%);
+  box-shadow: 0 6px 20px rgba(250, 204, 21, 0.45), inset 0 1px 0 rgba(254, 240, 138, 0.2);
   transform: translateY(-2px);
 }
 
-/* 3. ЛЕГЕНДАРНЫЙ - КРАСНЫЙ ЦВЕТ */
+/* 3. ЛЕГЕНДАРНЫЙ - АЛЫЙ / КРАСНЫЙ */
 .part-card.rarity-legendary {
-  border: 1.5px solid #ef4444;
-  background: rgba(50, 14, 18, 0.65);
-  box-shadow: 0 0 10px rgba(239, 68, 68, 0.45);
+  border: 1px solid rgba(239, 68, 68, 0.6);
+  border-top: 2.5px solid #f87171;
+  background: linear-gradient(180deg, rgba(58, 16, 22, 0.86) 0%, rgba(26, 7, 10, 0.95) 100%);
+  box-shadow: 0 4px 16px rgba(239, 68, 68, 0.25), inset 0 1px 0 rgba(248, 113, 113, 0.14);
 }
 
 .part-card.rarity-legendary:hover {
-  border-color: #f87171;
-  background: rgba(75, 20, 25, 0.9);
-  box-shadow: 0 0 18px rgba(239, 68, 68, 0.75);
+  border-color: #fca5a5;
+  background: linear-gradient(180deg, rgba(82, 22, 30, 0.94) 0%, rgba(36, 9, 14, 0.97) 100%);
+  box-shadow: 0 6px 22px rgba(239, 68, 68, 0.52), inset 0 1px 0 rgba(254, 202, 202, 0.22);
   transform: translateY(-2px);
 }
 
@@ -646,31 +669,35 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 5px;
   width: 100%;
 }
 
-/* УВЕЛИЧЕННЫЕ МОДУЛИ (ЧТОБЫ БЫЛО ЛУЧШЕ ВИДНО) */
+/* РАМКА-ОТСЕК ДЛЯ ПРЕВЬЮ МОДУЛЯ */
 .part-preview-wrap {
-  width: 66px;
-  height: 66px;
+  width: 70px;
+  height: 70px;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
+  border-radius: 6px;
+  background: radial-gradient(circle at center, rgba(16, 185, 129, 0.12) 0%, rgba(2, 10, 8, 0.65) 75%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.55);
 }
 
 .part-preview-img {
-  max-width: 62px;
-  max-height: 62px;
+  max-width: 58px;
+  max-height: 58px;
   object-fit: contain;
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.85));
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.9));
   pointer-events: none;
-  transition: transform 0.15s ease;
+  transition: transform 0.18s ease;
 }
 
 .part-card:hover .part-preview-img {
-  transform: scale(1.08);
+  transform: scale(1.1);
 }
 
 .part-meta {
@@ -678,15 +705,16 @@
   text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   box-sizing: border-box;
-  padding: 0 1px;
+  padding: 0;
 }
 
 .part-name-tag {
   font-family: var(--font-display);
-  font-size: 9px;
-  font-weight: 700;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
   color: #ffffff;
   display: block;
   white-space: nowrap;
@@ -694,21 +722,22 @@
   text-overflow: ellipsis;
   text-align: center;
   width: 100%;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
 }
 
-/* СПИСОК ХАРАКТЕРИСТИК МОДУЛЯ (КАЖДАЯ С НОВОЙ СТРОКИ В ПРОЦЕНТАХ) */
+/* СПИСОК ХАРАКТЕРИСТИК МОДУЛЯ */
 .part-stats-list {
   display: flex;
   flex-direction: column;
-  gap: 1.5px;
+  gap: 2.5px;
   width: 100%;
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
 .stat-line {
   display: block;
   font-family: var(--font-mono);
-  font-size: 7.5px;
+  font-size: 8.5px;
   line-height: 1.25;
   font-weight: 700;
   text-align: center;
@@ -716,9 +745,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   letter-spacing: -0.1px;
-  background: rgba(0, 0, 0, 0.45);
-  padding: 1px 2px;
-  border-radius: 2px;
+  background: rgba(2, 12, 9, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 2px 4px;
+  border-radius: 4px;
 }
 
 .part-card.rarity-common .stat-line {
@@ -761,11 +791,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 2px;
+  gap: 4px;
   width: 100%;
   box-sizing: border-box;
-  padding: 2px 1px;
-  border-top: 1px dashed rgba(255, 255, 255, 0.15);
+  padding: 4px 2px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .part-price-block.no-price {
@@ -774,7 +804,7 @@
 
 .part-price-val {
   font-family: var(--font-display, 'Orbitron', monospace);
-  font-size: 8px;
+  font-size: 8.5px;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -785,7 +815,7 @@
 
 .part-price-val .price-icon {
   color: #eab308;
-  font-size: 8.5px;
+  font-size: 9px;
   filter: drop-shadow(0 0 3px rgba(234, 179, 8, 0.6));
 }
 
@@ -805,10 +835,10 @@
 
 .part-status-badge {
   font-family: var(--font-mono, monospace);
-  font-size: 6.5px;
+  font-size: 7px;
   font-weight: 700;
-  padding: 1px 3px;
-  border-radius: 2px;
+  padding: 2px 5px;
+  border-radius: 4px;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -828,10 +858,10 @@
 /* Кнопка покупки детали */
 .part-buy-btn {
   border: none;
-  border-radius: 2px;
-  padding: 2px 4px;
+  border-radius: 4px;
+  padding: 3px 6px;
   font-family: var(--font-display, 'Orbitron', monospace);
-  font-size: 7px;
+  font-size: 7.5px;
   font-weight: 800;
   letter-spacing: 0.3px;
   cursor: pointer;
@@ -863,36 +893,51 @@
   border-color: #ef4444;
 }
 
-.part-shop-badge {
+/* Минималистичный индикатор статуса модуля (доступен к покупке / закрыт) */
+.part-state-dot {
   position: absolute;
-  top: 2px;
-  right: 0px;
-  background: rgba(234, 179, 8, 0.25);
-  border: 1px solid #eab308;
-  border-radius: 3px;
-  padding: 1px 3px;
-  font-size: 8px;
-  line-height: 1;
-  box-shadow: 0 0 6px rgba(234, 179, 8, 0.45);
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  pointer-events: none;
 }
 
-.part-lock-overlay {
-  position: absolute;
-  top: 2px;
-  right: 0px;
-  background: rgba(15, 23, 42, 0.95);
-  border: 1px solid rgba(239, 68, 68, 0.75);
-  border-radius: 3px;
-  padding: 1px 3px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+.part-state-dot.available {
+  background: #facc15;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.9);
+  animation: availablePulse 1.8s ease-in-out infinite;
 }
 
-.part-lock-overlay .lock-icon {
-  font-size: 9px;
-  line-height: 1;
+.part-state-dot.locked {
+  background: rgba(239, 68, 68, 0.75);
+  box-shadow: 0 0 5px rgba(239, 68, 68, 0.45);
+}
+
+@keyframes availablePulse {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+.part-card.part-card-purchasable,
+.part-card.part-card-locked {
+  border-style: dashed;
+}
+
+.part-card.part-card-locked .part-preview-wrap {
+  background: rgba(10, 14, 18, 0.78);
+}
+
+.part-card.part-card-locked .part-locked-img {
+  opacity: 0.45;
+  filter: grayscale(0.7) brightness(0.8);
 }
 
 .rarity-lanes-container.single-lane {
@@ -2051,30 +2096,18 @@ screen and (max-height: 500px) {
   }
 
   .shipyard-header-actions .shipyard-action-btn {
-    padding: 5px 9px !important;
+    min-width: 68px !important;
+    height: 30px !important;
     min-height: 30px !important;
+    padding: 0 8px !important;
     font-size: 8.5px !important;
+    letter-spacing: 0.7px !important;
     border-radius: 4px !important;
   }
 
-  .shipyard-header-actions .shipyard-action-btn.btn-fullscreen {
-    padding: 5px 9px !important;
-    min-height: 32px !important;
-    font-size: 8.5px !important;
-    gap: 4px !important;
-  }
-
   .shipyard-header-actions .shipyard-fs-icon {
-    width: 12px !important;
-    height: 12px !important;
-  }
-
-  .shipyard-header-actions .shipyard-action-btn.btn-launch {
-    padding: 8px 16px !important;
-    min-height: 38px !important;
-    font-size: 11px !important;
-    letter-spacing: 1px !important;
-    border-radius: 5px !important;
+    width: 11px !important;
+    height: 11px !important;
   }
 
   /* Скрываем дублирующий нижний футер на телефонах для освобождения пространства */
@@ -2244,48 +2277,51 @@ screen and (max-height: 500px) {
     gap: 3px !important;
   }
 
-  /* КАРТОЧКА МОДУЛЯ: УВЕЛИЧЕННЫЕ МОДЕЛЬКИ И ШРИФТЫ (ДЛЯ ТЕЛЕФОНОВ) */
+  /* КАРТОЧКА МОДУЛЯ: КОМПАКТНАЯ ТАКТИЧЕСКАЯ КАРТА (ДЛЯ ТЕЛЕФОНОВ) */
   .part-card {
-    padding: 3px 2px !important;
+    padding: 4px 3px !important;
     gap: 2px !important;
-    border-radius: 3px !important;
+    border-radius: 5px !important;
     border-width: 1px !important;
+    border-top-width: 2px !important;
   }
 
-  /* Увеличенные модельки модулей */
+  /* Контейнер модельки модуля */
   .part-preview-wrap {
-    width: 48px !important;
-    height: 48px !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 4px !important;
   }
 
   .part-preview-img {
-    max-width: 44px !important;
-    max-height: 44px !important;
+    max-width: 38px !important;
+    max-height: 38px !important;
   }
 
-  /* Увеличенные шрифты в карточке модуля */
+  /* Шрифты в карточке модуля */
   .part-name-tag {
-    font-size: 7.2px !important;
+    font-size: 7px !important;
     line-height: 1.1 !important;
     margin-top: 1px !important;
   }
 
   .part-stats-list {
-    gap: 1px !important;
+    gap: 1.5px !important;
     margin-top: 1px !important;
   }
 
   .stat-line {
-    font-size: 6.2px !important;
+    font-size: 6px !important;
     line-height: 1.15 !important;
-    padding: 0.5px 1.5px !important;
-    margin-bottom: 0.5px !important;
+    padding: 1px 2px !important;
+    border-radius: 2.5px !important;
+    margin-bottom: 0 !important;
   }
 
   .part-price-block {
-    margin-top: 1px !important;
-    padding: 1px 0 !important;
-    gap: 1px !important;
+    margin-top: 2px !important;
+    padding: 2px 1px 0 !important;
+    gap: 2px !important;
   }
 
   .part-price-val {
@@ -2297,22 +2333,22 @@ screen and (max-height: 500px) {
   }
 
   .part-status-badge {
-    font-size: 6px !important;
-    padding: 0.5px 2px !important;
+    font-size: 5.5px !important;
+    padding: 1px 3px !important;
+    border-radius: 2.5px !important;
   }
 
   .part-buy-btn {
-    font-size: 6.5px !important;
-    padding: 1px 3px !important;
-  }
-
-  .part-shop-badge {
     font-size: 6px !important;
-    padding: 0.5px 2px !important;
+    padding: 1.5px 4px !important;
+    border-radius: 2.5px !important;
   }
 
-  .part-lock-overlay .lock-icon {
-    font-size: 7px !important;
+  .part-state-dot {
+    top: 3px !important;
+    right: 3px !important;
+    width: 5px !important;
+    height: 5px !important;
   }
 
   .parts-col-footer-hint {
@@ -2625,4 +2661,135 @@ body.is-phone .hangar-grid-lines {
 
 body.is-phone .part-remove-btn {
   display: none !important;
+}
+
+/* ==========================================================
+   МОДАЛЬНОЕ ОКНО СПРАВКИ ПО ХАРАКТЕРИСТИКАМ МОДУЛЕЙ
+   ========================================================== */
+.shipyard-help-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 120;
+  background: rgba(2, 10, 8, 0.82);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.shipyard-help-backdrop.hidden {
+  display: none !important;
+}
+
+.shipyard-help-window {
+  width: min(640px, 100%);
+  max-height: min(86vh, 640px);
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(160deg, rgba(4, 28, 20, 0.98) 0%, rgba(2, 16, 12, 0.98) 100%);
+  border: 1.5px solid rgba(56, 189, 248, 0.75);
+  border-radius: 8px;
+  box-shadow: 0 0 36px rgba(14, 165, 233, 0.32), inset 0 0 20px rgba(16, 185, 129, 0.08);
+  overflow: hidden;
+}
+
+.shipyard-help-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: rgba(4, 34, 24, 0.95);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+  flex-shrink: 0;
+}
+
+.shipyard-help-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: #e0f2fe;
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+}
+
+.shipyard-help-close-btn {
+  all: unset;
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #bae6fd;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(14, 165, 233, 0.14);
+  transition: all 0.15s ease;
+}
+
+.shipyard-help-close-btn:hover {
+  background: rgba(239, 68, 68, 0.35);
+  border-color: #ef4444;
+  color: #ffffff;
+}
+
+.shipyard-help-body {
+  padding: 14px 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.shipyard-help-section {
+  background: rgba(3, 22, 16, 0.8);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.shipyard-help-cat {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: #34d399;
+  margin-bottom: 6px;
+}
+
+.shipyard-help-note {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #94a3b8;
+  letter-spacing: 0.3px;
+}
+
+.shipyard-help-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #d1fae5;
+}
+
+.shipyard-help-list strong {
+  color: #7dd3fc;
+}
+
+.shipyard-help-footer {
+  padding: 10px 16px;
+  border-top: 1px solid rgba(16, 185, 129, 0.25);
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(3, 20, 14, 0.9);
+  flex-shrink: 0;
 }

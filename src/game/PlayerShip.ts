@@ -567,7 +567,8 @@ export class PlayerShip {
     this.isDashing = true;
     this.dashTimer = DASH_DURATION;
     const dashCdMod = this.installedStats?.dashCooldownMultiplier || 1.0;
-    this.dashCooldownTimer = DASH_COOLDOWN * this.dashCooldownMultiplier * dashCdMod;
+    const overdriveCdScale = 1 / (1 + (this.installedStats?.abilityOverdriveBonus || 0));
+    this.dashCooldownTimer = DASH_COOLDOWN * this.dashCooldownMultiplier * dashCdMod * overdriveCdScale;
     this.dashMoveAngle = moveAngle;
     this.dashDirX = Math.cos(moveAngle);
     this.dashDirY = Math.sin(moveAngle);
@@ -640,7 +641,8 @@ export class PlayerShip {
     this.isSuperMode = false;
     this.superDurationTimer = 0;
     const superCdMod = this.installedStats?.superCooldownMultiplier || 1.0;
-    this.superCooldownTimer = SUPER_COOLDOWN * superCdMod;
+    const overdriveCdScale = 1 / (1 + (this.installedStats?.abilityOverdriveBonus || 0));
+    this.superCooldownTimer = SUPER_COOLDOWN * superCdMod * overdriveCdScale;
 
     this.emitSuperState();
   }
@@ -651,7 +653,8 @@ export class PlayerShip {
 
   public emitDashState(force = false): void {
     const dashCdMod = this.installedStats?.dashCooldownMultiplier || 1.0;
-    const maxCooldown = DASH_COOLDOWN * this.dashCooldownMultiplier * dashCdMod;
+    const overdriveCdScale = 1 / (1 + (this.installedStats?.abilityOverdriveBonus || 0));
+    const maxCooldown = DASH_COOLDOWN * this.dashCooldownMultiplier * dashCdMod * overdriveCdScale;
     const isReady = this.dashCooldownTimer <= 0;
     const key = `${this.isDashing ? 1 : 0}_${isReady ? 1 : 0}_${Math.round(this.dashCooldownTimer * 10)}_${Math.round(maxCooldown * 10)}`;
     if (!force && key === this.lastEmittedDashKey) return;
@@ -671,8 +674,9 @@ export class PlayerShip {
 
   public emitSuperState(force = false): void {
     const superCdMod = this.installedStats?.superCooldownMultiplier || 1.0;
+    const overdriveCdScale = 1 / (1 + (this.installedStats?.abilityOverdriveBonus || 0));
     const superDurBonus = this.installedStats?.superDurationBonus || 0;
-    const maxCooldown = SUPER_COOLDOWN * superCdMod;
+    const maxCooldown = SUPER_COOLDOWN * superCdMod * overdriveCdScale;
     const maxDuration = SUPER_DURATION + superDurBonus;
     const isReady = !this.isSuperMode && this.superCooldownTimer <= 0;
     const key = `${this.isSuperMode ? 1 : 0}_${isReady ? 1 : 0}_${Math.round(this.superCooldownTimer * 10)}_${Math.round(this.superDurationTimer * 10)}_${Math.round(maxCooldown * 10)}_${Math.round(maxDuration * 10)}`;
@@ -699,7 +703,8 @@ export class PlayerShip {
     this.isDashing = true;
     this.dashTimer = DASH_DURATION;
     const dashCdMod = this.installedStats?.dashCooldownMultiplier || 1.0;
-    this.dashCooldownTimer = DASH_COOLDOWN * this.dashCooldownMultiplier * dashCdMod;
+    const overdriveCdScale = 1 / (1 + (this.installedStats?.abilityOverdriveBonus || 0));
+    this.dashCooldownTimer = DASH_COOLDOWN * this.dashCooldownMultiplier * dashCdMod * overdriveCdScale;
     this.dashMoveAngle = moveAngle;
     this.dashDirX = Math.cos(moveAngle);
     this.dashDirY = Math.sin(moveAngle);
@@ -1088,7 +1093,7 @@ export class PlayerShip {
       this.recoilOffset = Math.max(0, this.recoilOffset - 35 * seconds);
     }
 
-    // Мигание и силовой щит при неуязвимости (включая защитный экран при спавне)
+    // Мигание корабля при неуязвимости (без визуального щита при получении урона)
     if (this.invulnTimer > 0) {
       this.invulnTimer -= seconds;
       const alpha = Math.floor(survivalTime * 18) % 2 === 0 ? 0.45 : 1;
@@ -1098,15 +1103,8 @@ export class PlayerShip {
         flames.left?.setAlpha(alpha);
         flames.right?.setAlpha(alpha);
       }
-
-      // Визуализация защитного силового поля при спавне
       if (!this.isDashing && this.shieldSprite) {
-        this.shieldSprite.setPosition(this.shipSprite.x, this.shipSprite.y);
-        this.shieldSprite.setVisible(this.isShipVisible);
-        this.shieldSprite.rotation += 4 * seconds;
-        const shieldPulse = 0.65 + Math.sin(survivalTime * 12) * 0.2;
-        this.shieldSprite.setAlpha(shieldPulse);
-        this.shieldSprite.setScale((1.2 + Math.sin(survivalTime * 14) * 0.06) * SHIP_SCALE);
+        this.shieldSprite.setVisible(false);
       }
     } else {
       this.shipSprite.setAlpha(1);
@@ -1170,7 +1168,7 @@ export class PlayerShip {
     const baseReducedDamage = amount * (1 - this.damageReduction) * (1 - this.abilityDamageReduction);
     const netDamage = Math.max(1, baseReducedDamage * (1 - this.modDamageReduction));
     this.hp = Math.max(0, this.hp - netDamage);
-    this.invulnTimer = PLAYER_INVULN_TIME;
+    this.invulnTimer = this.installedStats?.invulnDuration ?? PLAYER_INVULN_TIME;
 
     if (this.hp > 0 && this.hasSelfDefensePulse && this.selfDefensePulseCooldownTimer <= 0) {
       this.selfDefensePulseCooldownTimer = this.selfDefensePulseCooldownDuration;

@@ -1,11 +1,11 @@
-import { PLAYER_MAX_HP } from '../constants';
+import { PLAYER_INVULN_TIME, PLAYER_MAX_HP } from '../constants';
 
 export type ModuleCategory = 'pilot' | 'body' | 'wings' | 'engines' | 'guns';
 export type ModuleRarityType = 'common' | 'rare' | 'legendary';
 
 export interface ModuleStats {
   maxHpBonus?: number;
-  damageReduction?: number; // 0.08 = 8% брони (снижение входящего урона)
+  invulnDuration?: number; // длительность неуязвимости после получения урона (в секундах)
   bulletDamageBonus?: number;
   fireRateMultiplier?: number;
   bulletSpeedBonus?: number;
@@ -14,10 +14,8 @@ export interface ModuleStats {
   dashCooldownMultiplier?: number;
   dashSpeedMultiplier?: number;
   turnSpeedMultiplier?: number;
-  maneuverabilityBonus?: number;
-  superDurationBonus?: number;
-  superCooldownMultiplier?: number;
-  pilotBonusDamage?: number;
+  abilityOverdriveBonus?: number; // ускорение перезарядки способностей (0.15 = +15%)
+  abilityDamageBonus?: number; // бонус к урону способностей (0.10 = +10%)
 }
 
 export interface ModuleRarityConfig {
@@ -71,6 +69,7 @@ export interface ShipModule {
 
 export interface CalculatedShipStats {
   maxHp: number;
+  invulnDuration: number;
   damageReduction: number;
   speedMultiplier: number;
   dashCooldownMultiplier: number;
@@ -79,6 +78,8 @@ export interface CalculatedShipStats {
   turnSpeedBonus: number;
   superDurationBonus: number;
   superCooldownMultiplier: number;
+  abilityOverdriveBonus: number;
+  abilityDamageBonus: number;
   bulletDamageBonus: number;
   fireRateMultiplier: number;
   bulletSpeedBonus: number;
@@ -102,10 +103,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 100,
-    statsLines: ['+15% овердрайва', '+10% урона'],
+    statsLines: ['+15% овердрайв', '+10% урон способности'],
     stats: {
-      superDurationBonus: 1.5,
-      pilotBonusDamage: 2,
+      abilityOverdriveBonus: 0.15,
+      abilityDamageBonus: 0.1,
     },
   },
   {
@@ -116,10 +117,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 100,
-    statsLines: ['+20% овердрайва', '+5% урона'],
+    statsLines: ['+20% овердрайв', '+5% урон способности'],
     stats: {
-      superDurationBonus: 2.0,
-      pilotBonusDamage: 1,
+      abilityOverdriveBonus: 0.2,
+      abilityDamageBonus: 0.05,
     },
   },
   {
@@ -130,10 +131,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 120,
-    statsLines: ['+15% урона', '-10% отката ульты'],
+    statsLines: ['+10% овердрайв', '+15% урон способности'],
     stats: {
-      pilotBonusDamage: 3,
-      superCooldownMultiplier: 0.9,
+      abilityOverdriveBonus: 0.1,
+      abilityDamageBonus: 0.15,
     },
   },
   {
@@ -144,10 +145,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 120,
-    statsLines: ['+25% овердрайва', '+5% брони'],
+    statsLines: ['+25% овердрайв', '+10% урон способности'],
     stats: {
-      superDurationBonus: 2.5,
-      damageReduction: 0.05,
+      abilityOverdriveBonus: 0.25,
+      abilityDamageBonus: 0.1,
     },
   },
   // --- РЕДКИЕ (3 детали) ---
@@ -159,10 +160,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'rare',
     tier: 2,
     price: 280,
-    statsLines: ['+35% овердрайва', '+20% урона'],
+    statsLines: ['+35% овердрайв', '+25% урон способности'],
     stats: {
-      superDurationBonus: 3.5,
-      pilotBonusDamage: 5,
+      abilityOverdriveBonus: 0.35,
+      abilityDamageBonus: 0.25,
     },
   },
   {
@@ -173,10 +174,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'rare',
     tier: 2,
     price: 300,
-    statsLines: ['+30% урона', '-25% отката ульты'],
+    statsLines: ['+30% овердрайв', '+35% урон способности'],
     stats: {
-      pilotBonusDamage: 6,
-      superCooldownMultiplier: 0.75,
+      abilityOverdriveBonus: 0.3,
+      abilityDamageBonus: 0.35,
     },
   },
   {
@@ -187,10 +188,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'rare',
     tier: 2,
     price: 300,
-    statsLines: ['+40% овердрайва', '+15% скорости'],
+    statsLines: ['+45% овердрайв', '+20% урон способности'],
     stats: {
-      superDurationBonus: 4.0,
-      speedMultiplier: 1.15,
+      abilityOverdriveBonus: 0.45,
+      abilityDamageBonus: 0.2,
     },
   },
   // --- ЛЕГЕНДАРНЫЕ (2 детали) ---
@@ -202,10 +203,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'legendary',
     tier: 3,
     price: 720,
-    statsLines: ['+60% овердрайва', '+45% урона'],
+    statsLines: ['+60% овердрайв', '+50% урон способности'],
     stats: {
-      superDurationBonus: 6.0,
-      pilotBonusDamage: 10,
+      abilityOverdriveBonus: 0.6,
+      abilityDamageBonus: 0.5,
     },
   },
   {
@@ -216,10 +217,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'legendary',
     tier: 3,
     price: 760,
-    statsLines: ['+50% урона', '-45% отката ульты'],
+    statsLines: ['+50% овердрайв', '+65% урон способности'],
     stats: {
-      pilotBonusDamage: 12,
-      superCooldownMultiplier: 0.55,
+      abilityOverdriveBonus: 0.5,
+      abilityDamageBonus: 0.65,
     },
   },
 
@@ -235,10 +236,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 100,
-    statsLines: ['+15% здоровья', '+5% брони'],
+    statsLines: ['+15% здоровья', 'Неуязвимость 0.2 сек'],
     stats: {
-      maxHpBonus: 30,
-      damageReduction: 0.05,
+      maxHpBonus: 15,
+      invulnDuration: 0.2,
     },
   },
   {
@@ -249,10 +250,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 120,
-    statsLines: ['+20% здоровья', '+8% брони'],
+    statsLines: ['+20% здоровья', 'Неуязвимость 0.4 сек'],
     stats: {
-      maxHpBonus: 40,
-      damageReduction: 0.08,
+      maxHpBonus: 20,
+      invulnDuration: 0.4,
     },
   },
   {
@@ -263,10 +264,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 120,
-    statsLines: ['+25% здоровья', '+5% скорости'],
+    statsLines: ['+25% здоровья', 'Неуязвимость 0.3 сек'],
     stats: {
-      maxHpBonus: 50,
-      speedMultiplier: 1.05,
+      maxHpBonus: 25,
+      invulnDuration: 0.3,
     },
   },
   {
@@ -277,10 +278,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 130,
-    statsLines: ['+15% здоровья', '+12% брони'],
+    statsLines: ['+15% здоровья', 'Неуязвимость 0.6 сек'],
     stats: {
-      maxHpBonus: 30,
-      damageReduction: 0.12,
+      maxHpBonus: 15,
+      invulnDuration: 0.6,
     },
   },
   // --- РЕДКИЕ (3 детали) ---
@@ -292,10 +293,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'rare',
     tier: 2,
     price: 300,
-    statsLines: ['+45% здоровья', '+18% брони'],
+    statsLines: ['+45% здоровья', 'Неуязвимость 0.9 сек'],
     stats: {
-      maxHpBonus: 90,
-      damageReduction: 0.18,
+      maxHpBonus: 45,
+      invulnDuration: 0.9,
     },
   },
   {
@@ -306,10 +307,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'rare',
     tier: 2,
     price: 320,
-    statsLines: ['+55% здоровья', '+15% брони'],
+    statsLines: ['+55% здоровья', 'Неуязвимость 0.8 сек'],
     stats: {
-      maxHpBonus: 110,
-      damageReduction: 0.15,
+      maxHpBonus: 55,
+      invulnDuration: 0.8,
     },
   },
   {
@@ -320,10 +321,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'rare',
     tier: 2,
     price: 340,
-    statsLines: ['+40% здоровья', '+25% брони'],
+    statsLines: ['+40% здоровья', 'Неуязвимость 1.2 сек'],
     stats: {
-      maxHpBonus: 80,
-      damageReduction: 0.25,
+      maxHpBonus: 40,
+      invulnDuration: 1.2,
     },
   },
   // --- ЛЕГЕНДАРНЫЕ (2 детали) ---
@@ -335,10 +336,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'legendary',
     tier: 3,
     price: 760,
-    statsLines: ['+80% здоровья', '+30% брони'],
+    statsLines: ['+80% здоровья', 'Неуязвимость 1.6 сек'],
     stats: {
-      maxHpBonus: 160,
-      damageReduction: 0.3,
+      maxHpBonus: 80,
+      invulnDuration: 1.6,
     },
   },
   {
@@ -349,10 +350,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'legendary',
     tier: 3,
     price: 800,
-    statsLines: ['+100% здоровья', '+35% брони'],
+    statsLines: ['+100% здоровья', 'Неуязвимость 2.0 сек'],
     stats: {
-      maxHpBonus: 200,
-      damageReduction: 0.35,
+      maxHpBonus: 100,
+      invulnDuration: 2.0,
     },
   },
 
@@ -382,10 +383,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 70,
-    statsLines: ['+20% поворота', '+15% маневра'],
+    statsLines: ['+20% поворота', '+15% скорости'],
     stats: {
       turnSpeedMultiplier: 1.2,
-      maneuverabilityBonus: 10,
+      speedMultiplier: 1.15,
     },
   },
   {
@@ -424,9 +425,9 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 90,
-    statsLines: ['+20% маневра', '+20% поворота'],
+    statsLines: ['+20% скорости', '+20% поворота'],
     stats: {
-      maneuverabilityBonus: 15,
+      speedMultiplier: 1.2,
       turnSpeedMultiplier: 1.2,
     },
   },
@@ -438,10 +439,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 90,
-    statsLines: ['+30% поворота', '+10% маневра'],
+    statsLines: ['+30% поворота', '+10% скорости'],
     stats: {
       turnSpeedMultiplier: 1.3,
-      maneuverabilityBonus: 10,
+      speedMultiplier: 1.1,
     },
   },
   {
@@ -452,10 +453,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 95,
-    statsLines: ['+15% поворота', '+15% маневра'],
+    statsLines: ['+15% поворота', '+15% скорости'],
     stats: {
       turnSpeedMultiplier: 1.15,
-      maneuverabilityBonus: 12,
+      speedMultiplier: 1.15,
     },
   },
   {
@@ -495,10 +496,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'rare',
     tier: 2,
     price: 230,
-    statsLines: ['+50% поворота', '+25% маневра'],
+    statsLines: ['+50% поворота', '+25% скорости'],
     stats: {
       turnSpeedMultiplier: 1.5,
-      maneuverabilityBonus: 20,
+      speedMultiplier: 1.25,
     },
   },
   {
@@ -523,10 +524,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'rare',
     tier: 2,
     price: 250,
-    statsLines: ['+60% поворота', '+30% маневра'],
+    statsLines: ['+60% поворота', '+30% скорости'],
     stats: {
       turnSpeedMultiplier: 1.6,
-      maneuverabilityBonus: 25,
+      speedMultiplier: 1.3,
     },
   },
   {
@@ -537,10 +538,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'rare',
     tier: 2,
     price: 260,
-    statsLines: ['+55% поворота', '+25% маневра'],
+    statsLines: ['+55% поворота', '+25% скорости'],
     stats: {
       turnSpeedMultiplier: 1.55,
-      maneuverabilityBonus: 22,
+      speedMultiplier: 1.25,
     },
   },
   {
@@ -580,10 +581,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'legendary',
     tier: 3,
     price: 600,
-    statsLines: ['+100% поворота', '+50% маневра'],
+    statsLines: ['+100% поворота', '+50% скорости'],
     stats: {
       turnSpeedMultiplier: 2.0,
-      maneuverabilityBonus: 40,
+      speedMultiplier: 1.5,
     },
   },
   {
@@ -608,10 +609,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'legendary',
     tier: 3,
     price: 650,
-    statsLines: ['+110% поворота', '+55% маневра'],
+    statsLines: ['+110% поворота', '+55% скорости'],
     stats: {
       turnSpeedMultiplier: 2.1,
-      maneuverabilityBonus: 45,
+      speedMultiplier: 1.55,
     },
   },
 
@@ -818,13 +819,13 @@ export function getModuleStatsLines(mod?: ShipModule | null, category?: string):
     case 'guns':
       return ['+15% урона', '+15% скорострельности'];
     case 'body':
-      return ['+15% здоровья', '+5% брони'];
+      return ['+15% здоровья', 'Неуязвимость 0.2 сек'];
     case 'engines':
       return ['+15% скорости', '-15% отката рывка'];
     case 'wings':
       return ['+15% поворота', '+10% скорости'];
     case 'pilot':
-      return ['+15% овердрайва', '+10% урона'];
+      return ['+15% овердрайв', '+10% урон способности'];
     default:
       return ['+10% мощности'];
   }
@@ -837,14 +838,14 @@ export function calculateAssemblyStats(
   installedModules: Array<{ category: string; textureKey?: string }>
 ): CalculatedShipStats {
   let maxHpBonus = 0;
-  let damageReduction = 0;
+  let invulnDurationSum = 0;
+  let hasBodyInvuln = false;
   let speedMultiplier = 1.0;
   let dashCooldownMultiplier = 1.0;
   let dashSpeedMultiplier = 1.0;
   let turnSpeedMultiplier = 1.0;
-  let turnSpeedBonus = 0;
-  let superDurationBonus = 0;
-  let superCooldownMultiplier = 1.0;
+  let abilityOverdriveBonus = 0;
+  let abilityDamageBonus = 0;
   let bulletDamageBonus = 0;
   let fireRateMultiplier = 1.0;
   let bulletSpeedBonus = 0;
@@ -860,7 +861,10 @@ export function calculateAssemblyStats(
 
       if (mod.category === 'body') {
         maxHpBonus += st.maxHpBonus || 0;
-        damageReduction += st.damageReduction || 0;
+        if (typeof st.invulnDuration === 'number') {
+          invulnDurationSum += st.invulnDuration;
+          hasBodyInvuln = true;
+        }
       } else if (mod.category === 'guns') {
         gunCount++;
         bulletDamageBonus += st.bulletDamageBonus || 0;
@@ -874,30 +878,32 @@ export function calculateAssemblyStats(
       } else if (mod.category === 'wings') {
         // Крылья устанавливаются симметрично парами: каждое крыло дает половину бонуса пары (аддитивно)
         turnSpeedMultiplier += ((st.turnSpeedMultiplier || 1.0) - 1.0) * 0.5;
-        turnSpeedBonus += (st.maneuverabilityBonus || 0) * 0.5;
+        speedMultiplier += ((st.speedMultiplier || 1.0) - 1.0) * 0.5;
       } else if (mod.category === 'pilot') {
-        superDurationBonus += st.superDurationBonus || 0;
-        superCooldownMultiplier *= st.superCooldownMultiplier || 1.0;
-        bulletDamageBonus += st.pilotBonusDamage || 0;
+        abilityOverdriveBonus += st.abilityOverdriveBonus || 0;
+        abilityDamageBonus += st.abilityDamageBonus || 0;
       }
     }
   });
 
-  // Ограничиваем максимальную броню 45% во избежание бессмертия
-  const finalDamageReduction = Math.min(0.45, Math.max(0, damageReduction));
   const finalTurnSpeedMultiplier = Math.min(2.5, Math.max(0.5, turnSpeedMultiplier));
-  const finalTurnSpeedBonus = Math.min(50, Math.max(0, turnSpeedBonus));
+  const finalInvulnDuration = hasBodyInvuln
+    ? Math.min(2.0, Math.max(0.2, invulnDurationSum))
+    : PLAYER_INVULN_TIME;
 
   return {
     maxHp: PLAYER_MAX_HP + maxHpBonus,
-    damageReduction: finalDamageReduction,
+    invulnDuration: finalInvulnDuration,
+    damageReduction: 0,
     speedMultiplier,
     dashCooldownMultiplier,
     dashSpeedMultiplier,
     turnSpeedMultiplier: finalTurnSpeedMultiplier,
-    turnSpeedBonus: finalTurnSpeedBonus,
-    superDurationBonus,
-    superCooldownMultiplier,
+    turnSpeedBonus: 0,
+    superDurationBonus: 0,
+    superCooldownMultiplier: 1.0,
+    abilityOverdriveBonus,
+    abilityDamageBonus,
     bulletDamageBonus,
     fireRateMultiplier,
     bulletSpeedBonus,

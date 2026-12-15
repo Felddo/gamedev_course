@@ -781,7 +781,8 @@ export class HudManager {
       this.lastHpFillColor = hpColor;
       this.hpBarFill.setFillStyle(hpColor);
     }
-    this.setTextCached(this.hpText, `${Math.ceil(hpRatio * 100)}%`);
+    const hpPercent = Math.ceil((Math.max(0, playerHp) / PLAYER_MAX_HP) * 100);
+    this.setTextCached(this.hpText, `${hpPercent}%`);
 
     // 2. Таймер и индикация целей миссии кампании
     if (this.currentMission) {

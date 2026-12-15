@@ -537,12 +537,15 @@ export class ShipBuilderModal {
               </svg>
               <span class="btn-fs-text">ЭКРАН</span>
             </button>
-            <button id="shipyard-btn-launch-top" class="shipyard-action-btn btn-launch" type="button" title="Завершить сборку и начать бой">
-              <span class="btn-glow-pulse"></span>
-              <span class="btn-text">В БОЙ // ЗАПУСК</span>
+            <button id="shipyard-btn-help" class="shipyard-action-btn btn-help" type="button" title="Справка по характеристикам модулей">
+              СПРАВКА
             </button>
             <button id="shipyard-btn-menu-top" class="shipyard-action-btn btn-menu" type="button" title="Вернуться в главное меню">
               В МЕНЮ
+            </button>
+            <button id="shipyard-btn-launch-top" class="shipyard-action-btn btn-launch" type="button" title="Завершить сборку и начать бой">
+              <span class="btn-glow-pulse"></span>
+              <span class="btn-text">В БОЙ</span>
             </button>
           </div>
         </header>
@@ -696,20 +699,56 @@ export class ShipBuilderModal {
 
         </div>
 
-        <!-- Нижняя панель действий -->
-        <footer class="shipyard-footer">
-          <div class="footer-left">
-            <button id="shipyard-btn-menu-bottom" class="shipyard-action-btn btn-secondary" type="button">
-              В ГЛАВНОЕ МЕНЮ
-            </button>
+        <!-- Модальное окно справки по характеристикам модулей -->
+        <div class="shipyard-help-backdrop hidden" id="shipyard-help-modal" role="dialog" aria-modal="true" aria-label="Справка по характеристикам модулей">
+          <div class="shipyard-help-window">
+            <div class="shipyard-help-header">
+              <h3 class="shipyard-help-title">СПРАВКА // ХАРАКТЕРИСТИКИ МОДУЛЕЙ</h3>
+              <button id="shipyard-help-close" class="shipyard-help-close-btn" type="button" aria-label="Закрыть справку">✕</button>
+            </div>
+            <div class="shipyard-help-body">
+              <div class="shipyard-help-section">
+                <div class="shipyard-help-cat">КОРПУС</div>
+                <ul class="shipyard-help-list">
+                  <li><strong>+X% здоровья</strong> — увеличивает максимальный запас прочности корабля от базовых 100%.</li>
+                  <li><strong>Неуязвимость X сек</strong> — длительность защиты от повторного урона после попадания (от 0.2 до 2.0 сек).</li>
+                </ul>
+              </div>
+              <div class="shipyard-help-section">
+                <div class="shipyard-help-cat">КАБИНА</div>
+                <ul class="shipyard-help-list">
+                  <li><strong>+X% овердрайв</strong> — ускоряет перезарядку всех активных способностей, рывка и перегрузки.</li>
+                  <li><strong>+X% урон способности</strong> — увеличивает урон, наносимый боевыми способностями.</li>
+                </ul>
+              </div>
+              <div class="shipyard-help-section">
+                <div class="shipyard-help-cat">КРЫЛЬЯ <span class="shipyard-help-note">(устанавливаются парой: каждое крыло даёт 50% бонуса)</span></div>
+                <ul class="shipyard-help-list">
+                  <li><strong>+X% скорости</strong> — повышает максимальную скорость полёта корабля.</li>
+                  <li><strong>+X% поворота</strong> — увеличивает скорость разворота корпуса.</li>
+                </ul>
+              </div>
+              <div class="shipyard-help-section">
+                <div class="shipyard-help-cat">ДВИГАТЕЛИ</div>
+                <ul class="shipyard-help-list">
+                  <li><strong>+X% скорости</strong> — повышает базовую скорость движения корабля.</li>
+                  <li><strong>-X% отката рывка</strong> — сокращает время перезарядки форсажа (рывка).</li>
+                  <li><strong>+X% силы рывка</strong> — увеличивает скорость и дальность импульса при рывке.</li>
+                </ul>
+              </div>
+              <div class="shipyard-help-section">
+                <div class="shipyard-help-cat">ПУШКИ <span class="shipyard-help-note">(можно установить до 2 орудий)</span></div>
+                <ul class="shipyard-help-list">
+                  <li><strong>+X% урона</strong> — увеличивает урон каждого выстрела орудий.</li>
+                  <li><strong>+X% скорострельности</strong> — повышает частоту стрельбы.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="shipyard-help-footer">
+              <button id="shipyard-help-ok" class="shipyard-action-btn btn-launch" type="button">ПОНЯТНО</button>
+            </div>
           </div>
-          <div class="footer-right">
-            <button id="shipyard-btn-launch-bottom" class="shipyard-action-btn btn-launch-big" type="button">
-              <span class="btn-glow-pulse"></span>
-              <span class="btn-main-text">В БОЙ // ЗАПУСК СИСТЕМ</span>
-            </button>
-          </div>
-        </footer>
+        </div>
       </div>
     `;
 
@@ -743,15 +782,10 @@ export class ShipBuilderModal {
   }
 
   private bindEvents(): void {
-    // 1. Кнопки запуска боя ("В БОЙ") с валидацией связности деталей
-    const launchBtns = [
-      this.modalEl.querySelector('#shipyard-btn-launch-top'),
-      this.modalEl.querySelector('#shipyard-btn-launch-bottom'),
-    ];
-    launchBtns.forEach((btn) => {
-      btn?.addEventListener('click', () => {
-        this.tryLaunch();
-      });
+    // 1. Кнопка запуска боя ("В БОЙ") с валидацией связности деталей
+    const launchBtn = this.modalEl.querySelector('#shipyard-btn-launch-top');
+    launchBtn?.addEventListener('click', () => {
+      this.tryLaunch();
     });
 
     // 1.1 Кнопка полноэкранного режима
@@ -760,17 +794,31 @@ export class ShipBuilderModal {
       this.onToggleFullscreen?.();
     });
 
-    // 2. Кнопки возврата в меню
-    const menuBtns = [
-      this.modalEl.querySelector('#shipyard-btn-menu-top'),
-      this.modalEl.querySelector('#shipyard-btn-menu-bottom'),
-    ];
-    menuBtns.forEach((btn) => {
-      btn?.addEventListener('click', () => {
-        soundFx.playUiClick();
-        this.close();
-        if (this.onReturnToMenu) this.onReturnToMenu();
-      });
+    // 1.2 Кнопка справки по характеристикам модулей
+    const helpBtn = this.modalEl.querySelector('#shipyard-btn-help');
+    const helpModal = this.modalEl.querySelector('#shipyard-help-modal') as HTMLElement | null;
+    const helpCloseBtn = this.modalEl.querySelector('#shipyard-help-close');
+    const helpOkBtn = this.modalEl.querySelector('#shipyard-help-ok');
+    const closeHelp = () => {
+      soundFx.playUiClick();
+      helpModal?.classList.add('hidden');
+    };
+    helpBtn?.addEventListener('click', () => {
+      soundFx.playUiClick();
+      helpModal?.classList.remove('hidden');
+    });
+    helpCloseBtn?.addEventListener('click', closeHelp);
+    helpOkBtn?.addEventListener('click', closeHelp);
+    helpModal?.addEventListener('click', (e: MouseEvent) => {
+      if (e.target === helpModal) closeHelp();
+    });
+
+    // 2. Кнопка возврата в меню
+    const menuBtn = this.modalEl.querySelector('#shipyard-btn-menu-top');
+    menuBtn?.addEventListener('click', () => {
+      soundFx.playUiClick();
+      this.close();
+      if (this.onReturnToMenu) this.onReturnToMenu();
     });
 
     // 3. Кнопка загрузки базовой готовой сборки корабля
@@ -1579,7 +1627,6 @@ export class ShipBuilderModal {
     const isAvailable = mod ? campaignManager.isModuleAvailableForPurchase(mod.id) : true;
     const displayName = mod ? mod.name : part.name;
     const rarity = getModuleRarity(mod);
-    const isCommon = rarity.type === 'common';
     const statsLines = getModuleStatsLines(mod, part.category);
     const price = mod?.price ?? 50;
     const scrapBalance = campaignManager.getScrapBalance();
@@ -1616,9 +1663,8 @@ export class ShipBuilderModal {
           <div class="part-meta">
             <span class="part-name-tag" title="${displayName}">${displayName}</span>
             ${statsHtml}
-            <div class="part-price-block part-price-owned ${isCommon ? 'no-price' : ''}">
-              ${isCommon ? '' : `<span class="part-price-val"><span class="price-icon">⚙</span> ${price}</span>`}
-              <span class="part-status-badge owned">✓ В АРСЕНАЛЕ</span>
+            <div class="part-price-block part-price-owned no-price">
+              <span class="part-status-badge owned">В АРСЕНАЛЕ</span>
             </div>
           </div>
         </div>
@@ -1656,7 +1702,7 @@ export class ShipBuilderModal {
         <div class="part-card-inner">
           <div class="part-preview-wrap">
             <img src="${part.url}" alt="${displayName}" class="part-preview-img" loading="lazy" draggable="false" />
-            <div class="part-shop-badge" title="Доступно для покупки!">🛒</div>
+            <span class="part-state-dot available" title="Доступно для покупки"></span>
           </div>
           <div class="part-meta">
             <span class="part-name-tag" title="${displayName}">${displayName}</span>
@@ -1718,9 +1764,7 @@ export class ShipBuilderModal {
         <div class="part-card-inner">
           <div class="part-preview-wrap">
             <img src="${part.url}" alt="${displayName}" class="part-preview-img part-locked-img" loading="lazy" draggable="false" />
-            <div class="part-lock-overlay">
-              <span class="lock-icon">🔒</span>
-            </div>
+            <span class="part-state-dot locked" title="Закрыто до этапа ${reqStage}"></span>
           </div>
           <div class="part-meta">
             <span class="part-name-tag" title="${displayName}">${displayName}</span>
