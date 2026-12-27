@@ -2,6 +2,21 @@
 
 Короткий журнал работы над проектом. Не нужно писать длинный отчёт.
 
+## Многофазные боссы, новые двигатели и пушки, правка статов для мобильных
+
+**Что сделано:**
+- **Переработка боссов кампании и появление после полной зачистки:**
+  - Добавлен [BossController.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/BossController.ts) и интегрирован с [EnemyManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/EnemyManager.ts), [GameScene.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/GameScene.ts), [types.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/types.ts), [campaign/types.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/campaign/types.ts) и [AbilityManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/abilities/AbilityManager.ts).
+  - В [campaignData.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/campaign/campaignData.ts) повышено здоровье всех трёх боссов (`520` / `2200` / `4500` HP).
+  - Босс 1 («Ракетный крейсер») получил чередующиеся веерные залпы, кластерные ракеты и фазу 2 с телеграфом рывка-тарана и плазменными минами; Босс 2 («Ударный авианосец») — сдвоенные залпы с упреждением, частый выпуск эскадрильи и энергощит (`isInvulnerable`) с эскортом во 2-й фазе; Босс 3 («Флагманский линкор») — 3 фазы, спиральный огонь, очереди по 3 снаряда, частый призыв эскадрильи, ионный луч с телеграфом, гравитационные воронки и кольцевые залпы.
+  - Боссы теперь выходят в сектор только после уничтожения всех рядовых врагов волны; в [HudManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/HudManager.ts) обновлён счётчик `ДО БОССА` и добавлена индикация фазы и щита на полосе прочности босса.
+- **Минималистичное уведомление о появлении босса:**
+  - В [index.html](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/index.html), [style.css](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/style.css) и [main.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/main.ts) баннер босса заменён на компактный полупрозрачный треугольник с `!` и подписью `БОСС`, автоматически исчезающий через ~2.1 сек.
+- **Новые двигатели и пушки, удаление «силы рывка» и мобильная читаемость характеристик:**
+  - В [modulesCatalog.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/shipBuilder/modulesCatalog.ts) и [ShipBuilderModal.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/shipBuilder/ShipBuilderModal.ts) добавлены по 2 новых двигателя и 2 пушки (в каждой категории по 3 обычные, 2 редкие и 1 легендарная детали) и обновлена таблица размеров `MODULE_SPRITE_DIMENSIONS`.
+  - Характеристика `dashSpeedMultiplier` («сила рывка») полностью удалена из [modulesCatalog.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/shipBuilder/modulesCatalog.ts), [PlayerShip.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/PlayerShip.ts) и окна справки.
+  - Названия характеристик в карточках модулей сокращены (`HP`, `Неуязв.`, `урон ум.`, `темп`, `КД рывка`), а в [shipBuilder.css](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/shipBuilder/shipBuilder.css) отключено обрезание текста в `.stat-line` на телефонах.
+
 ## Оптимизация производительности, физика метеоритов, круглые взрывы и сброс корабля после победы
 
 **Что сделано:**

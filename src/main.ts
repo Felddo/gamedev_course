@@ -161,7 +161,6 @@ const abilitySlotEls = [0, 1, 2].map((i) => ({
 const damageVignette = document.getElementById('damage-vignette') as HTMLElement | null;
 const screenTransitionEl = document.getElementById('screen-transition') as HTMLElement | null;
 const bossAlertBanner = document.getElementById('boss-alert-banner') as HTMLElement | null;
-const bossAlertName = document.getElementById('boss-alert-name') as HTMLElement | null;
 let damageFlashTimer: number | null = null;
 let bossAlertTimer: number | null = null;
 let missionVictoryModalTimer: number | null = null;
@@ -243,17 +242,16 @@ window.addEventListener('player-low-hp', ((e: CustomEvent<{ isLow?: boolean }>) 
   damageVignette.classList.toggle('low-hp', Boolean(e.detail?.isLow));
 }) as EventListener);
 
-window.addEventListener('boss-spawned-alert', ((e: CustomEvent<{ bossName?: string }>) => {
+window.addEventListener('boss-spawned-alert', (() => {
   if (!bossAlertBanner) return;
-  if (bossAlertName) {
-    bossAlertName.textContent = `${e.detail?.bossName || 'ФЛАГМАН'} В СЕКТОРЕ`;
-  }
+  bossAlertBanner.classList.add('hidden');
+  void bossAlertBanner.offsetWidth;
   bossAlertBanner.classList.remove('hidden');
   if (bossAlertTimer !== null) window.clearTimeout(bossAlertTimer);
   bossAlertTimer = window.setTimeout(() => {
     bossAlertBanner.classList.add('hidden');
     bossAlertTimer = null;
-  }, 3600);
+  }, 2150);
 }) as EventListener);
 
 const LOCKED_SLOT_ICON_SVG = `

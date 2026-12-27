@@ -135,14 +135,18 @@ const MODULE_SPRITE_DIMENSIONS: Record<string, { w: number; h: number }> = {
   // Двигатели (engines)
   engines_0: { w: 29, h: 47 },
   engines_1: { w: 43, h: 62 },
-  engines_2: { w: 40, h: 66 },
-  engines_3: { w: 34, h: 66 },
+  engines_2: { w: 38, h: 23 },
+  engines_3: { w: 27, h: 22 },
+  engines_4: { w: 40, h: 66 },
+  engines_5: { w: 34, h: 66 },
 
   // Пушки (guns)
   guns_0: { w: 17, h: 38 },
   guns_1: { w: 26, h: 41 },
   guns_2: { w: 27, h: 41 },
-  guns_3: { w: 9, h: 33 },
+  guns_3: { w: 10, h: 47 },
+  guns_4: { w: 16, h: 38 },
+  guns_5: { w: 20, h: 52 },
 };
 
 /**
@@ -713,37 +717,36 @@ export class ShipBuilderModal {
               <div class="shipyard-help-section">
                 <div class="shipyard-help-cat">КОРПУС</div>
                 <ul class="shipyard-help-list">
-                  <li><strong>+X% здоровья</strong> — увеличивает максимальный запас прочности корабля от базовых 100%.</li>
-                  <li><strong>Неуязвимость X сек</strong> — длительность защиты от повторного урона после попадания (от 0.2 до 2.0 сек).</li>
+                  <li><strong>+X% HP</strong> — увеличивает максимальный запас прочности корабля от базовых 100%.</li>
+                  <li><strong>Неуязв. Xс</strong> — длительность защиты от повторного урона после попадания (от 0.2 до 2.0 сек).</li>
                 </ul>
               </div>
               <div class="shipyard-help-section">
                 <div class="shipyard-help-cat">КАБИНА</div>
                 <ul class="shipyard-help-list">
                   <li><strong>+X% овердрайв</strong> — ускоряет перезарядку всех активных способностей, рывка и перегрузки.</li>
-                  <li><strong>+X% урон способности</strong> — увеличивает урон, наносимый боевыми способностями.</li>
+                  <li><strong>+X% урон ум.</strong> — увеличивает урон, наносимый боевыми способностями (умениями).</li>
                 </ul>
               </div>
               <div class="shipyard-help-section">
                 <div class="shipyard-help-cat">КРЫЛЬЯ <span class="shipyard-help-note">(устанавливаются парой: каждое крыло даёт 50% бонуса)</span></div>
                 <ul class="shipyard-help-list">
-                  <li><strong>+X% скорости</strong> — повышает максимальную скорость полёта корабля.</li>
-                  <li><strong>+X% поворота</strong> — увеличивает скорость разворота корпуса.</li>
+                  <li><strong>+X% скорость</strong> — повышает максимальную скорость полёта корабля.</li>
+                  <li><strong>+X% поворот</strong> — увеличивает скорость разворота корпуса.</li>
                 </ul>
               </div>
               <div class="shipyard-help-section">
                 <div class="shipyard-help-cat">ДВИГАТЕЛИ</div>
                 <ul class="shipyard-help-list">
-                  <li><strong>+X% скорости</strong> — повышает базовую скорость движения корабля.</li>
-                  <li><strong>-X% отката рывка</strong> — сокращает время перезарядки форсажа (рывка).</li>
-                  <li><strong>+X% силы рывка</strong> — увеличивает скорость и дальность импульса при рывке.</li>
+                  <li><strong>+X% скорость</strong> — повышает базовую скорость движения корабля.</li>
+                  <li><strong>-X% КД рывка</strong> — сокращает время перезарядки форсажа (рывка).</li>
                 </ul>
               </div>
               <div class="shipyard-help-section">
                 <div class="shipyard-help-cat">ПУШКИ <span class="shipyard-help-note">(можно установить до 2 орудий)</span></div>
                 <ul class="shipyard-help-list">
-                  <li><strong>+X% урона</strong> — увеличивает урон каждого выстрела орудий.</li>
-                  <li><strong>+X% скорострельности</strong> — повышает частоту стрельбы.</li>
+                  <li><strong>+X% урон</strong> — увеличивает урон каждого выстрела орудий.</li>
+                  <li><strong>+X% темп</strong> — повышает скорострельность (частоту стрельбы).</li>
                 </ul>
               </div>
             </div>

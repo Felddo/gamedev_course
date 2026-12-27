@@ -2136,9 +2136,9 @@ screen and (max-height: 500px) {
      ЛЕВАЯ ПОЛОВИНА ЭКРАНА ТЕЛЕФОНА (45%): БЛОКИ 01, 02, 03
      ======================================================== */
   .shipyard-columns-flow {
-    flex: 0 0 calc(41% - 3px) !important;
-    width: calc(41% - 3px) !important;
-    max-width: calc(41% - 3px) !important;
+    flex: 0 0 calc(42% - 3px) !important;
+    width: calc(42% - 3px) !important;
+    max-width: calc(42% - 3px) !important;
     min-width: 0 !important;
     min-height: 0 !important;
     box-sizing: border-box !important;
@@ -2152,9 +2152,9 @@ screen and (max-height: 500px) {
 
   /* БЛОК 01: КОЛОНКА КАТЕГОРИЙ (Компактный размер: Значок -> Название части -> Количество) */
   .col-categories {
-    width: 52px !important;
-    flex: 0 0 52px !important;
-    min-width: 52px !important;
+    width: 46px !important;
+    flex: 0 0 46px !important;
+    min-width: 46px !important;
   }
 
   .col-categories .col-head {
@@ -2311,11 +2311,16 @@ screen and (max-height: 500px) {
   }
 
   .stat-line {
-    font-size: 6px !important;
+    font-size: 6.2px !important;
     line-height: 1.15 !important;
-    padding: 1px 2px !important;
+    padding: 1.5px 2px !important;
     border-radius: 2.5px !important;
     margin-bottom: 0 !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    word-break: break-word !important;
+    letter-spacing: -0.2px !important;
   }
 
   .part-price-block {
@@ -2360,9 +2365,9 @@ screen and (max-height: 500px) {
      ======================================================== */
   .shipyard-center-col {
     --ship-bay-size: 198px !important; /* Окно сбора корабля ровно 9х9 квадратиков сетки (9 * 22px = 198px) */
-    flex: 0 0 calc(59% - 3px) !important;
-    width: calc(59% - 3px) !important;
-    max-width: calc(59% - 3px) !important;
+    flex: 0 0 calc(58% - 3px) !important;
+    width: calc(58% - 3px) !important;
+    max-width: calc(58% - 3px) !important;
     min-width: 0 !important;
     min-height: 0 !important;
     box-sizing: border-box !important;

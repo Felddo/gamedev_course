@@ -224,8 +224,8 @@ export class GameScene extends Phaser.Scene {
         this.playerShip.x,
         this.playerShip.y,
         this.particleManager,
-        (scoreGained, ex, ey, enemyType, isBoss) => {
-          this.handleEnemyKilled(scoreGained, ex, ey, enemyType, isBoss);
+        (scoreGained, ex, ey, enemyType, isBoss, isBossSummon) => {
+          this.handleEnemyKilled(scoreGained, ex, ey, enemyType, isBoss, isBossSummon);
         },
       );
     };
@@ -660,8 +660,11 @@ export class GameScene extends Phaser.Scene {
     ey: number,
     enemyType?: string,
     isBoss?: boolean,
+    isBossSummon?: boolean,
   ): void {
-    this.killsCount += 1;
+    if (!isBossSummon) {
+      this.killsCount += 1;
+    }
     if (this.playerShip.hasNanoKillRepair) {
       this.nanoRepairKillCounter += 1;
       if (this.nanoRepairKillCounter >= 15) {
@@ -672,17 +675,19 @@ export class GameScene extends Phaser.Scene {
     }
     this.score += scoreGained;
     this.checkPhaseProgression();
-    let scrapDrop = getEnemyScrapDrop(enemyType, isBoss);
-    if (scrapDrop > 0) {
-      if (campaignManager.getAppliedUpgradeIds().includes('scrap_recycler')) {
-        const recyclerLvl = campaignManager.getModificationLevel('scrap_recycler') || 1;
-        scrapDrop = Math.max(1, Math.round(scrapDrop * (1 + getModificationValue('scrap_recycler', recyclerLvl))));
+    if (!isBossSummon) {
+      let scrapDrop = getEnemyScrapDrop(enemyType, isBoss);
+      if (scrapDrop > 0) {
+        if (campaignManager.getAppliedUpgradeIds().includes('scrap_recycler')) {
+          const recyclerLvl = campaignManager.getModificationLevel('scrap_recycler') || 1;
+          scrapDrop = Math.max(1, Math.round(scrapDrop * (1 + getModificationValue('scrap_recycler', recyclerLvl))));
+        }
+        this.scrapManager.spawnScrap(ex, ey, scrapDrop);
       }
-      this.scrapManager.spawnScrap(ex, ey, scrapDrop);
-    }
-    const xpDrop = getEnemyXpDrop(enemyType, isBoss);
-    if (xpDrop > 0) {
-      this.xpManager.spawnXp(ex, ey, xpDrop);
+      const xpDrop = getEnemyXpDrop(enemyType, isBoss);
+      if (xpDrop > 0) {
+        this.xpManager.spawnXp(ex, ey, xpDrop);
+      }
     }
     if (isBoss) {
       this.wasBossKilled = true;
@@ -923,21 +928,21 @@ export class GameScene extends Phaser.Scene {
 
     // 6. Спавн и поведение кораблей противника
     this.enemyManager.handleSpawning(seconds, this.survivalTime, this.cameras.main, this.killsCount);
-    this.enemyManager.update(seconds, this.playerShip.x, this.playerShip.y, this.particleManager);
+    this.enemyManager.update(seconds, this.playerShip.x, this.playerShip.y, this.particleManager, this.playerShip);
 
     // 7. Попадания снарядов по вражеским кораблям (выпадение металлолома)
     this.enemyManager.checkLaserCollisions(
       this.weaponSystem,
       this.particleManager,
-      (scoreGained, ex, ey, enemyType, isBoss) => {
-        this.handleEnemyKilled(scoreGained, ex, ey, enemyType, isBoss);
+      (scoreGained, ex, ey, enemyType, isBoss, isBossSummon) => {
+        this.handleEnemyKilled(scoreGained, ex, ey, enemyType, isBoss, isBossSummon);
       },
     );
     this.enemyManager.checkEnergyTrailDamage(
       this.weaponSystem,
       this.particleManager,
-      (scoreGained, ex, ey, enemyType, isBoss) => {
-        this.handleEnemyKilled(scoreGained, ex, ey, enemyType, isBoss);
+      (scoreGained, ex, ey, enemyType, isBoss, isBossSummon) => {
+        this.handleEnemyKilled(scoreGained, ex, ey, enemyType, isBoss, isBossSummon);
       },
     );
 
@@ -954,8 +959,8 @@ export class GameScene extends Phaser.Scene {
           hazard.radius,
           0.4,
           this.particleManager,
-          (scoreGained, ex, ey, enemyType, isBoss) => {
-            this.handleEnemyKilled(scoreGained, ex, ey, enemyType, isBoss);
+          (scoreGained, ex, ey, enemyType, isBoss, isBossSummon) => {
+            this.handleEnemyKilled(scoreGained, ex, ey, enemyType, isBoss, isBossSummon);
           },
         );
         this.spaceStationManager.checkFireDamage(
@@ -984,8 +989,8 @@ export class GameScene extends Phaser.Scene {
         }
         this.triggerGameOver();
       },
-      (scoreGained, ex, ey, enemyType, isBoss) => {
-        this.handleEnemyKilled(scoreGained, ex, ey, enemyType, isBoss);
+      (scoreGained, ex, ey, enemyType, isBoss, isBossSummon) => {
+        this.handleEnemyKilled(scoreGained, ex, ey, enemyType, isBoss, isBossSummon);
       },
       (bx, by, angle, damage) => {
         const scaledDmg = damage * (1 + this.playerShip.levelDamageScaleBonus);
@@ -1154,8 +1159,8 @@ export class GameScene extends Phaser.Scene {
       scrapManager: this.scrapManager,
       xpManager: this.xpManager,
       particleManager: this.particleManager,
-      onEnemyKilled: (scoreGained, ex, ey, enemyType, isBoss) => {
-        this.handleEnemyKilled(scoreGained, ex, ey, enemyType, isBoss);
+      onEnemyKilled: (scoreGained, ex, ey, enemyType, isBoss, isBossSummon) => {
+        this.handleEnemyKilled(scoreGained, ex, ey, enemyType, isBoss, isBossSummon);
       },
       onScoreGained: (scoreGained) => {
         this.score += scoreGained;

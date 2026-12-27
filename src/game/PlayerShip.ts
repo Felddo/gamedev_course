@@ -797,7 +797,7 @@ export class PlayerShip {
       if (this.isDashing) {
         this.dashTimer -= seconds;
         const progress = 1 - Math.max(0, this.dashTimer / DASH_DURATION);
-        const dashSpeed = DASH_SPEED * (this.installedStats?.dashSpeedMultiplier || 1.0) * this.modMoveSpeedMultiplier;
+        const dashSpeed = DASH_SPEED * this.modMoveSpeedMultiplier;
         const currentSpeed = Phaser.Math.Linear(dashSpeed, (PLAYER_SPEED * 1.3) * this.modMoveSpeedMultiplier, progress);
 
         const sideAngle = this.dashMoveAngle + Math.PI / 2;
@@ -873,7 +873,7 @@ export class PlayerShip {
       } else if (this.isDashing) {
         this.dashTimer -= seconds;
         const progress = 1 - Math.max(0, this.dashTimer / DASH_DURATION);
-        const dashSpeed = DASH_SPEED * (this.installedStats?.dashSpeedMultiplier || 1.0) * this.modMoveSpeedMultiplier;
+        const dashSpeed = DASH_SPEED * this.modMoveSpeedMultiplier;
         const currentSpeed = Phaser.Math.Linear(dashSpeed, (PLAYER_SPEED * 1.3) * this.modMoveSpeedMultiplier, progress);
 
         const sideAngle = this.dashMoveAngle + Math.PI / 2;

@@ -65,12 +65,15 @@
     <!-- Голографический переход между экранами -->
     <div id="screen-transition" class="screen-transition" aria-hidden="true"></div>
 
-    <!-- Голографическое предупреждение о выходе босса в сектор -->
+    <!-- Минималистичное предупреждение о выходе босса в сектор -->
     <div id="boss-alert-banner" class="boss-alert-banner hidden" role="status" aria-live="polite">
-      <div class="boss-alert-card">
-        <div class="boss-alert-scanlines"></div>
-        <span class="boss-alert-tag">⚠ ТРЕВОГА // THREAT DETECTED</span>
-        <div id="boss-alert-name" class="boss-alert-name">ФЛАГМАН В СЕКТОРЕ</div>
+      <div class="boss-alert-minimal">
+        <svg class="boss-alert-triangle" viewBox="0 0 64 58" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M32 5 L60 53 H4 Z" fill="rgba(239, 68, 68, 0.14)" stroke="rgba(248, 113, 113, 0.85)" stroke-width="3.2" stroke-linejoin="round" />
+          <line x1="32" y1="21" x2="32" y2="37" stroke="rgba(254, 202, 202, 0.9)" stroke-width="3.8" stroke-linecap="round" />
+          <circle cx="32" cy="44.5" r="2.3" fill="rgba(254, 202, 202, 0.9)" />
+        </svg>
+        <span class="boss-alert-label">БОСС</span>
       </div>
     </div>
 

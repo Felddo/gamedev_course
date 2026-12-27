@@ -36,6 +36,7 @@ export interface AbilityContext {
     ey: number,
     enemyType?: EnemyShip['type'],
     isBoss?: boolean,
+    isBossSummon?: boolean,
   ) => void;
   onScoreGained: (score: number) => void;
 }

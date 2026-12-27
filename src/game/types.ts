@@ -92,6 +92,10 @@ export interface EnemyShip {
   recoil?: number;
   isInvulnerable?: boolean;
   isBoss?: boolean;
+  isBossSummon?: boolean;
+  bossShieldTag?: string;
+  bossPhase?: number;
+  baseTint?: number;
   bossName?: string;
   spreadCount?: number;
   collisionDamage?: number;

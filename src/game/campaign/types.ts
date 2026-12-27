@@ -25,7 +25,7 @@ export interface MissionBossConfig {
   shootCooldown: number;        // Интервал между залпами
   bulletDamage: number;         // Урон снарядов босса
   bulletSpeed: number;          // Скорость снарядов
-  spawnDelay: number;           // Задержка появления босса от начала миссии (в секундах)
+  spawnDelay?: number;          // Задержка появления босса от начала миссии (устаревшее, босс выходит после зачистки врагов)
   spawnKills?: number;          // Порог сбитых врагов для раннего вызова босса
   spreadCount: number;          // Количество снарядов в залпе (3, 5 и т.д.)
   tint?: number;                // Цветовой оттенок спрайта

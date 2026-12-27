@@ -721,12 +721,14 @@ export class HudManager {
     this.phaseLabel.setVisible(false);
     this.setTextCached(this.phaseText, mission.isBoss ? `БОСС ${mission.id}` : `ЭТАП ${mission.id}`);
     if (mission.isBoss) {
-      this.setTextCached(this.timerLabel, 'ДО ВХОДА БОССА');
+      this.setTextCached(this.timerLabel, 'ВРЕМЯ БОЯ');
+      this.setTextCached(this.timerText, '00:00');
       const totalKills =
         mission.targetKills ??
         Math.round((15 + ((mission.sector - 1) * 5 + (mission.mission - 1)) * 5) * 1.5);
-      this.setTextCached(this.killsLabel, 'ЦЕЛИ');
-      this.setTextCached(this.killsText, `0 / ${totalKills}`);
+      const regularTotal = Math.max(0, totalKills - 1);
+      this.setTextCached(this.killsLabel, 'ДО БОССА');
+      this.setTextCached(this.killsText, `0 / ${regularTotal}`);
       if (this.lastKillsColor !== '#f0f9ff') {
         this.killsText.setColor('#f0f9ff');
         this.lastKillsColor = '#f0f9ff';
@@ -863,7 +865,7 @@ export class HudManager {
           this.currentMission.targetKills ??
           Math.round((15 + ((this.currentMission.sector - 1) * 5 + (this.currentMission.mission - 1)) * 5) * 1.5);
         if (activeBoss && activeBoss.hp > 0) {
-          this.setTextCached(this.timerLabel, 'ФЛАГМАН В СЕКТОРЕ');
+          this.setTextCached(this.timerLabel, 'БОСС В СЕКТОРЕ');
           this.setTextCached(this.timerText, this.formatTime(survivalTime));
           this.setTextCached(this.phaseLabel, '');
           this.phaseLabel.setVisible(false);
@@ -877,15 +879,18 @@ export class HudManager {
           }
           this.renderBossBar(activeBoss);
         } else {
-          const spawnDelay = this.currentMission.bossConfig?.spawnDelay ?? 60;
-          const remainingToBoss = Math.max(0, spawnDelay - survivalTime);
-          this.setTextCached(this.timerLabel, 'ДО ВХОДА БОССА');
-          this.setTextCached(this.timerText, this.formatTime(remainingToBoss));
+          const regularTotal = Math.max(0, totalKills - 1);
+          const allRegularKilled = killsCount >= regularTotal;
+          this.setTextCached(this.timerLabel, 'ВРЕМЯ БОЯ');
+          this.setTextCached(this.timerText, this.formatTime(survivalTime));
           this.setTextCached(this.phaseLabel, '');
           this.phaseLabel.setVisible(false);
           this.setTextCached(this.phaseText, 'БОСС ' + this.currentMission.id);
-          this.setTextCached(this.killsLabel, 'ЦЕЛИ');
-          this.setTextCached(this.killsText, `${killsCount} / ${totalKills}`);
+          this.setTextCached(this.killsLabel, allRegularKilled ? 'ЦЕЛИ' : 'ДО БОССА');
+          this.setTextCached(
+            this.killsText,
+            allRegularKilled ? `${killsCount} / ${totalKills}` : `${killsCount} / ${regularTotal}`,
+          );
           const nextColor = killsCount >= totalKills ? '#34d399' : '#ecfdf5';
           if (this.lastKillsColor !== nextColor) {
             this.killsText.setColor(nextColor);
@@ -1028,10 +1033,11 @@ export class HudManager {
     const barX = Math.round((width - barWidth) / 2);
 
     this.bossBarGraphics.clear();
+    const isShielded = !!boss.isInvulnerable;
     // Подложка
-    this.bossBarGraphics.fillStyle(0x1a0606, 0.92);
+    this.bossBarGraphics.fillStyle(isShielded ? 0x082f49 : 0x1a0606, 0.92);
     this.bossBarGraphics.fillRect(barX, barY, barWidth, barHeight);
-    this.bossBarGraphics.lineStyle(1.5, 0xef4444, 0.95);
+    this.bossBarGraphics.lineStyle(1.5, isShielded ? 0x38bdf8 : 0xef4444, 0.95);
     this.bossBarGraphics.strokeRect(barX, barY, barWidth, barHeight);
 
     // Догоняющая полоска урона (ghost bar)
@@ -1041,12 +1047,12 @@ export class HudManager {
       this.bossBarGraphics.fillRect(barX + 1, barY + 1, ghostWidth, barHeight - 2);
     }
 
-    // Заполнение красным градиентом
+    // Заполнение полосы прочности (или щита)
     const fillWidth = Math.round((barWidth - 2) * bossRatio);
     if (fillWidth > 0) {
-      this.bossBarGraphics.fillStyle(0xdc2626, 0.95);
+      this.bossBarGraphics.fillStyle(isShielded ? 0x0284c7 : 0xdc2626, 0.95);
       this.bossBarGraphics.fillRect(barX + 1, barY + 1, fillWidth, barHeight - 2);
-      this.bossBarGraphics.fillStyle(0xf87171, 0.55);
+      this.bossBarGraphics.fillStyle(isShielded ? 0x7dd3fc : 0xf87171, 0.55);
       this.bossBarGraphics.fillRect(barX + 1, barY + 1, fillWidth, 2);
     }
 
@@ -1054,9 +1060,11 @@ export class HudManager {
     this.bossBarText.setFontSize('11px');
     this.bossBarText.setPosition(Math.round(width / 2), Math.round(barY + barHeight / 2));
     const percent = Math.ceil(bossRatio * 100);
+    const phaseTag = boss.bossPhase && boss.bossPhase > 1 ? ` [Ф${boss.bossPhase}]` : '';
+    const shieldTag = isShielded ? ' // ЩИТ' : '';
     this.setTextCached(
       this.bossBarText,
-      `⚠ ${boss.bossName || 'БОСС'} // ПРОЧНОСТЬ: ${Math.ceil(boss.hp)} / ${boss.maxHp} (${percent}%)`,
+      `⚠ ${boss.bossName || 'БОСС'}${phaseTag}${shieldTag} // ${Math.ceil(boss.hp)} / ${boss.maxHp} (${percent}%)`,
     );
   }
 

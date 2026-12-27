@@ -20,6 +20,7 @@ import { PlayerShip } from './PlayerShip';
 import { WeaponSystem } from './WeaponSystem';
 import { ParticleManager } from './ParticleManager';
 import { CampaignMission, MissionBossConfig } from './campaign/types';
+import { BossController, BossBridge, BossSummonType } from './BossController';
 
 interface GravityWell {
   x: number;
@@ -45,6 +46,7 @@ export class EnemyManager {
   private gravityGraphics: Phaser.GameObjects.Graphics | null = null;
   private hasGravityDrawn = false;
   private thrusterGraphics: Phaser.GameObjects.Graphics | null = null;
+  private bossController: BossController;
   private spawnTimer = 0;
   private currentSpawnInterval = 0.1;
   private currentPhase = 1;
@@ -67,6 +69,7 @@ export class EnemyManager {
     this.gravityGraphics.setDepth(5.4);
     this.thrusterGraphics = this.scene.add.graphics();
     this.thrusterGraphics.setDepth(6.5);
+    this.bossController = new BossController(scene);
   }
 
   public setMission(mission: CampaignMission): void {
@@ -84,6 +87,14 @@ export class EnemyManager {
   public getMissionTotalEnemies(): number {
     if (!this.currentMission) return 0;
     return this.totalRegularToSpawn + (this.currentMission.isBoss ? 1 : 0);
+  }
+
+  public getRegularEnemiesTotal(): number {
+    return this.totalRegularToSpawn;
+  }
+
+  public isBossSpawned(): boolean {
+    return this.bossSpawned;
   }
 
   public areAllMissionEnemiesSpawned(): boolean {
@@ -156,6 +167,7 @@ export class EnemyManager {
     this.gravityWells = [];
     this.gravityGraphics?.clear();
     this.activeBoss = null;
+    this.bossController.reset();
   }
 
   public getActiveBoss(): EnemyShip | null {
@@ -214,6 +226,7 @@ export class EnemyManager {
     this.activeBoss = null;
     this.totalRegularToSpawn = 0;
     this.spawnedRegularCount = 0;
+    this.bossController.reset();
   }
 
   private destroyEnemySprites(enemy: EnemyShip): void {
@@ -244,28 +257,20 @@ export class EnemyManager {
     seconds: number,
     survivalTime: number,
     cam: Phaser.Cameras.Scene2D.Camera,
-    killsCount = 0,
+    _killsCount = 0,
   ): void {
     if (this.isSpawningStopped) return;
 
-    // 1. Проверка появления босса миссии
+    // 1. Босс появляется только после уничтожения всех обычных врагов миссии
     if (
       this.currentMission?.isBoss &&
       !this.bossSpawned &&
-      this.currentMission.bossConfig
+      this.currentMission.bossConfig &&
+      this.spawnedRegularCount >= this.totalRegularToSpawn &&
+      this.enemies.length === 0
     ) {
-      const spawnDelay = this.currentMission.bossConfig.spawnDelay ?? 60;
-      const spawnKills =
-        this.currentMission.bossConfig.spawnKills ??
-        Math.max(1, Math.round(this.totalRegularToSpawn * 0.75));
-      if (
-        survivalTime >= spawnDelay ||
-        killsCount >= spawnKills ||
-        this.spawnedRegularCount >= this.totalRegularToSpawn
-      ) {
-        this.spawnBoss(cam, this.currentMission.bossConfig);
-        this.bossSpawned = true;
-      }
+      this.spawnBoss(cam, this.currentMission.bossConfig);
+      this.bossSpawned = true;
     }
 
     // 2. Постепенный спавн фиксированного числа рядовых вражеских звеньев
@@ -354,6 +359,8 @@ export class EnemyManager {
       isHitFlash: 0,
       isInvulnerable: false,
       isBoss: true,
+      bossPhase: 1,
+      baseTint: bossConfig.tint,
       bossName: bossConfig.name,
       shootCooldown: bossConfig.shootCooldown,
       shootTimer: 0.5,
@@ -368,6 +375,7 @@ export class EnemyManager {
 
     this.activeBoss = bossEnemy;
     this.enemies.push(bossEnemy);
+    this.bossController.initBoss(bossEnemy);
 
     soundFx.playPhaseNotification(2);
     this.scene.cameras.main.shake(450, 0.02);
@@ -458,10 +466,16 @@ export class EnemyManager {
   }
 
   public spawnEnemyByType(
-    type: 'scout' | 'interceptor' | 'assault' | 'frigate' | 'destroyer',
+    type: BossSummonType,
     x: number,
     y: number,
-  ): void {
+    options?: {
+      isBossSummon?: boolean;
+      impulseVx?: number;
+      impulseVy?: number;
+      shieldTag?: string;
+    },
+  ): EnemyShip {
     const def = REGULAR_ENEMY_DEFS[type] || REGULAR_ENEMY_DEFS.scout;
 
     const sprite = this.scene.add.sprite(x, y, def.texture);
@@ -473,19 +487,24 @@ export class EnemyManager {
       ? this.currentMission.enemyConfig.healthMultiplier
       : Math.max(0.1, this.getCurrentPhaseInfo().healthMultiplier || 1.0);
     const speedMult = this.currentMission ? this.currentMission.enemyConfig.speedMultiplier : 1.0;
-    const enemyHp = Math.max(1, Math.round(def.hp * hpMult));
+    const summonScale = options?.isBossSummon ? 0.78 : 1.0;
+    const enemyHp = Math.max(1, Math.round(def.hp * hpMult * summonScale));
 
-    this.enemies.push({
+    const enemyObj: EnemyShip = {
       type: def.type,
       sprite,
       hp: enemyHp,
       maxHp: enemyHp,
       speed: def.speed * speedMult,
-      scoreValue: def.scoreValue,
+      scoreValue: options?.isBossSummon ? Math.round(def.scoreValue * 0.5) : def.scoreValue,
       radius: def.radius,
       collisionDamage: def.collisionDamage,
       isHitFlash: 0,
       isInvulnerable: false,
+      isBossSummon: options?.isBossSummon,
+      bossShieldTag: options?.shieldTag,
+      knockbackVx: options?.impulseVx,
+      knockbackVy: options?.impulseVy,
       shootCooldown: def.shootCooldown,
       shootTimer: def.shootCooldown ? Phaser.Math.FloatBetween(0.3, def.shootCooldown) : undefined,
       shootPattern: def.shootPattern,
@@ -494,7 +513,44 @@ export class EnemyManager {
       bulletDamage: def.bulletDamage,
       animPhase: Math.random() * Math.PI * 2,
       recoil: 0,
-    });
+    };
+    this.enemies.push(enemyObj);
+    return enemyObj;
+  }
+
+  private getBossBridge(): BossBridge {
+    return {
+      fireSingleShot: (enemy, angle, speed, damage, particleManager) => {
+        this.fireSingleShot(enemy, angle, speed, damage, particleManager);
+      },
+      fireSpreadSalvo: (enemy, centerAngle, count, spreadStep, speed, damage, particleManager) => {
+        this.fireSpreadSalvo(enemy, centerAngle, count, spreadStep, speed, damage, particleManager);
+      },
+      fireCompactSalvo: (enemy, angle, count, spacing, speed, damage, particleManager) => {
+        this.fireCompactSalvo(enemy, angle, count, spacing, speed, damage, particleManager);
+      },
+      fireEnemyBullet: (x, y, angle, speed, damage, particleManager) => {
+        this.fireEnemyBulletWithParams(x, y, angle, speed, damage, particleManager);
+      },
+      spawnBossSummon: (type, x, y, impulseVx, impulseVy, shieldTag) => {
+        this.spawnEnemyByType(type, x, y, {
+          isBossSummon: true,
+          impulseVx,
+          impulseVy,
+          shieldTag,
+        });
+      },
+      countActiveBossSummons: () => {
+        let count = 0;
+        for (const e of this.enemies) {
+          if (e.isBossSummon && e.hp > 0 && e.sprite?.active) count += 1;
+        }
+        return count;
+      },
+      hasLivingShieldEscorts: (tag) => {
+        return this.enemies.some((e) => e.bossShieldTag === tag && e.hp > 0 && e.sprite?.active);
+      },
+    };
   }
 
   public update(
@@ -502,6 +558,7 @@ export class EnemyManager {
     playerX: number,
     playerY: number,
     particleManager?: ParticleManager,
+    playerShip?: PlayerShip,
   ): void {
     // 0. Обновление гравитационных полей притяжения (ракета 007)
     if (this.gravityGraphics) {
@@ -560,18 +617,33 @@ export class EnemyManager {
       if (enemy.slowTimer && enemy.slowTimer > 0) {
         enemy.slowTimer -= seconds;
         if (enemy.slowTimer > 0) {
-          effectiveSpeed *= enemy.slowMultiplier ?? 0.55;
+          const rawSlow = enemy.slowMultiplier ?? 0.55;
+          effectiveSpeed *= enemy.isBoss ? Math.max(0.75, rawSlow) : rawSlow;
         } else {
           enemy.slowTimer = 0;
           if (enemy.isHitFlash <= 0) {
-            enemy.sprite.clearTint();
+            if (enemy.baseTint) {
+              enemy.sprite.setTint(enemy.baseTint);
+            } else {
+              enemy.sprite.clearTint();
+            }
           }
         }
       }
 
-      // Курс на сближение с кораблем игрока
-      enemy.sprite.x += Math.cos(angle) * effectiveSpeed * seconds;
-      enemy.sprite.y += Math.sin(angle) * effectiveSpeed * seconds;
+      // Курс на сближение с кораблем игрока (у боссов — тактический стрейф, дистанция и рывки)
+      let facingAngle = angle;
+      if (enemy.isBoss) {
+        const move = this.bossController.computeMovement(enemy, seconds, playerX, playerY, effectiveSpeed);
+        enemy.sprite.x += move.dx;
+        enemy.sprite.y += move.dy;
+        if (move.facingAngleOverride !== undefined) {
+          facingAngle = move.facingAngleOverride;
+        }
+      } else {
+        enemy.sprite.x += Math.cos(angle) * effectiveSpeed * seconds;
+        enemy.sprite.y += Math.sin(angle) * effectiveSpeed * seconds;
+      }
 
       // Притяжение от гравитационных зон (007)
       for (const well of this.gravityWells) {
@@ -603,7 +675,7 @@ export class EnemyManager {
       enemy.animPhase = (enemy.animPhase ?? 0) + seconds * 4.2;
       const flySway = Math.sin(enemy.animPhase) * 0.04;
       // Боссы развернуты на 180 градусов, чтобы смотреть носовой частью вперед
-      const baseRotation = enemy.isBoss ? (angle + Math.PI / 2) : (angle - Math.PI / 2);
+      const baseRotation = enemy.isBoss ? (facingAngle + Math.PI / 2) : (facingAngle - Math.PI / 2);
       enemy.sprite.rotation = baseRotation + flySway;
 
       // Отрисовка пламени дюз и полосок прочности элитных кораблей (только в кадре)
@@ -648,38 +720,8 @@ export class EnemyManager {
         }
       }
 
-      // Логика стрельбы босса и обычных стреляющих противников (фрегат, эсминец)
-      if (enemy.isBoss) {
-        if (distToPlayerSq <= 1000 * 1000) {
-          const bDmg = enemy.bulletDamage ?? (this.currentMission?.bossConfig?.bulletDamage ?? 18);
-          const bSpd = enemy.bulletSpeed ?? (this.currentMission?.bossConfig?.bulletSpeed ?? 400);
-
-          // 1. Основной залп босса
-          enemy.shootTimer = (enemy.shootTimer ?? 0) + seconds;
-          if (enemy.shootTimer >= (enemy.shootCooldown ?? 2.0)) {
-            enemy.shootTimer = 0;
-
-            if (enemy.shootPattern === 'compact') {
-              // Босс 2 (Ударный авианосец): 4 компактных снаряда параллельно в сторону игрока
-              this.fireCompactSalvo(enemy, angle, 4, 16, bSpd, bDmg, particleManager);
-            } else {
-              // Босс 1 (Ракетный крейсер - веер из 5) и Босс 3 (Флагманский линкор - широкий веер)
-              const count = enemy.spreadCount ?? (enemy.shootPattern === 'flagship' ? 7 : 5);
-              const step = enemy.shootPattern === 'flagship' ? 0.20 : 0.16;
-              this.fireSpreadSalvo(enemy, angle, count, step, bSpd, bDmg, particleManager);
-            }
-          }
-
-          // 2. Дополнительные частые направленные залпы (Босс 3: Флагманский линкор)
-          if (enemy.secondaryCooldown) {
-            enemy.secondaryShootTimer = (enemy.secondaryShootTimer ?? 0) + seconds;
-            if (enemy.secondaryShootTimer >= enemy.secondaryCooldown) {
-              enemy.secondaryShootTimer = 0;
-              this.fireSingleShot(enemy, angle, bSpd * 1.05, bDmg, particleManager);
-            }
-          }
-        }
-      } else if (enemy.shootPattern) {
+      // Логика стрельбы обычных стреляющих противников (боссами управляет BossController)
+      if (!enemy.isBoss && enemy.shootPattern) {
         // Обычные стреляющие корабли: Ракетный фрегат (одиночный) и Тяжёлый эсминец (веер из 3)
         const range = enemy.type === 'destroyer' ? ENEMY_DESTROYER_SHOOT_RANGE : ENEMY_FRIGATE_SHOOT_RANGE;
         if (distToPlayerSq <= range * range) {
@@ -704,11 +746,18 @@ export class EnemyManager {
         if (enemy.isHitFlash <= 0) {
           if (enemy.slowTimer && enemy.slowTimer > 0) {
             enemy.sprite.setTint(0x67e8f9);
+          } else if (enemy.baseTint) {
+            enemy.sprite.setTint(enemy.baseTint);
           } else {
             enemy.sprite.clearTint();
           }
         }
       }
+    }
+
+    // 1.5 Многофазный ИИ и особые атаки активного босса
+    if (playerShip) {
+      this.bossController.update(seconds, playerShip, this.getBossBridge(), particleManager);
     }
 
     // 2. Обновление полета красных плазменных зарядов врагов
@@ -834,7 +883,14 @@ export class EnemyManager {
   public checkLaserCollisions(
     weaponSystem: WeaponSystem,
     particleManager: ParticleManager,
-    onEnemyKilled: (score: number, x: number, y: number, enemyType?: EnemyShip['type'], isBoss?: boolean) => void,
+    onEnemyKilled: (
+      score: number,
+      x: number,
+      y: number,
+      enemyType?: EnemyShip['type'],
+      isBoss?: boolean,
+      isBossSummon?: boolean,
+    ) => void,
   ): void {
     const lasers = weaponSystem.getLasers();
 
@@ -882,29 +938,33 @@ export class EnemyManager {
             laser.hitEnemies.add(enemy);
           }
 
-          enemy.sprite.setTint(0xffffff);
+          enemy.sprite.setTint(enemy.isInvulnerable ? 0x38bdf8 : 0xffffff);
           enemy.isHitFlash = 0.08;
 
-          const baseDamage = laser.damage ?? BLASTER_DAMAGE;
-          const isBoss = enemy.type === 'boss' || !!enemy.isBoss || this.activeBoss === enemy;
-          const damage = (isBoss && weaponSystem.hasAnnihilationProtocol)
-            ? baseDamage * (1 + weaponSystem.annihilationBossBonus)
-            : baseDamage;
-          enemy.hp -= damage;
+          if (!enemy.isInvulnerable) {
+            const baseDamage = laser.damage ?? BLASTER_DAMAGE;
+            const isBoss = enemy.type === 'boss' || !!enemy.isBoss || this.activeBoss === enemy;
+            const damage = (isBoss && weaponSystem.hasAnnihilationProtocol)
+              ? baseDamage * (1 + weaponSystem.annihilationBossBonus)
+              : baseDamage;
+            enemy.hp -= damage;
 
-          // Взрывные снаряды: осколочно-фугасный урон по площади
-          if (laser.isExplosive) {
-            this.applyAreaDamage(
-              hitX,
-              hitY,
-              110,
-              baseDamage * 0.7,
-              enemy,
-              weaponSystem,
-              particleManager,
-              onEnemyKilled,
-            );
+            // Взрывные снаряды: осколочно-фугасный урон по площади
+            if (laser.isExplosive) {
+              this.applyAreaDamage(
+                hitX,
+                hitY,
+                110,
+                baseDamage * 0.7,
+                enemy,
+                weaponSystem,
+                particleManager,
+                onEnemyKilled,
+              );
+            }
           }
+
+          const baseDamage = laser.damage ?? BLASTER_DAMAGE;
 
           // Уникальные механики 10 типов ракет из магазина
           const missileCode = laser.missileTypeCode;
@@ -1049,7 +1109,14 @@ export class EnemyManager {
     excludeEnemy: EnemyShip,
     weaponSystem: WeaponSystem,
     particleManager: ParticleManager,
-    onEnemyKilled: (score: number, x: number, y: number, enemyType?: EnemyShip['type'], isBoss?: boolean) => void,
+    onEnemyKilled: (
+      score: number,
+      x: number,
+      y: number,
+      enemyType?: EnemyShip['type'],
+      isBoss?: boolean,
+      isBossSummon?: boolean,
+    ) => void,
   ): void {
     particleManager.spawnExplosion(x, y);
     const radiusSq = radius * radius;
@@ -1061,6 +1128,11 @@ export class EnemyManager {
       const dx = splashTarget.sprite.x - x;
       const dy = splashTarget.sprite.y - y;
       if (dx * dx + dy * dy <= radiusSq) {
+        if (splashTarget.isInvulnerable) {
+          splashTarget.sprite.setTint(0x38bdf8);
+          splashTarget.isHitFlash = 0.08;
+          continue;
+        }
         splashTarget.sprite.setTint(0xffffff);
         splashTarget.isHitFlash = 0.08;
         const splashIsBoss =
@@ -1162,14 +1234,21 @@ export class EnemyManager {
   public checkEnergyTrailDamage(
     weaponSystem: WeaponSystem,
     particleManager: ParticleManager,
-    onEnemyKilled: (score: number, x: number, y: number, enemyType?: EnemyShip['type'], isBoss?: boolean) => void,
+    onEnemyKilled: (
+      score: number,
+      x: number,
+      y: number,
+      enemyType?: EnemyShip['type'],
+      isBoss?: boolean,
+      isBossSummon?: boolean,
+    ) => void,
   ): void {
     const trails = weaponSystem.getEnergyTrails();
     if (trails.length === 0 || this.enemies.length === 0) return;
 
     for (let e = this.enemies.length - 1; e >= 0; e--) {
       const enemy = this.enemies[e];
-      if (!enemy.sprite?.active || enemy.hp <= 0) continue;
+      if (!enemy.sprite?.active || enemy.hp <= 0 || enemy.isInvulnerable) continue;
 
       for (const seg of trails) {
         if ((seg.hitTickMap.get(enemy) ?? 0) > 0) continue;
@@ -1200,10 +1279,18 @@ export class EnemyManager {
     radius: number,
     damage: number,
     particleManager: ParticleManager,
-    onEnemyKilled: (score: number, x: number, y: number, enemyType?: EnemyShip['type'], isBoss?: boolean) => void,
+    onEnemyKilled: (
+      score: number,
+      x: number,
+      y: number,
+      enemyType?: EnemyShip['type'],
+      isBoss?: boolean,
+      isBossSummon?: boolean,
+    ) => void,
   ): void {
     for (let e = this.enemies.length - 1; e >= 0; e--) {
       const enemy = this.enemies[e];
+      if (enemy.isInvulnerable) continue;
       const dx = enemy.sprite.x - x;
       const dy = enemy.sprite.y - y;
       const maxR = radius + enemy.radius;
@@ -1221,7 +1308,14 @@ export class EnemyManager {
   public destroyEnemy(
     index: number,
     particleManager: ParticleManager,
-    onEnemyKilled?: (score: number, x: number, y: number, enemyType?: EnemyShip['type'], isBoss?: boolean) => void,
+    onEnemyKilled?: (
+      score: number,
+      x: number,
+      y: number,
+      enemyType?: EnemyShip['type'],
+      isBoss?: boolean,
+      isBossSummon?: boolean,
+    ) => void,
   ): void {
     const enemy = this.enemies[index];
     if (!enemy) return;
@@ -1239,6 +1333,7 @@ export class EnemyManager {
 
     if (enemy.isBoss) {
       this.activeBoss = null;
+      this.bossController.onBossDestroyed();
       this.onHitStopRequested?.(0.055);
       this.scene.cameras.main.shake(650, 0.035);
       particleManager.spawnBigExplosion(ex, ey);
@@ -1263,16 +1358,31 @@ export class EnemyManager {
     const scoreVal = enemy.scoreValue;
     const enemyType = enemy.type;
     const isBoss = !!enemy.isBoss;
+    const isBossSummon = !!enemy.isBossSummon;
 
     this.destroyEnemySprites(enemy);
     this.enemies.splice(index, 1);
+
+    // После гибели босса уничтожаем оставшуюся вызванную эскадрилью, чтобы бой завершился сразу
+    if (isBoss) {
+      for (let s = this.enemies.length - 1; s >= 0; s--) {
+        const summon = this.enemies[s];
+        if (summon.isBossSummon) {
+          if (summon.sprite?.active) {
+            particleManager.spawnExplosion(summon.sprite.x, summon.sprite.y);
+          }
+          this.destroyEnemySprites(summon);
+          this.enemies.splice(s, 1);
+        }
+      }
+    }
 
     if (isBoss && this.onBossDestroyed) {
       this.onBossDestroyed(enemy);
     }
 
     if (onEnemyKilled) {
-      onEnemyKilled(scoreVal, ex, ey, enemyType, isBoss);
+      onEnemyKilled(scoreVal, ex, ey, enemyType, isBoss, isBossSummon);
     }
   }
 
@@ -1280,9 +1390,25 @@ export class EnemyManager {
     player: PlayerShip,
     particleManager: ParticleManager,
     onGameOver: () => void,
-    onEnemyKilled?: (score: number, x: number, y: number, enemyType?: EnemyShip['type'], isBoss?: boolean) => void,
+    onEnemyKilled?: (
+      score: number,
+      x: number,
+      y: number,
+      enemyType?: EnemyShip['type'],
+      isBoss?: boolean,
+      isBossSummon?: boolean,
+    ) => void,
     onReflectBullet?: (x: number, y: number, angle: number, damage: number) => void,
   ): void {
+    // 0. Особые атаки и опасности босса (ионный луч, мины, кластерные ракеты)
+    this.bossController.checkPlayerHazards(
+      player,
+      this.getBossBridge(),
+      particleManager,
+      onGameOver,
+      onReflectBullet,
+    );
+    if (player.isGameOver) return;
     // 1. Попадание красных плазменных зарядов в корабль игрока (или отражение Зеркальным куполом)
     const bulletHitRadius = player.isMirrorShieldActive ? 34 : 16;
     const bulletHitRadiusSq = bulletHitRadius * bulletHitRadius;
@@ -1346,6 +1472,11 @@ export class EnemyManager {
         if (dx * dx + dy * dy < maxR * maxR) {
           soundFx.playExplosion();
           particleManager.spawnExplosion(enemy.sprite.x, enemy.sprite.y);
+          if (enemy.isInvulnerable) {
+            enemy.sprite.setTint(0x38bdf8);
+            enemy.isHitFlash = 0.08;
+            continue;
+          }
           enemy.hp -= ramDamage;
           enemy.sprite.setTint(0xfb923c);
           enemy.isHitFlash = 0.08;
@@ -1397,6 +1528,7 @@ export class EnemyManager {
       y: number,
       enemyType?: EnemyShip['type'],
       isBoss?: boolean,
+      isBossSummon?: boolean,
     ) => void,
   ): void {
     const pulseRadius = 250;
@@ -1432,7 +1564,9 @@ export class EnemyManager {
         enemy.knockbackVx = (enemy.knockbackVx ?? 0) + Math.cos(pushAngle) * impulse;
         enemy.knockbackVy = (enemy.knockbackVy ?? 0) + Math.sin(pushAngle) * impulse;
 
-        enemy.hp -= pulseDamage;
+        if (!enemy.isInvulnerable) {
+          enemy.hp -= pulseDamage;
+        }
         enemy.sprite.setTint(0x67e8f9);
         enemy.isHitFlash = 0.08;
         if (enemy.hp <= 0) {
@@ -1449,7 +1583,14 @@ export class EnemyManager {
     damage: number,
     slowDuration: number,
     particleManager: ParticleManager,
-    onEnemyKilled?: (score: number, x: number, y: number, enemyType?: EnemyShip['type'], isBoss?: boolean) => void,
+    onEnemyKilled?: (
+      score: number,
+      x: number,
+      y: number,
+      enemyType?: EnemyShip['type'],
+      isBoss?: boolean,
+      isBossSummon?: boolean,
+    ) => void,
   ): void {
     this.spawnMissileExplosionRing(px, py, radius, 0x818cf8);
     this.spawnMissileExplosionRing(px, py, radius * 0.65, 0xc7d2fe);
@@ -1473,8 +1614,10 @@ export class EnemyManager {
       if (Phaser.Math.Distance.Between(px, py, enemy.sprite.x, enemy.sprite.y) <= radius + enemy.radius) {
         enemy.slowTimer = Math.max(enemy.slowTimer ?? 0, slowDuration);
         enemy.slowMultiplier = 0.25;
-        enemy.hp -= damage;
-        enemy.sprite.setTint(0xa5b4fc);
+        if (!enemy.isInvulnerable) {
+          enemy.hp -= damage;
+        }
+        enemy.sprite.setTint(enemy.isInvulnerable ? 0x38bdf8 : 0xa5b4fc);
         enemy.isHitFlash = 0.12;
         if (enemy.hp <= 0) {
           this.destroyEnemy(e, particleManager, onEnemyKilled);
@@ -1489,7 +1632,14 @@ export class EnemyManager {
     radius: number,
     damage: number,
     particleManager: ParticleManager,
-    onEnemyKilled?: (score: number, x: number, y: number, enemyType?: EnemyShip['type'], isBoss?: boolean) => void,
+    onEnemyKilled?: (
+      score: number,
+      x: number,
+      y: number,
+      enemyType?: EnemyShip['type'],
+      isBoss?: boolean,
+      isBossSummon?: boolean,
+    ) => void,
   ): void {
     this.spawnMissileExplosionRing(px, py, radius, 0xa78bfa);
     for (let b = this.enemyBullets.length - 1; b >= 0; b--) {
@@ -1512,7 +1662,14 @@ export class EnemyManager {
     radius: number,
     damage: number,
     particleManager: ParticleManager,
-    onEnemyKilled?: (score: number, x: number, y: number, enemyType?: EnemyShip['type'], isBoss?: boolean) => void,
+    onEnemyKilled?: (
+      score: number,
+      x: number,
+      y: number,
+      enemyType?: EnemyShip['type'],
+      isBoss?: boolean,
+      isBossSummon?: boolean,
+    ) => void,
     pushForce = 300,
     tint = 0xe879f9,
   ): void {
@@ -1528,8 +1685,10 @@ export class EnemyManager {
         const impulse = enemy.isBoss ? pushForce * 0.25 : pushForce;
         enemy.knockbackVx = (enemy.knockbackVx ?? 0) + Math.cos(pushAngle) * impulse;
         enemy.knockbackVy = (enemy.knockbackVy ?? 0) + Math.sin(pushAngle) * impulse;
-        enemy.hp -= damage;
-        enemy.sprite.setTint(tint);
+        if (!enemy.isInvulnerable) {
+          enemy.hp -= damage;
+        }
+        enemy.sprite.setTint(enemy.isInvulnerable ? 0x38bdf8 : tint);
         enemy.isHitFlash = 0.1;
         if (enemy.hp <= 0) {
           this.destroyEnemy(e, particleManager, onEnemyKilled);
@@ -1546,7 +1705,14 @@ export class EnemyManager {
     halfWidth: number,
     damage: number,
     particleManager: ParticleManager,
-    onEnemyKilled?: (score: number, x: number, y: number, enemyType?: EnemyShip['type'], isBoss?: boolean) => void,
+    onEnemyKilled?: (
+      score: number,
+      x: number,
+      y: number,
+      enemyType?: EnemyShip['type'],
+      isBoss?: boolean,
+      isBossSummon?: boolean,
+    ) => void,
   ): void {
     const segDx = x2 - x1;
     const segDy = y2 - y1;
@@ -1565,8 +1731,10 @@ export class EnemyManager {
       const projY = y1 + t * segDy;
       const dist = Phaser.Math.Distance.Between(enemy.sprite.x, enemy.sprite.y, projX, projY);
       if (dist <= enemy.radius + halfWidth) {
-        enemy.hp -= damage;
-        enemy.sprite.setTint(0x7dd3fc);
+        if (!enemy.isInvulnerable) {
+          enemy.hp -= damage;
+        }
+        enemy.sprite.setTint(enemy.isInvulnerable ? 0x38bdf8 : 0x7dd3fc);
         enemy.isHitFlash = 0.08;
         particleManager.spawnHitSparks(enemy.sprite.x, enemy.sprite.y);
         if (enemy.hp <= 0) {
@@ -1624,5 +1792,6 @@ export class EnemyManager {
       this.thrusterGraphics.destroy();
       this.thrusterGraphics = null;
     }
+    this.bossController.destroy();
   }
 }
