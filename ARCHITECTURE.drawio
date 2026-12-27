@@ -1,0 +1,227 @@
+<mxfile host="app.diagrams.net" modified="2026-12-27T19:45:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="iron-resolve-architecture" name="Архитектура как есть">
+    <mxGraphModel dx="1420" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="820" background="#FAF7F2" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Заголовок схемы -->
+        <mxCell id="title" value="Iron Resolve: Survivor Protocol — Архитектура как есть" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontStyle=1;fontColor=#0F172A;fontFamily=Inter,Arial,sans-serif;" vertex="1" parent="1">
+          <mxGeometry x="40" y="12" width="760" height="32" as="geometry" />
+        </mxCell>
+
+        <!-- 1. Конфигурация и данные -->
+        <mxCell id="cfg" value="&lt;b&gt;Конфиги и данные&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#475569;&quot;&gt;constants.ts, campaignData.ts,&lt;br&gt;abilitiesData.ts, modificationsData.ts,&lt;br&gt;modulesCatalog.ts, missilesCatalog.ts&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.5;dashed=1;fontColor=#0F172A;fontSize=13;align=center;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="60" width="250" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- 2. Ввод -->
+        <mxCell id="input" value="&lt;b&gt;Ввод&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#475569;&quot;&gt;WASD / Стрелки, Shift / Q / E / Esc,&lt;br&gt;ЛКМ (цель-база), ПКМ (залп),&lt;br&gt;VirtualJoystick (сенсор)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.5;fontColor=#0F172A;fontSize=13;align=center;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="340" y="60" width="250" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- 3. Интерфейс (main.ts + DOM) -->
+        <mxCell id="ui" value="&lt;b&gt;Интерфейс (main.ts + index.html)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#475569;&quot;&gt;Главное меню, экран паузы (#modal-pause),&lt;br&gt;слоты способностей, модов HUD,&lt;br&gt;экраны победы и поражения&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.5;fontColor=#0F172A;fontSize=13;align=center;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="650" y="60" width="300" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- 4. Настройки (выделено) -->
+        <mxCell id="settings" value="&lt;b&gt;Настройки&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#451A03;&quot;&gt;SoundFx (Web Audio вкл/выкл, громкость),&lt;br&gt;Fullscreen API + iOS Safari fallback,&lt;br&gt;проверка ориентации экрана&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FBBF24;strokeColor=#B45309;strokeWidth=2;fontColor=#0F172A;fontSize=13;align=center;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="60" width="290" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- 5. Система фаз (выделено) -->
+        <mxCell id="phases" value="&lt;b&gt;Система фаз&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#451A03;&quot;&gt;GAME_PHASES + checkPhaseProgression()&lt;br&gt;Пороги score: множитель HP врагов,&lt;br&gt;интенсивность спавна и метеоры&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FBBF24;strokeColor=#B45309;strokeWidth=2;fontColor=#0F172A;fontSize=13;align=center;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="235" width="250" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- 6. Главная сцена (GameScene) -->
+        <mxCell id="gamescene" value="&lt;b&gt;Сцена боя: GameScene&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#CBD5E1;&quot;&gt;update(delta), loop, hitStopTimer,&lt;br&gt;счет (score), убийства, проверка победы,&lt;br&gt;коллизии, пауза и возобновление&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#020617;strokeWidth=2;fontColor=#F8FAFC;fontSize=13;align=center;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="470" y="225" width="320" height="115" as="geometry" />
+        </mxCell>
+
+        <!-- 7. Состояние игры и прогресс -->
+        <mxCell id="state" value="&lt;b&gt;Состояние игры и прогресс&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#475569;&quot;&gt;CampaignManager + localStorage&lt;br&gt;15 миссий (3 сектора), баланс лома,&lt;br&gt;уровень/XP, моды, способности, сборка&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.5;fontColor=#0F172A;fontSize=13;align=center;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="960" y="230" width="350" height="105" as="geometry" />
+        </mxCell>
+
+        <!-- 8. Таймеры и появление -->
+        <mxCell id="timers" value="&lt;b&gt;Таймеры и появление&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#475569;&quot;&gt;survivalTime, spawnTimer волн/метеоров,&lt;br&gt;КД рывка/способностей, телеграфы босса,&lt;br&gt;удержание 3.0 с для входа в магазин&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.5;fontColor=#0F172A;fontSize=13;align=center;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="425" width="250" height="105" as="geometry" />
+        </mxCell>
+
+        <!-- 9. Игрок -->
+        <mxCell id="player" value="&lt;b&gt;Игрок&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#475569;&quot;&gt;PlayerShip (движение, HP, модули корабля)&lt;br&gt;WeaponSystem (автоогонь, 10 типов ракет)&lt;br&gt;AbilityManager (12 способностей, 3 слота)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.5;fontColor=#0F172A;fontSize=13;align=center;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="340" y="420" width="310" height="115" as="geometry" />
+        </mxCell>
+
+        <!-- 10. Враги и объекты мира -->
+        <mxCell id="enemies" value="&lt;b&gt;Враги и объекты&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#475569;&quot;&gt;EnemyManager (5 типов) + BossController (3 босса)&lt;br&gt;MeteorManager, SpaceStationManager,&lt;br&gt;FlyingShopManager, ScrapManager, XpManager&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.5;fontColor=#0F172A;fontSize=13;align=center;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="700" y="420" width="350" height="115" as="geometry" />
+        </mxCell>
+
+        <!-- 11. Сцена HUD -->
+        <mxCell id="hudscene" value="&lt;b&gt;Сцена интерфейса: HudScene&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#475569;&quot;&gt;HudManager (статичная камера без shake)&lt;br&gt;HP, цели, лом, полоса XP и босса,&lt;br&gt;тактический радар&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.5;fontColor=#0F172A;fontSize=13;align=center;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="425" width="250" height="105" as="geometry" />
+        </mxCell>
+
+        <!-- 12. Модальные системы прокачки и верфи -->
+        <mxCell id="modals" value="&lt;b&gt;Верфь, моды и магазин (DOM)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#475569;&quot;&gt;ShipBuilderModal (конструктор и связность),&lt;br&gt;ShipModificationModal (выбор модов/умений),&lt;br&gt;ShopModal (ракеты и лимиты), ModsHudController&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.5;dashed=1;fontColor=#0F172A;fontSize=13;align=center;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="340" y="610" width="350" height="105" as="geometry" />
+        </mxCell>
+
+        <!-- 13. Среда и эффекты -->
+        <mxCell id="fx" value="&lt;b&gt;Среда и эффекты&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#475569;&quot;&gt;AtmosphereManager (звезды/туманности),&lt;br&gt;NeonBarrierManager (границы арены),&lt;br&gt;ParticleManager, MissileTrailRenderer&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.5;dashed=1;fontColor=#0F172A;fontSize=13;align=center;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="750" y="610" width="300" height="105" as="geometry" />
+        </mxCell>
+
+        <!-- СВЯЗИ (Кто кого вызывает и кто меняет чьё состояние) -->
+
+        <!-- Конфиг -> Фазы -->
+        <mxCell id="e1" value="пороги и статы" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=1.6;fontColor=#78350F;fontSize=10;" edge="1" parent="1" source="cfg" target="phases">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Конфиг -> Таймеры (слева) -->
+        <mxCell id="e2" value="параметры миссий" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=1.6;fontColor=#78350F;fontSize=10;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="cfg" target="timers">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="20" y="110" />
+              <mxPoint x="20" y="478" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Ввод -> Игрок -->
+        <mxCell id="e3" value="движение, прицел, способности" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=1.6;fontColor=#78350F;fontSize=10;exitX=0.25;exitY=1;entryX=0.2;entryY=0;" edge="1" parent="1" source="input" target="player">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Ввод -> Интерфейс -->
+        <mxCell id="e4" value="Esc, Space, Enter" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=1.6;fontColor=#78350F;fontSize=10;" edge="1" parent="1" source="input" target="ui">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Интерфейс -> Настройки -->
+        <mxCell id="e5" value="меняет звук и экран" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=1.6;fontColor=#78350F;fontSize=10;" edge="1" parent="1" source="ui" target="settings">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Интерфейс -> GameScene -->
+        <mxCell id="e6" value="старт, pause / resume" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=1.6;fontColor=#78350F;fontSize=10;exitX=0.35;exitY=1;entryX=0.6;entryY=0;" edge="1" parent="1" source="ui" target="gamescene">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- GameScene -> Интерфейс -->
+        <mxCell id="e7" value="события модалок и финала" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#475569;strokeWidth=1.4;dashed=1;fontColor=#334155;fontSize=10;exitX=0.8;exitY=0;entryX=0.65;entryY=1;" edge="1" parent="1" source="gamescene" target="ui">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Настройки -> GameScene -->
+        <mxCell id="e8" value="громкость, zoom, ресайз" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=1.6;fontColor=#78350F;fontSize=10;exitX=0.25;exitY=1;entryX=0.9;entryY=0;" edge="1" parent="1" source="settings" target="gamescene">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1093" y="185" />
+              <mxPoint x="758" y="185" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- GameScene -> Система фаз -->
+        <mxCell id="e9" value="проверка score -&gt; setPhase()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=1.6;fontColor=#78350F;fontSize=10;" edge="1" parent="1" source="gamescene" target="phases">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Система фаз -> Таймеры -->
+        <mxCell id="e10" value="ускоряет спавн" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=1.6;fontColor=#78350F;fontSize=10;" edge="1" parent="1" source="phases" target="timers">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Таймеры -> Враги и объекты (снизу) -->
+        <mxCell id="e11" value="спавн волн, метеоров, магазина" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=1.6;fontColor=#78350F;fontSize=10;exitX=0.5;exitY=1;entryX=0.15;entryY=1;" edge="1" parent="1" source="timers" target="enemies">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="165" y="575" />
+              <mxPoint x="752" y="575" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- GameScene -> Состояние игры -->
+        <mxCell id="e12" value="XP, траты лома, победа/поражение" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=1.6;fontColor=#78350F;fontSize=10;" edge="1" parent="1" source="gamescene" target="state">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Состояние игры -> Интерфейс -->
+        <mxCell id="e13" value="статус кампании и лом" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#475569;strokeWidth=1.4;dashed=1;fontColor=#334155;fontSize=10;exitX=0.3;exitY=0;entryX=0.85;entryY=1;" edge="1" parent="1" source="state" target="ui">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1065" y="200" />
+              <mxPoint x="905" y="200" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- GameScene -> Игрок -->
+        <mxCell id="e14" value="update(), сборка, апгрейды" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=1.6;fontColor=#78350F;fontSize=10;exitX=0.25;exitY=1;entryX=0.6;entryY=0;" edge="1" parent="1" source="gamescene" target="player">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- GameScene -> Враги и объекты -->
+        <mxCell id="e15" value="update(), коллизии, урон" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=1.6;fontColor=#78350F;fontSize=10;exitX=0.75;exitY=1;entryX=0.4;entryY=0;" edge="1" parent="1" source="gamescene" target="enemies">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- GameScene -> HudScene -->
+        <mxCell id="e16" value="обновляет HUD и радар" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=1.6;fontColor=#78350F;fontSize=10;exitX=1;exitY=0.75;entryX=0.5;entryY=0;" edge="1" parent="1" source="gamescene" target="hudscene">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="860" y="311" />
+              <mxPoint x="860" y="375" />
+              <mxPoint x="1215" y="375" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Игрок <-> Враги и объекты -->
+        <mxCell id="e17" value="выстрелы и подбор" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=1.6;fontColor=#78350F;fontSize=10;" edge="1" parent="1" source="player" target="enemies">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Враги -> Эффекты -->
+        <mxCell id="e18" value="взрывы и частицы" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#475569;strokeWidth=1.4;fontColor=#334155;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="enemies" target="fx">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Игрок -> Эффекты -->
+        <mxCell id="e19" value="выхлоп и шлейфы" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#475569;strokeWidth=1.4;fontColor=#334155;fontSize=10;exitX=0.8;exitY=1;entryX=0.2;entryY=0;" edge="1" parent="1" source="player" target="fx">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="588" y="560" />
+              <mxPoint x="810" y="560" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Модальные окна -> Состояние игры (справа) -->
+        <mxCell id="e20" value="сохраняет сборку, покупки, моды" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=1.6;fontColor=#78350F;fontSize=10;exitX=1;exitY=0.75;entryX=0.95;entryY=1;" edge="1" parent="1" source="modals" target="state">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="720" y="689" />
+              <mxPoint x="720" y="760" />
+              <mxPoint x="1365" y="760" />
+              <mxPoint x="1365" y="360" />
+              <mxPoint x="1293" y="360" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Модальные окна -> Игрок -->
+        <mxCell id="e21" value="передаёт сборку и ракеты" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=1.6;fontColor=#78350F;fontSize=10;exitX=0.4;exitY=0;entryX=0.45;entryY=1;" edge="1" parent="1" source="modals" target="player">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
