@@ -114,6 +114,8 @@ export interface DebrisParticle {
   vr?: number;
   alpha: number;
   decay: number;
+  scaleVel?: number;
+  pooledKey?: string;
 }
 
 /**
@@ -140,6 +142,7 @@ export interface CosmicStar {
   twinkleSpeed: number;
   twinkleOffset: number;
   layer: number;
+  parallax?: number;
 }
 
 /**
@@ -159,6 +162,12 @@ export interface Meteor {
   sizeCategory: 'small' | 'medium' | 'large' | 'giant';
   isIndestructible?: boolean;
   isBoundary?: boolean;
+  deformX?: number;
+  deformY?: number;
+  deformVx?: number;
+  deformVy?: number;
+  enemyDeformCooldown?: number;
+  enemySparkCooldown?: number;
 }
 
 /**
@@ -191,6 +200,9 @@ export interface SpaceStation {
   scrapReward?: number;
   explosionRadius: number;
   explosionDamage: number;
+  isDying?: boolean;
+  dyingTimer?: number;
+  dyingSubExplosionTimer?: number;
 }
 
 /**
@@ -200,6 +212,8 @@ export interface ScrapPickup {
   sprite: Phaser.GameObjects.Sprite;
   x: number;
   y: number;
+  prevX?: number;
+  prevY?: number;
   vx: number;
   vy: number;
   value: number;

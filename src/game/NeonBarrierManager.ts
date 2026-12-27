@@ -15,6 +15,14 @@ interface NebulaGasMist {
   pulseTimer: number;
 }
 
+interface BorderImpactRipple {
+  x: number;
+  y: number;
+  edge: 'left' | 'right' | 'top' | 'bottom';
+  life: number;
+  maxLife: number;
+}
+
 /**
  * Менеджер границы сектора из космических туманностей:
  * - Заменяет красные лазерные линии стильным плотным поясом космических туманностей
@@ -27,6 +35,7 @@ export class NeonBarrierManager {
   private graphics: Phaser.GameObjects.Graphics;
   private nebulaSprites: Phaser.GameObjects.Image[] = [];
   private gasMists: NebulaGasMist[] = [];
+  private borderRipples: BorderImpactRipple[] = [];
 
   // Границы безопасного сектора (внутри пояса туманностей)
   public readonly minX = 130;
@@ -164,18 +173,9 @@ export class NeonBarrierManager {
       spawnCloud(c.x, c.y, 3.2, 0.85);
     }
 
-    // Статическая геометрия кромки туманностей — в update() меняется только alpha
-    const w = maxX - minX;
-    const h = maxY - minY;
-    this.graphics.clear();
-    this.graphics.lineStyle(24, 0xa855f7, 0.35);
-    this.graphics.strokeRect(minX, minY, w, h);
-    this.graphics.lineStyle(10, 0x06b6d4, 0.55);
-    this.graphics.strokeRect(minX, minY, w, h);
-    this.graphics.lineStyle(2, 0xe0e7ff, 0.7);
-    this.graphics.strokeRect(minX, minY, w, h);
-
     // 6. Парящие мерцающие микрочастицы туманности вдоль периметра
+    this.graphics.clear();
+    this.graphics.setVisible(false);
     const mistColors = [0xc084fc, 0x38bdf8, 0xa855f7, 0x67e8f9];
     const mistCount = 30;
     for (let i = 0; i < mistCount; i++) {
@@ -218,9 +218,9 @@ export class NeonBarrierManager {
   }
 
   /**
-   * Обновление свечения туманности, отсечения вне камеры и дрейфа видимых микрочастиц газа
+   * Обновление свечения туманности, реактивных границ сектора и дрейфа видимых микрочастиц газа
    */
-  public update(seconds: number): void {
+  public update(seconds: number, playerX?: number, playerY?: number): void {
     this.animTimer += seconds;
     if (this.contactCooldown > 0) {
       this.contactCooldown -= seconds;
@@ -233,17 +233,121 @@ export class NeonBarrierManager {
     const viewTop = view ? view.y : 0;
     const viewBottom = view ? view.bottom : MAP_HEIGHT;
 
-    const nearBorder =
-      viewLeft <= this.minX + 120 ||
-      viewRight >= this.maxX - 120 ||
-      viewTop <= this.minY + 120 ||
-      viewBottom >= this.maxY - 120;
+    const refX = playerX ?? (view ? view.centerX : MAP_WIDTH / 2);
+    const refY = playerY ?? (view ? view.centerY : MAP_HEIGHT / 2);
 
-    // Пульсация мягкого свечения внутренней кромки туманностей (без перерисовки геометрии)
-    if (nearBorder) {
-      const pulse = Math.sin(this.animTimer * 1.8);
+    const proxRange = 360;
+    const leftProx = Phaser.Math.Clamp(1 - (refX - this.minX) / proxRange, 0, 1);
+    const rightProx = Phaser.Math.Clamp(1 - (this.maxX - refX) / proxRange, 0, 1);
+    const topProx = Phaser.Math.Clamp(1 - (refY - this.minY) / proxRange, 0, 1);
+    const bottomProx = Phaser.Math.Clamp(1 - (this.maxY - refY) / proxRange, 0, 1);
+
+    for (let r = this.borderRipples.length - 1; r >= 0; r--) {
+      this.borderRipples[r].life -= seconds;
+      if (this.borderRipples[r].life <= 0) {
+        this.borderRipples.splice(r, 1);
+      }
+    }
+
+    const hasBorderFx =
+      leftProx > 0.02 ||
+      rightProx > 0.02 ||
+      topProx > 0.02 ||
+      bottomProx > 0.02 ||
+      this.borderRipples.length > 0;
+
+    if (hasBorderFx) {
       this.graphics.setVisible(true);
-      this.graphics.setAlpha(0.22 + pulse * 0.08);
+      this.graphics.setAlpha(1);
+      this.graphics.clear();
+
+      const pulse = 0.78 + Math.sin(this.animTimer * 4.5) * 0.22;
+      const drawReactiveEdge = (
+        x1: number,
+        y1: number,
+        x2: number,
+        y2: number,
+        prox: number,
+        isVertical: boolean,
+        focusCoord: number,
+      ) => {
+        if (prox <= 0.02) return;
+        const intensity = prox * pulse;
+        // Общая кромка
+        this.graphics.lineStyle(18, 0xa855f7, 0.2 * intensity);
+        this.graphics.lineBetween(x1, y1, x2, y2);
+        this.graphics.lineStyle(6, 0x06b6d4, 0.45 * intensity);
+        this.graphics.lineBetween(x1, y1, x2, y2);
+        this.graphics.lineStyle(2, 0xe0e7ff, 0.7 * intensity);
+        this.graphics.lineBetween(x1, y1, x2, y2);
+
+        // Локальная яркая энергетическая дуга напротив корабля
+        const span = 140 + prox * 120;
+        const segStart = isVertical
+          ? Math.max(this.minY, focusCoord - span)
+          : Math.max(this.minX, focusCoord - span);
+        const segEnd = isVertical
+          ? Math.min(this.maxY, focusCoord + span)
+          : Math.min(this.maxX, focusCoord + span);
+        this.graphics.lineStyle(3.2, 0x67e8f9, 0.85 * prox);
+        if (isVertical) {
+          this.graphics.lineBetween(x1, segStart, x1, segEnd);
+        } else {
+          this.graphics.lineBetween(segStart, y1, segEnd, y1);
+        }
+      };
+
+      drawReactiveEdge(
+        this.minX,
+        Math.max(this.minY, viewTop - 80),
+        this.minX,
+        Math.min(this.maxY, viewBottom + 80),
+        leftProx,
+        true,
+        refY,
+      );
+      drawReactiveEdge(
+        this.maxX,
+        Math.max(this.minY, viewTop - 80),
+        this.maxX,
+        Math.min(this.maxY, viewBottom + 80),
+        rightProx,
+        true,
+        refY,
+      );
+      drawReactiveEdge(
+        Math.max(this.minX, viewLeft - 80),
+        this.minY,
+        Math.min(this.maxX, viewRight + 80),
+        this.minY,
+        topProx,
+        false,
+        refX,
+      );
+      drawReactiveEdge(
+        Math.max(this.minX, viewLeft - 80),
+        this.maxY,
+        Math.min(this.maxX, viewRight + 80),
+        this.maxY,
+        bottomProx,
+        false,
+        refX,
+      );
+
+      // Волны контакта с барьером
+      for (const ripple of this.borderRipples) {
+        const t = 1 - ripple.life / ripple.maxLife;
+        const alpha = (1 - t) * 0.9;
+        const spread = 24 + t * 95;
+        this.graphics.lineStyle(2.5, 0x67e8f9, alpha);
+        if (ripple.edge === 'left' || ripple.edge === 'right') {
+          this.graphics.lineBetween(ripple.x, ripple.y - spread, ripple.x, ripple.y + spread);
+        } else {
+          this.graphics.lineBetween(ripple.x - spread, ripple.y, ripple.x + spread, ripple.y);
+        }
+        this.graphics.lineStyle(1.8, 0xc084fc, alpha * 0.8);
+        this.graphics.strokeCircle(ripple.x, ripple.y, 12 + t * 44);
+      }
     } else {
       this.graphics.setVisible(false);
     }
@@ -291,26 +395,46 @@ export class NeonBarrierManager {
   public clampPlayer(player: PlayerShip, particleManager?: ParticleManager): void {
     const margin = 24;
     let hitNebula = false;
+    let hitEdge: BorderImpactRipple['edge'] | null = null;
+    let hitX = player.shipSprite.x;
+    let hitY = player.shipSprite.y;
 
     if (player.shipSprite.x < this.minX + margin) {
-      player.shipSprite.x = this.minX + margin;
+      player.shipSprite.x = this.minX + margin + 2;
       hitNebula = true;
+      hitEdge = 'left';
+      hitX = this.minX;
     } else if (player.shipSprite.x > this.maxX - margin) {
-      player.shipSprite.x = this.maxX - margin;
+      player.shipSprite.x = this.maxX - margin - 2;
       hitNebula = true;
+      hitEdge = 'right';
+      hitX = this.maxX;
     }
 
     if (player.shipSprite.y < this.minY + margin) {
-      player.shipSprite.y = this.minY + margin;
+      player.shipSprite.y = this.minY + margin + 2;
       hitNebula = true;
+      hitEdge = 'top';
+      hitY = this.minY;
     } else if (player.shipSprite.y > this.maxY - margin) {
-      player.shipSprite.y = this.maxY - margin;
+      player.shipSprite.y = this.maxY - margin - 2;
       hitNebula = true;
+      hitEdge = 'bottom';
+      hitY = this.maxY;
     }
 
     if (hitNebula && this.contactCooldown <= 0) {
       this.contactCooldown = 0.28;
       soundFx.playNebulaContact();
+      if (hitEdge) {
+        this.borderRipples.push({
+          x: hitX,
+          y: hitY,
+          edge: hitEdge,
+          life: 0.35,
+          maxLife: 0.35,
+        });
+      }
       if (particleManager) {
         particleManager.spawnNebulaContact(player.shipSprite.x, player.shipSprite.y);
       }

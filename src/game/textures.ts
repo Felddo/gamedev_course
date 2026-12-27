@@ -10,6 +10,8 @@ export function ensureGameTextures(scene: Phaser.Scene): void {
   }
 
   createSparkParticleTexture(scene);
+  createExplosionFlashTextures(scene);
+  createRockChipParticleTexture(scene);
   createFireTrailPatchTexture(scene);
   createShieldAuraTexture(scene);
   createEnemyBulletTexture(scene);
@@ -17,13 +19,58 @@ export function ensureGameTextures(scene: Phaser.Scene): void {
 }
 
 /**
- * Частица звездной пыли, искр попаданий и взрывов.
+ * Частица звездной пыли, искр попаданий и взрывов (с отступом 1px от краёв для ровного круга).
  */
 function createSparkParticleTexture(scene: Phaser.Scene): void {
   const g = scene.make.graphics({ x: 0, y: 0 });
   g.fillStyle(0xffffff, 1);
-  g.fillCircle(4, 4, 4);
-  g.generateTexture('spark_particle', 8, 8);
+  g.fillCircle(5, 5, 4);
+  g.generateTexture('spark_particle', 10, 10);
+  g.destroy();
+}
+
+/**
+ * Круглые текстуры вспышки и ударного кольца для оптимизированного пула взрывов.
+ */
+function createExplosionFlashTextures(scene: Phaser.Scene): void {
+  const size = 64;
+  const half = size / 2;
+
+  const flashCanvas = scene.textures.createCanvas('explosion_flash_circle', size, size);
+  if (flashCanvas) {
+    const ctx = flashCanvas.context;
+    const grad = ctx.createRadialGradient(half, half, 2, half, half, half - 2);
+    grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    grad.addColorStop(0.5, 'rgba(255, 255, 255, 0.88)');
+    grad.addColorStop(0.82, 'rgba(255, 255, 255, 0.32)');
+    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+    flashCanvas.refresh();
+  }
+
+  const ringCanvas = scene.textures.createCanvas('explosion_ring_circle', size, size);
+  if (ringCanvas) {
+    const ctx = ringCanvas.context;
+    const grad = ctx.createRadialGradient(half, half, half * 0.35, half, half, half - 2);
+    grad.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+    grad.addColorStop(0.55, 'rgba(255, 255, 255, 0.35)');
+    grad.addColorStop(0.82, 'rgba(255, 255, 255, 0.92)');
+    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+    ringCanvas.refresh();
+  }
+}
+
+/**
+ * Осколок породы / обшивки для пула частиц без аллокации Rectangle-объектов.
+ */
+function createRockChipParticleTexture(scene: Phaser.Scene): void {
+  const g = scene.make.graphics({ x: 0, y: 0 });
+  g.fillStyle(0xffffff, 1);
+  g.fillRect(0, 0, 6, 6);
+  g.generateTexture('rock_chip_particle', 6, 6);
   g.destroy();
 }
 

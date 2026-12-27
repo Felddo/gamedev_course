@@ -199,13 +199,14 @@ export class ShopModal {
     grid.innerHTML = '';
     const scrap = opts.getScrap();
 
-    for (const offer of opts.offers) {
+    opts.offers.forEach((offer, idx) => {
       const rarityInfo = MISSILE_RARITY_CONFIG[offer.rarity];
       const isPurchased = opts.purchasedIds.has(offer.id);
       const canAfford = scrap >= offer.price;
 
       const card = document.createElement('div');
       card.className = `shop-missile-card rarity-${offer.rarity}${isPurchased ? ' purchased' : ''}`;
+      card.style.setProperty('--shop-delay', `${idx * 65}ms`);
       card.style.setProperty('--rarity-border', rarityInfo.borderColor);
       card.style.setProperty('--rarity-glow', rarityInfo.glowColor);
       card.style.setProperty('--rarity-badge-bg', rarityInfo.badgeBg);
@@ -244,13 +245,16 @@ export class ShopModal {
           const ok = this.options.onBuy(offer);
           if (ok) {
             soundFx.playUpgradeSelect();
-            this.close();
+            this.updateScrapDisplay();
+            this.renderCards();
+            this.renderPartLimitCards();
+            this.setNotice(`Установлена ракета «${offer.name}» ✓`, false);
           }
         });
       }
 
       grid.appendChild(card);
-    }
+    });
   }
 
   private renderPartLimitCards(): void {
@@ -261,12 +265,13 @@ export class ShopModal {
     grid.innerHTML = '';
     const scrap = opts.getScrap();
 
-    for (const part of PART_LIMIT_OFFERS) {
+    PART_LIMIT_OFFERS.forEach((part, idx) => {
       const isUpgraded = campaignManager.isShipPartLimitUpgraded(part.category);
       const canAfford = scrap >= part.price;
 
       const card = document.createElement('div');
       card.className = `shop-part-card${isUpgraded ? ' upgraded' : ''}`;
+      card.style.setProperty('--shop-delay', `${(idx + 3) * 55}ms`);
       card.style.setProperty('--part-accent', part.accentColor);
 
       const btnLabel = isUpgraded ? 'УЛУЧШЕНО ✓' : `⚙ ${part.price}`;
@@ -306,7 +311,7 @@ export class ShopModal {
       }
 
       grid.appendChild(card);
-    }
+    });
   }
 }
 

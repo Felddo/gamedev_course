@@ -111,6 +111,7 @@ export class GameScene extends Phaser.Scene {
   public isMissionWon = false;
   private isCollectingLootBeforeVictory = false;
   public currentMission: CampaignMission | null = null;
+  private hitStopTimer = 0;
 
   // Режим главного меню
   public isMenuMode = true;
@@ -228,6 +229,11 @@ export class GameScene extends Phaser.Scene {
         },
       );
     };
+    this.playerShip.onHealed = (healedAmount) => {
+      if (!this.isMenuMode && !this.isGameOver && healedAmount > 0) {
+        this.particleManager?.spawnHealNumber(this.playerShip.x, this.playerShip.y, healedAmount);
+      }
+    };
 
     // 4. Оружейная система и менеджер способностей
     this.weaponSystem = new WeaponSystem(this);
@@ -310,8 +316,16 @@ export class GameScene extends Phaser.Scene {
         this.checkMissionVictory();
       }
     };
-    this.enemyManager.onBossSpawned = (_boss) => {
-      // Окошко фаз убрано, индикация босса отображается на верхней панели HUD
+    this.enemyManager.onBossSpawned = (boss) => {
+      this.particleManager?.spawnBossSpawnEffect(boss.sprite.x, boss.sprite.y);
+      window.dispatchEvent(
+        new CustomEvent('boss-spawned-alert', {
+          detail: { bossName: boss.bossName || 'ФЛАГМАН' },
+        }),
+      );
+    };
+    this.enemyManager.onHitStopRequested = (duration) => {
+      this.hitStopTimer = Math.max(this.hitStopTimer, duration);
     };
 
     // 6. Настройка камеры для слежения за кораблем в пределах ограниченной карты
@@ -338,6 +352,9 @@ export class GameScene extends Phaser.Scene {
 
     // 8.1. Инициализация странствующих космических баз и летающего магазина
     this.spaceStationManager = new SpaceStationManager(this);
+    this.spaceStationManager.onHitStopRequested = (duration) => {
+      this.hitStopTimer = Math.max(this.hitStopTimer, duration);
+    };
     this.spaceStationManager.createInitialStations(2);
     this.flyingShopManager = new FlyingShopManager(this);
 
@@ -484,6 +501,7 @@ export class GameScene extends Phaser.Scene {
     this.isGameOver = false;
     this.isLevelUpModalOpen = false;
     this.isShopModalOpen = false;
+    this.hitStopTimer = 0;
     this.gameOverModalDelayTimer = 0;
     this.pendingGameOverDetail = null;
     this.isMissionWon = false;
@@ -544,6 +562,7 @@ export class GameScene extends Phaser.Scene {
       this.playerShip.levelDamageScaleBonus = campaignManager.getPlayerLevel() * 0.14;
       this.playerShip.setVisible(true);
       this.playerShip.setAutopilot(false);
+      this.playerShip.playWarpIn(this.particleManager);
     }
 
     this.tweens.killTweensOf(this.cameras.main);
@@ -593,6 +612,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.applyCampaignUpgrades();
     this.playerShip.setVisible(true);
+    this.playerShip.playWarpIn(this.particleManager);
     this.cameras.main.centerOn(this.playerShip.x, this.playerShip.y);
     this.updateCameraZoom();
     this.meteorManager.clearMeteorsNear(this.playerShip.x, this.playerShip.y, 750);
@@ -647,7 +667,7 @@ export class GameScene extends Phaser.Scene {
       if (this.nanoRepairKillCounter >= 15) {
         this.nanoRepairKillCounter = 0;
         const repairLvl = campaignManager.getModificationLevel('nano_kill_repair') || 1;
-        this.playerShip.heal(getModificationValue('nano_kill_repair', repairLvl));
+        this.playerShip.heal(getModificationValue('nano_kill_repair', repairLvl), true);
       }
     }
     this.score += scoreGained;
@@ -709,12 +729,18 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
+    if (this.hitStopTimer > 0) {
+      this.hitStopTimer -= seconds;
+      this.particleManager.update(seconds * 0.25);
+      return;
+    }
+
     if (this.isGameOver) {
-      this.neonBarrierManager.update(seconds);
+      this.neonBarrierManager.update(seconds, this.playerShip.x, this.playerShip.y);
       this.particleManager.update(seconds);
       this.atmosphereManager.updateCosmicDust(seconds);
       this.meteorManager.update(seconds, this.cameras.main, this.particleManager);
-      this.spaceStationManager.update(seconds, this.cameras.main);
+      this.spaceStationManager.update(seconds, this.cameras.main, this.particleManager, this.meteorManager, this.playerShip);
       if (this.pendingGameOverDetail) {
         this.gameOverModalDelayTimer -= seconds;
         if (this.gameOverModalDelayTimer <= 0) {
@@ -727,18 +753,18 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (this.isMissionWon) {
-      this.neonBarrierManager.update(seconds);
+      this.neonBarrierManager.update(seconds, this.playerShip.x, this.playerShip.y);
       this.particleManager.update(seconds);
       this.atmosphereManager.updateCosmicAtmosphere(seconds, this.cameras.main);
       this.meteorManager.update(seconds, this.cameras.main, this.particleManager);
-      this.spaceStationManager.update(seconds, this.cameras.main);
+      this.spaceStationManager.update(seconds, this.cameras.main, this.particleManager, this.meteorManager, this.playerShip);
       return;
     }
 
     this.survivalTime += seconds;
 
     // 0. Неоновый лазерный барьер с надписями STOP по краям сектора
-    this.neonBarrierManager.update(seconds);
+    this.neonBarrierManager.update(seconds, this.playerShip.x, this.playerShip.y);
     this.neonBarrierManager.clampPlayer(this.playerShip, this.particleManager);
 
     // Проверка победы в миссии кампании (уничтожены все враги на уровне)
@@ -887,7 +913,7 @@ export class GameScene extends Phaser.Scene {
     );
 
     // 5.3. Движение и попадания по странствующим космическим базам
-    this.spaceStationManager.update(seconds, this.cameras.main);
+    this.spaceStationManager.update(seconds, this.cameras.main, this.particleManager, this.meteorManager, this.playerShip);
     this.spaceStationManager.checkLaserCollisions(
       this.weaponSystem,
       this.particleManager,
@@ -1209,11 +1235,9 @@ export class GameScene extends Phaser.Scene {
     this.enemyManager.clearActiveThreats();
     this.meteorManager.stopSpawning();
 
-    // 2. Победный звуковой эффект и праздничный салют в космосе
+    // 2. Победный звуковой эффект и чистая телепортация корабля в гиперпространство
     soundFx.playUpgradeSelect();
-    this.particleManager.spawnExplosion(this.playerShip.x + 35, this.playerShip.y - 30);
-    this.particleManager.spawnExplosion(this.playerShip.x - 35, this.playerShip.y + 30);
-    this.cameras.main.shake(300, 0.012);
+    this.playerShip.playWarpOut(this.particleManager);
 
     const isBossMission = !!this.currentMission?.isBoss;
     const runId = campaignManager.getRunId();

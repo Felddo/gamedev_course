@@ -31,6 +31,7 @@ export class HudManager {
   private hudGraphics!: Phaser.GameObjects.Graphics;
   private hpLabel!: Phaser.GameObjects.Text;
   private hpBg!: Phaser.GameObjects.Rectangle;
+  private hpGhostBar!: Phaser.GameObjects.Rectangle;
   private hpBarFill!: Phaser.GameObjects.Rectangle;
   private hpOverlayGraphics!: Phaser.GameObjects.Graphics;
   private hpText!: Phaser.GameObjects.Text;
@@ -50,10 +51,14 @@ export class HudManager {
   private xpBarBorder!: Phaser.GameObjects.Rectangle;
   private playerLevelText!: Phaser.GameObjects.Text;
   private lastXpFillWidth = -1;
+  private displayXpRatio = 0;
+  private lastPlayerLevel = -1;
 
-  // Полоса здоровья босса
+  // Полоса здоровья босса и стрелка направления к нему
   private bossBarGraphics!: Phaser.GameObjects.Graphics;
   private bossBarText!: Phaser.GameObjects.Text;
+  private bossGhostRatio = 1;
+  private bossOffscreenGraphics!: Phaser.GameObjects.Graphics;
 
   // Тактический радар (Мини-карта)
   private radarContainer!: Phaser.GameObjects.Container;
@@ -65,12 +70,22 @@ export class HudManager {
   private currentHpBarHeight = 12;
   private currentRadarSize = RADAR_SIZE;
 
-  // Кэш значений текста/стилей для предотвращения лишних перерисовок текстур каждый кадр
+  // Кэш значений текста/стилей и анимации полос
   private textCache = new Map<Phaser.GameObjects.Text, string>();
   private lastHpFillColor = -1;
   private lastHpFillWidth = -1;
+  private lastHpGhostWidth = -1;
+  private hpGhostRatio = 1;
+  private lastKillsCount = -1;
+  private lastScrapCount = -1;
   private lastKillsColor = '';
   private radarUpdateTimer = 0;
+  private lastLowHpState = false;
+  private lastLowHpStrokeApplied = false;
+  private hasBossBarDrawn = false;
+  private hasBossOffscreenDrawn = false;
+  private isPhoneCached = isMobilePhone();
+  private lastUpdateAt = 0;
 
   constructor(width: number, height: number) {
     this.lastWidth = width;
@@ -139,6 +154,9 @@ export class HudManager {
     this.hpBg = this.scene.add.rectangle(0, 0, 140, 12, 0x021c14);
     this.hpBg.setStrokeStyle(1, 0x10b981, 0.85);
     this.hpBg.setOrigin(0, 0.5);
+
+    this.hpGhostBar = this.scene.add.rectangle(0, 0, 140, 12, 0xfef08a, 0.85);
+    this.hpGhostBar.setOrigin(0, 0.5);
 
     this.hpBarFill = this.scene.add.rectangle(0, 0, 140, 12, 0x10b981);
     this.hpBarFill.setOrigin(0, 0.5);
@@ -265,8 +283,9 @@ export class HudManager {
       })
       .setOrigin(1, 0.5);
 
-    // 1.2. Полоска здоровья босса миссии
+    // 1.2. Полоска здоровья босса миссии и указатель босса за экраном
     this.bossBarGraphics = this.scene.add.graphics();
+    this.bossOffscreenGraphics = this.scene.add.graphics();
 
     this.bossBarText = this.scene.add
       .text(0, 0, '', {
@@ -293,6 +312,7 @@ export class HudManager {
     this.hudContainer.add([
       this.hudGraphics,
       this.hpBg,
+      this.hpGhostBar,
       this.hpBarFill,
       this.hpOverlayGraphics,
       this.hpLabel,
@@ -312,6 +332,7 @@ export class HudManager {
       this.playerLevelText,
       this.bossBarGraphics,
       this.bossBarText,
+      this.bossOffscreenGraphics,
       this.radarContainer,
     ]);
 
@@ -328,11 +349,11 @@ export class HudManager {
   }
 
   private getTopBarHeight(): number {
-    return isMobilePhone() ? 44 : 54;
+    return this.isPhoneCached ? 44 : 54;
   }
 
   private getXpBarHeight(): number {
-    return isMobilePhone() ? 16 : 20;
+    return this.isPhoneCached ? 16 : 20;
   }
 
   /**
@@ -485,6 +506,7 @@ export class HudManager {
 
     const barY = Math.round(podY + podH - (isPhone ? 10 : 12));
     this.hpBg.setPosition(hpStartX, barY);
+    this.hpGhostBar.setPosition(hpStartX, barY);
     this.hpBarFill.setPosition(hpStartX, barY);
     this.hpText.setPosition(hpStartX + this.currentHpBarWidth + 5, barY);
     this.hpText.setFontSize(isPhone ? '11px' : (isSmall ? '10px' : '12px'));
@@ -662,6 +684,7 @@ export class HudManager {
   }
 
   public handleResize(width: number, height: number): void {
+    this.isPhoneCached = isMobilePhone();
     this.lastWidth = width;
     this.lastHeight = height;
     this.layoutHud(width);
@@ -755,10 +778,28 @@ export class HudManager {
   ): void {
     if (!this.isVisible || !this.hudContainer) return;
 
-    // 0. Полоска опыта (XP) и уровень игрока
-    const xpRatio = playerXpToNext > 0 ? Phaser.Math.Clamp(playerXp / playerXpToNext, 0, 1) : 1;
+    const nowMs = this.scene?.time.now ?? performance.now();
+    const dt = this.lastUpdateAt > 0 ? Math.min(0.05, (nowMs - this.lastUpdateAt) / 1000) : 0.016;
+    this.lastUpdateAt = nowMs;
+
+    // 0. Плавная полоска опыта (XP) и вспышка при повышении уровня
+    const targetXpRatio = playerXpToNext > 0 ? Phaser.Math.Clamp(playerXp / playerXpToNext, 0, 1) : 1;
+    if (this.lastPlayerLevel !== -1 && playerLevel > this.lastPlayerLevel) {
+      this.displayXpRatio = 0;
+      if (this.scene) {
+        this.playerLevelText.setScale(1.35);
+        this.scene.tweens.add({
+          targets: this.playerLevelText,
+          scale: 1,
+          duration: 320,
+          ease: 'Back.easeOut',
+        });
+      }
+    }
+    this.lastPlayerLevel = playerLevel;
+    this.displayXpRatio = Phaser.Math.Linear(this.displayXpRatio, targetXpRatio, Math.min(1, 12 * dt));
     const barSpanWidth = Math.ceil(this.getLogicalWidth());
-    const xpFillW = Math.max(0, Math.round(barSpanWidth * xpRatio));
+    const xpFillW = Math.max(0, Math.round(barSpanWidth * this.displayXpRatio));
     if (xpFillW !== this.lastXpFillWidth) {
       this.lastXpFillWidth = xpFillW;
       const xpBarH = this.getXpBarHeight();
@@ -767,9 +808,20 @@ export class HudManager {
     }
     this.setTextCached(this.playerLevelText, `УР. ${playerLevel}`);
 
-    // 1. Полоска прочности корабля
+    // 1. Полоска прочности корабля + догоняющая полоска урона (ghost bar)
     const maxHp = this.playerMaxHp > 0 ? this.playerMaxHp : PLAYER_MAX_HP;
     const hpRatio = Phaser.Math.Clamp(playerHp / maxHp, 0, 1);
+    if (hpRatio > this.hpGhostRatio) {
+      this.hpGhostRatio = hpRatio;
+    } else {
+      this.hpGhostRatio = Phaser.Math.Linear(this.hpGhostRatio, hpRatio, Math.min(1, 5.5 * dt));
+    }
+    const ghostW = Math.max(0, Math.round(this.currentHpBarWidth * this.hpGhostRatio));
+    if (ghostW !== this.lastHpGhostWidth) {
+      this.lastHpGhostWidth = ghostW;
+      this.hpGhostBar.setSize(ghostW, this.currentHpBarHeight);
+    }
+
     const fillWidth = Math.max(0, Math.round(this.currentHpBarWidth * hpRatio));
     if (fillWidth !== this.lastHpFillWidth) {
       this.lastHpFillWidth = fillWidth;
@@ -781,8 +833,28 @@ export class HudManager {
       this.lastHpFillColor = hpColor;
       this.hpBarFill.setFillStyle(hpColor);
     }
+    const isLowHp = hpRatio > 0 && hpRatio <= 0.3;
+    if (isLowHp !== this.lastLowHpState) {
+      this.lastLowHpState = isLowHp;
+      window.dispatchEvent(new CustomEvent('player-low-hp', { detail: { isLow: isLowHp } }));
+    }
+    if (isLowHp) {
+      this.lastLowHpStrokeApplied = false;
+      this.hpBg.setStrokeStyle(1.8, 0xef4444, 0.55 + Math.sin(nowMs * 0.012) * 0.45);
+    } else if (!this.lastLowHpStrokeApplied) {
+      this.lastLowHpStrokeApplied = true;
+      this.hpBg.setStrokeStyle(1, 0x10b981, 0.85);
+    }
     const hpPercent = Math.ceil((Math.max(0, playerHp) / PLAYER_MAX_HP) * 100);
     this.setTextCached(this.hpText, `${hpPercent}%`);
+
+    // Подпрыгивание счётчиков целей и металлолома при росте
+    if (this.lastKillsCount !== -1 && killsCount > this.lastKillsCount && this.scene) {
+      this.killsText.setScale(1.18);
+      this.scene.tweens.killTweensOf(this.killsText);
+      this.scene.tweens.add({ targets: this.killsText, scale: 1, duration: 180, ease: 'Quad.easeOut' });
+    }
+    this.lastKillsCount = killsCount;
 
     // 2. Таймер и индикация целей миссии кампании
     if (this.currentMission) {
@@ -819,8 +891,11 @@ export class HudManager {
             this.killsText.setColor(nextColor);
             this.lastKillsColor = nextColor;
           }
-          if (this.bossBarGraphics) this.bossBarGraphics.clear();
-          if (this.bossBarText) this.bossBarText.setVisible(false);
+          if (this.hasBossBarDrawn && this.bossBarGraphics) {
+            this.bossBarGraphics.clear();
+            this.hasBossBarDrawn = false;
+          }
+          if (this.bossBarText?.visible) this.bossBarText.setVisible(false);
         }
       } else {
         const targetKills =
@@ -838,8 +913,11 @@ export class HudManager {
           this.killsText.setColor(nextColor);
           this.lastKillsColor = nextColor;
         }
-        if (this.bossBarGraphics) this.bossBarGraphics.clear();
-        if (this.bossBarText) this.bossBarText.setVisible(false);
+        if (this.hasBossBarDrawn && this.bossBarGraphics) {
+          this.bossBarGraphics.clear();
+          this.hasBossBarDrawn = false;
+        }
+        if (this.bossBarText?.visible) this.bossBarText.setVisible(false);
       }
     } else {
       this.setTextCached(this.timerLabel, 'ВРЕМЯ БОЯ');
@@ -853,12 +931,24 @@ export class HudManager {
         this.killsText.setColor('#ecfdf5');
         this.lastKillsColor = '#ecfdf5';
       }
-      if (this.bossBarGraphics) this.bossBarGraphics.clear();
-      if (this.bossBarText) this.bossBarText.setVisible(false);
+      if (this.hasBossBarDrawn && this.bossBarGraphics) {
+        this.bossBarGraphics.clear();
+        this.hasBossBarDrawn = false;
+      }
+      if (this.bossBarText?.visible) this.bossBarText.setVisible(false);
     }
 
     // 3. Металлолом
+    if (this.lastScrapCount !== -1 && scrapCount > this.lastScrapCount && this.scene) {
+      this.scrapText.setScale(1.22);
+      this.scene.tweens.killTweensOf(this.scrapText);
+      this.scene.tweens.add({ targets: this.scrapText, scale: 1, duration: 200, ease: 'Back.easeOut' });
+    }
+    this.lastScrapCount = scrapCount;
     this.setTextCached(this.scrapText, `${scrapCount}`);
+
+    // 3.5 Указатель направления к боссу, если он за пределами экрана
+    this.renderBossOffscreenIndicator(activeBoss, cam);
 
     // 4. Тактический радар (~20 Гц для экономии CPU/GPU без потери плавности)
     const now = this.scene?.time.now ?? 0;
@@ -868,15 +958,72 @@ export class HudManager {
     }
   }
 
+  private renderBossOffscreenIndicator(
+    activeBoss: EnemyShip | null,
+    cam: Phaser.Cameras.Scene2D.Camera,
+  ): void {
+    if (!this.bossOffscreenGraphics) return;
+    if (this.hasBossOffscreenDrawn) {
+      this.bossOffscreenGraphics.clear();
+      this.hasBossOffscreenDrawn = false;
+    }
+    if (!activeBoss || !activeBoss.sprite?.active || activeBoss.hp <= 0 || !cam?.worldView) return;
+
+    const wv = cam.worldView;
+    const bx = activeBoss.sprite.x;
+    const by = activeBoss.sprite.y;
+    if (bx >= wv.x && bx <= wv.right && by >= wv.y && by <= wv.bottom) {
+      return;
+    }
+    this.hasBossOffscreenDrawn = true;
+
+    const logicalW = this.getLogicalWidth();
+    const logicalH = this.getLogicalHeight();
+    const cx = logicalW / 2;
+    const cy = logicalH / 2;
+    const angle = Math.atan2(by - wv.centerY, bx - wv.centerX);
+    const padX = logicalW * 0.44;
+    const padY = logicalH * 0.38;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const scaleX = Math.abs(cos) > 0.001 ? padX / Math.abs(cos) : Infinity;
+    const scaleY = Math.abs(sin) > 0.001 ? padY / Math.abs(sin) : Infinity;
+    const dist = Math.min(scaleX, scaleY);
+    const ix = Phaser.Math.Clamp(cx + cos * dist, 42, logicalW - 42);
+    const iy = Phaser.Math.Clamp(cy + sin * dist, 110, logicalH - 42);
+
+    const pulse = 0.72 + Math.sin((this.scene?.time.now ?? 0) * 0.01) * 0.28;
+    const tipX = ix + cos * 14;
+    const tipY = iy + sin * 14;
+    const leftX = ix - cos * 8 - sin * 9;
+    const leftY = iy - sin * 8 + cos * 9;
+    const rightX = ix - cos * 8 + sin * 9;
+    const rightY = iy - sin * 8 - cos * 9;
+
+    this.bossOffscreenGraphics.fillStyle(0xef4444, 0.25 * pulse);
+    this.bossOffscreenGraphics.fillCircle(ix, iy, 18);
+    this.bossOffscreenGraphics.fillStyle(0xef4444, 0.95 * pulse);
+    this.bossOffscreenGraphics.lineStyle(2, 0xfef08a, 0.95 * pulse);
+    this.bossOffscreenGraphics.fillTriangle(tipX, tipY, leftX, leftY, rightX, rightY);
+    this.bossOffscreenGraphics.strokeTriangle(tipX, tipY, leftX, leftY, rightX, rightY);
+  }
+
   private renderBossBar(boss: EnemyShip): void {
     if (!this.bossBarGraphics || !this.bossBarText || !this.scene) return;
-    const isPhone = isMobilePhone();
+    this.hasBossBarDrawn = true;
+    const isPhone = this.isPhoneCached;
     const width = this.getLogicalWidth();
     const topBarHeight = this.getTopBarHeight();
     const xpBarHeight = this.getXpBarHeight();
     const barY = topBarHeight + xpBarHeight + 6;
     const barHeight = isPhone ? 15 : 16;
     const bossRatio = Phaser.Math.Clamp(boss.hp / boss.maxHp, 0, 1);
+    if (bossRatio > this.bossGhostRatio) {
+      this.bossGhostRatio = bossRatio;
+    } else {
+      this.bossGhostRatio = Phaser.Math.Linear(this.bossGhostRatio, bossRatio, 0.12);
+    }
+
     const barWidth = Math.round(Math.min(isPhone ? 340 : 460, width - (isPhone ? 20 : 40)));
     const barX = Math.round((width - barWidth) / 2);
 
@@ -886,6 +1033,13 @@ export class HudManager {
     this.bossBarGraphics.fillRect(barX, barY, barWidth, barHeight);
     this.bossBarGraphics.lineStyle(1.5, 0xef4444, 0.95);
     this.bossBarGraphics.strokeRect(barX, barY, barWidth, barHeight);
+
+    // Догоняющая полоска урона (ghost bar)
+    const ghostWidth = Math.round((barWidth - 2) * this.bossGhostRatio);
+    if (ghostWidth > 0) {
+      this.bossBarGraphics.fillStyle(0xfef08a, 0.72);
+      this.bossBarGraphics.fillRect(barX + 1, barY + 1, ghostWidth, barHeight - 2);
+    }
 
     // Заполнение красным градиентом
     const fillWidth = Math.round((barWidth - 2) * bossRatio);
@@ -922,14 +1076,25 @@ export class HudManager {
     const half = this.currentRadarSize / 2;
     const radarRadius = half - 5;
     const scanRadius = RADAR_SCAN_RADIUS;
+    const scanRadiusSq = scanRadius * scanRadius;
 
-    // Сетка радара
+    // Сетка радара и вращающийся луч сканера
     this.radarGraphics.lineStyle(1, 0x064e3b, 0.6);
     this.radarGraphics.strokeCircle(0, 0, radarRadius * 0.35);
     this.radarGraphics.strokeCircle(0, 0, radarRadius * 0.7);
     this.radarGraphics.strokeCircle(0, 0, radarRadius);
     this.radarGraphics.lineBetween(-radarRadius, 0, radarRadius, 0);
     this.radarGraphics.lineBetween(0, -radarRadius, 0, radarRadius);
+
+    const sweepAngle = ((this.scene?.time.now ?? 0) * 0.0022) % (Math.PI * 2);
+    this.radarGraphics.fillStyle(0x10b981, 0.14);
+    this.radarGraphics.beginPath();
+    this.radarGraphics.moveTo(0, 0);
+    this.radarGraphics.arc(0, 0, radarRadius, sweepAngle - 0.45, sweepAngle);
+    this.radarGraphics.closePath();
+    this.radarGraphics.fillPath();
+    this.radarGraphics.lineStyle(1.4, 0x34d399, 0.55);
+    this.radarGraphics.lineBetween(0, 0, Math.cos(sweepAngle) * radarRadius, Math.sin(sweepAngle) * radarRadius);
 
     // Зона видимости камеры
     if (cam && cam.worldView) {
@@ -967,8 +1132,7 @@ export class HudManager {
     for (const station of stations) {
       const dx = station.sprite.x - playerX;
       const dy = station.sprite.y - playerY;
-      const dist = Math.hypot(dx, dy);
-      if (dist <= scanRadius) {
+      if (dx * dx + dy * dy <= scanRadiusSq) {
         const sx = (dx / scanRadius) * radarRadius;
         const sy = (dy / scanRadius) * radarRadius;
         if (targetedStation === station) {
@@ -985,16 +1149,23 @@ export class HudManager {
       }
     }
 
-    // Метки вражеских кораблей (красные)
-    this.radarGraphics.fillStyle(0xef4444, 0.95);
+    // Метки вражеских кораблей (красные) + пульсирующий маркер босса
     for (const enemy of _enemies) {
       const dx = enemy.sprite.x - playerX;
       const dy = enemy.sprite.y - playerY;
-      const dist = Math.hypot(dx, dy);
-      if (dist <= scanRadius) {
+      if (dx * dx + dy * dy <= scanRadiusSq) {
         const ex = (dx / scanRadius) * radarRadius;
         const ey = (dy / scanRadius) * radarRadius;
-        this.radarGraphics.fillCircle(ex, ey, 2.5);
+        if (enemy.isBoss) {
+          const bossPulse = 4.5 + Math.sin((this.scene?.time.now ?? 0) * 0.01) * 1.8;
+          this.radarGraphics.lineStyle(1.6, 0xfef08a, 0.95);
+          this.radarGraphics.strokeCircle(ex, ey, bossPulse);
+          this.radarGraphics.fillStyle(0xef4444, 1);
+          this.radarGraphics.fillCircle(ex, ey, 3.6);
+        } else {
+          this.radarGraphics.fillStyle(0xef4444, 0.95);
+          this.radarGraphics.fillCircle(ex, ey, 2.5);
+        }
       }
     }
 
@@ -1003,8 +1174,7 @@ export class HudManager {
     for (const item of scrapItems) {
       const dx = item.x - playerX;
       const dy = item.y - playerY;
-      const dist = Math.hypot(dx, dy);
-      if (dist <= scanRadius) {
+      if (dx * dx + dy * dy <= scanRadiusSq) {
         const sx = (dx / scanRadius) * radarRadius;
         const sy = (dy / scanRadius) * radarRadius;
         this.radarGraphics.fillCircle(sx, sy, 2.0);

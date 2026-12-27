@@ -48,6 +48,8 @@ export class SpaceStationManager {
   private targetedStation: SpaceStation | null = null;
   private hoveredStation: SpaceStation | null = null;
   private hologramRedrawTimer = 0;
+  private stationUiCache = new WeakMap<SpaceStation, { fillW: number; strokeMode: number }>();
+  public onHitStopRequested?: (duration: number) => void;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -72,6 +74,7 @@ export class SpaceStationManager {
   public updateHover(worldX: number, worldY: number): void {
     let found: SpaceStation | null = null;
     for (const station of this.stations) {
+      if (station.isDying) continue;
       if (this.isPointInsideStation(worldX, worldY, station, 35)) {
         found = station;
         break;
@@ -95,6 +98,7 @@ export class SpaceStationManager {
     canTarget?: (station: SpaceStation) => boolean,
   ): boolean {
     for (const station of this.stations) {
+      if (station.isDying) continue;
       if (this.isPointInsideStation(worldX, worldY, station, 35)) {
         if (this.targetedStation === station) {
           // Отмена стрельбы по базе при повторном нажатии
@@ -159,7 +163,13 @@ export class SpaceStationManager {
   /**
    * Периодический спавн баз вокруг текущей области обзора камеры в бесконечной карте
    */
-  public update(seconds: number, cam: Phaser.Cameras.Scene2D.Camera): void {
+  public update(
+    seconds: number,
+    cam: Phaser.Cameras.Scene2D.Camera,
+    particleManager?: ParticleManager,
+    meteorManager?: MeteorManager,
+    playerShip?: PlayerShip,
+  ): void {
     this.spawnTimer -= seconds;
     if (this.spawnTimer <= 0) {
       this.spawnTimer = Phaser.Math.FloatBetween(this.spawnInterval * 0.8, this.spawnInterval * 1.3);
@@ -183,6 +193,25 @@ export class SpaceStationManager {
 
     for (let i = this.stations.length - 1; i >= 0; i--) {
       const station = this.stations[i];
+
+      // Каскадная детонация перед финальным взрывом станции
+      if (station.isDying) {
+        station.dyingTimer = (station.dyingTimer ?? 0) - seconds;
+        station.dyingSubExplosionTimer = (station.dyingSubExplosionTimer ?? 0) - seconds;
+        if (station.dyingSubExplosionTimer <= 0 && particleManager) {
+          station.dyingSubExplosionTimer = 0.085;
+          const ox = Phaser.Math.Between(-Math.round(station.boundingRadius * 0.6), Math.round(station.boundingRadius * 0.6));
+          const oy = Phaser.Math.Between(-Math.round(station.boundingRadius * 0.6), Math.round(station.boundingRadius * 0.6));
+          particleManager.spawnExplosion(station.sprite.x + ox, station.sprite.y + oy);
+          station.sprite.setTint(0xf87171);
+          soundFx.playHit();
+        }
+        station.sprite.rotation += station.rotationSpeed * 2.5 * seconds;
+        if (station.dyingTimer <= 0 && particleManager && meteorManager && playerShip) {
+          this.destroyStation(i, particleManager, meteorManager, playerShip);
+        }
+        continue;
+      }
 
       // Медленное плавное странствие в космическом пространстве
       station.animPhase += seconds * 0.35;
@@ -224,12 +253,20 @@ export class SpaceStationManager {
       const barHeight = station.barHeight;
       const barY = station.sprite.y - station.boundingRadius - 28;
       const hpRatio = Phaser.Math.Clamp(station.hp / station.maxHp, 0, 1);
-      const currentFillW = Math.max(0, barWidth * hpRatio);
+      const currentFillW = Math.max(0, Math.round(barWidth * hpRatio));
+      let uiCache = this.stationUiCache.get(station);
+      if (!uiCache) {
+        uiCache = { fillW: -1, strokeMode: -1 };
+        this.stationUiCache.set(station, uiCache);
+      }
 
       station.hpBarBg.setPosition(station.sprite.x, barY);
       station.hpBarFill.setPosition(station.sprite.x - barWidth / 2, barY);
-      station.hpBarFill.setSize(currentFillW, barHeight);
-      station.hpBarFill.setVisible(currentFillW > 0);
+      if (uiCache.fillW !== currentFillW) {
+        uiCache.fillW = currentFillW;
+        station.hpBarFill.setSize(currentFillW, barHeight);
+        station.hpBarFill.setVisible(currentFillW > 0);
+      }
 
       // Отрисовка тактической голограммы вокруг станции (только для видимых на экране)
       if (station.hologramRing) {
@@ -294,7 +331,10 @@ export class SpaceStationManager {
           g.lineBetween(station.sprite.x, station.sprite.y + innerDist, station.sprite.x, station.sprite.y + crossDist);
 
           // Подсветка полоски HP базы красной рамкой
-          station.hpBarBg.setStrokeStyle(2.5, 0xef4444, 1.0);
+          if (uiCache.strokeMode !== 2) {
+            uiCache.strokeMode = 2;
+            station.hpBarBg.setStrokeStyle(2.5, 0xef4444, 1.0);
+          }
         } else if (isHovered) {
           // Режим наведения курсора: яркая неоновая подсветка, показывающая интерактивность
           const alpha = 0.65 + Math.sin(station.hologramPhase * 2) * 0.2;
@@ -318,7 +358,10 @@ export class SpaceStationManager {
 
           g.lineStyle(1.2, 0x0284c7, alpha * 0.6);
           g.strokeCircle(station.sprite.x, station.sprite.y, holoR - 10);
-          station.hpBarBg.setStrokeStyle(1.8, 0x38bdf8, 0.95);
+          if (uiCache.strokeMode !== 1) {
+            uiCache.strokeMode = 1;
+            station.hpBarBg.setStrokeStyle(1.8, 0x38bdf8, 0.95);
+          }
         } else {
           // Стандартное фоновое свечение базы
           const alpha = 0.22 + Math.sin(station.hologramPhase) * 0.08;
@@ -342,7 +385,10 @@ export class SpaceStationManager {
 
           g.lineStyle(1, 0x0ea5e9, alpha * 0.45);
           g.strokeCircle(station.sprite.x, station.sprite.y, holoR - 14);
-          station.hpBarBg.setStrokeStyle(1.5, 0x475569, 0.95);
+          if (uiCache.strokeMode !== 0) {
+            uiCache.strokeMode = 0;
+            station.hpBarBg.setStrokeStyle(1.5, 0x475569, 0.95);
+          }
         }
         }
       }
@@ -595,6 +641,7 @@ export class SpaceStationManager {
 
       for (let s = this.stations.length - 1; s >= 0; s--) {
         const station = this.stations[s];
+        if (station.isDying) continue;
 
         if (laser.hitStations && laser.hitStations.has(station)) {
           continue;
@@ -630,14 +677,9 @@ export class SpaceStationManager {
             weaponSystem.removeLaser(l);
           }
 
-          // Уничтожение базы при потере всего здоровья
+          // Уничтожение базы при потере всего здоровья (с каскадной детонацией)
           if (station.hp <= 0) {
-            this.destroyStation(
-              s,
-              particleManager,
-              meteorManager,
-              playerShip,
-            );
+            this.beginStationDetonation(s, particleManager);
           }
           break;
         }
@@ -654,26 +696,41 @@ export class SpaceStationManager {
     radius: number,
     damage: number,
     particleManager: ParticleManager,
-    meteorManager: MeteorManager,
-    playerShip: PlayerShip,
+    _meteorManager: MeteorManager,
+    _playerShip: PlayerShip,
   ): void {
     for (let s = this.stations.length - 1; s >= 0; s--) {
       const station = this.stations[s];
+      if (station.isDying) continue;
       if (this.isPointInsideStation(x, y, station, radius)) {
         station.hp -= damage;
         station.sprite.setTint(0xf97316);
         station.isHitFlash = 0.06;
 
         if (station.hp <= 0) {
-          this.destroyStation(
-            s,
-            particleManager,
-            meteorManager,
-            playerShip,
-          );
+          this.beginStationDetonation(s, particleManager);
         }
       }
     }
+  }
+
+  private beginStationDetonation(index: number, particleManager: ParticleManager): void {
+    const station = this.stations[index];
+    if (!station || station.isDying) return;
+    station.isDying = true;
+    station.hp = 0;
+    station.dyingTimer = 0.28;
+    station.dyingSubExplosionTimer = 0;
+    station.hpBarFill.setVisible(false);
+    station.hpBarBg.setVisible(false);
+    station.hologramRing?.setVisible(false);
+    if (this.targetedStation === station) {
+      this.targetedStation = null;
+    }
+    if (this.hoveredStation === station) {
+      this.hoveredStation = null;
+    }
+    particleManager.spawnExplosion(station.sprite.x, station.sprite.y);
   }
 
   /**
@@ -697,10 +754,19 @@ export class SpaceStationManager {
     const expDamage = station.explosionDamage;
 
     soundFx.playExplosion();
+    this.onHitStopRequested?.(0.045);
     this.scene.cameras.main.shake(360, 0.018);
 
     // Колоссальный взрыв станции без начисления опыта
     particleManager.spawnStationMegaExplosion(sx, sy, expRadius, 0);
+    particleManager.spawnEnemyDebris(
+      sx,
+      sy,
+      station.sprite.texture?.key || 'space_station_spaceStation_018',
+      station.sprite.rotation,
+      station.scale,
+      true,
+    );
 
     // При взрыве со станции выпадает металлолом (валюта)
     if (this.scrapManager) {
@@ -718,6 +784,7 @@ export class SpaceStationManager {
         meteor.hp -= expDamage;
         meteor.sprite.setTint(0xffffff);
         meteor.isHitFlash = 0.12;
+        meteorManager.applyImpactDeformation(meteor, sx, sy, 0.3);
         particleManager.spawnExplosion(meteor.sprite.x, meteor.sprite.y);
 
         if (meteor.hp <= 0) {

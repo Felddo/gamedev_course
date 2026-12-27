@@ -9,6 +9,10 @@ import { soundFx } from './audio';
 import { CampaignMission } from './campaign/types';
 
 const METEOR_TEXTURES = ['meteor_001', 'meteor_002', 'meteor_003', 'meteor_004'];
+const ENEMY_DEFORM_COOLDOWN = 1.5;
+const ENEMY_SPARK_COOLDOWN = 0.22;
+const METEOR_DESPAWN_DIST_SQ = 2400 * 2400;
+const METEOR_TRAIL_DIST_SQ = 1600 * 1600;
 
 /**
  * Менеджер метеоритов: периодический спавн астероидов различных размеров,
@@ -135,6 +139,48 @@ export class MeteorManager {
       // Свободное вращение в невесомости
       sprite.rotation += m.angularVelocity * seconds;
 
+      // Пружинная деформация метеорита после столкновения
+      if (
+        (m.deformX && Math.abs(m.deformX) > 0.001) ||
+        (m.deformY && Math.abs(m.deformY) > 0.001) ||
+        (m.deformVx && Math.abs(m.deformVx) > 0.001) ||
+        (m.deformVy && Math.abs(m.deformVy) > 0.001)
+      ) {
+        const stiffness = 240;
+        const damping = 13;
+        let dx = m.deformX ?? 0;
+        let dy = m.deformY ?? 0;
+        let dvx = m.deformVx ?? 0;
+        let dvy = m.deformVy ?? 0;
+
+        dvx += (-dx * stiffness - dvx * damping) * seconds;
+        dvy += (-dy * stiffness - dvy * damping) * seconds;
+        dx = Phaser.Math.Clamp(dx + dvx * seconds, -0.36, 0.36);
+        dy = Phaser.Math.Clamp(dy + dvy * seconds, -0.36, 0.36);
+
+        if (Math.abs(dx) < 0.0015 && Math.abs(dvx) < 0.01 && Math.abs(dy) < 0.0015 && Math.abs(dvy) < 0.01) {
+          m.deformX = 0;
+          m.deformY = 0;
+          m.deformVx = 0;
+          m.deformVy = 0;
+          sprite.setScale(m.scale, m.scale);
+        } else {
+          m.deformX = dx;
+          m.deformY = dy;
+          m.deformVx = dvx;
+          m.deformVy = dvy;
+          sprite.setScale(m.scale * (1 + dx), m.scale * (1 + dy));
+        }
+      }
+
+      // Охлаждение деформации и искр при частых столкновениях с врагами
+      if (m.enemyDeformCooldown && m.enemyDeformCooldown > 0) {
+        m.enemyDeformCooldown = Math.max(0, m.enemyDeformCooldown - seconds);
+      }
+      if (m.enemySparkCooldown && m.enemySparkCooldown > 0) {
+        m.enemySparkCooldown = Math.max(0, m.enemySparkCooldown - seconds);
+      }
+
       // Эффект вспышки при попадании
       if (m.isHitFlash > 0) {
         m.isHitFlash -= seconds;
@@ -143,22 +189,22 @@ export class MeteorManager {
         }
       }
 
-      // Частицы космической пыли и искр в хвосте летящего метеорита
+      const camDx = sprite.x - camCenterX;
+      const camDy = sprite.y - camCenterY;
+      const distToCamSq = camDx * camDx + camDy * camDy;
+
+      // Частицы космической пыли и искр в хвосте летящего метеорита (только рядом с камерой)
       m.trailTimer -= seconds;
       if (m.trailTimer <= 0) {
         const visualScale = m.radius / 92;
-        m.trailTimer = visualScale > 0.8 ? 0.08 : 0.15;
-        this.emitMeteorTrail(m, particleManager);
+        m.trailTimer = visualScale > 0.8 ? 0.09 : 0.16;
+        if (distToCamSq <= METEOR_TRAIL_DIST_SQ) {
+          this.emitMeteorTrail(m, particleManager);
+        }
       }
 
       // Очистка метеоритов, улетевших далеко за пределы обзора
-      const distToCamera = Phaser.Math.Distance.Between(
-        sprite.x,
-        sprite.y,
-        camCenterX,
-        camCenterY,
-      );
-      if (distToCamera > 2400) {
+      if (distToCamSq > METEOR_DESPAWN_DIST_SQ) {
         sprite.destroy();
         this.meteors.splice(i, 1);
       }
@@ -274,6 +320,12 @@ export class MeteorManager {
       isHitFlash: 0,
       trailTimer: 0.05,
       sizeCategory: category,
+      deformX: 0,
+      deformY: 0,
+      deformVx: 0,
+      deformVy: 0,
+      enemyDeformCooldown: 0,
+      enemySparkCooldown: 0,
     };
 
     this.meteors.push(meteor);
@@ -323,6 +375,7 @@ export class MeteorManager {
         m.sprite.x -= nx * overlap;
         m.sprite.y -= ny * overlap;
         this.reflectMeteor(m, nx, ny);
+        this.applyImpactDeformationByNormal(m, nx, ny, 0.28);
         m.sprite.setTint(0xffffff);
         m.isHitFlash = 0.12;
 
@@ -352,6 +405,38 @@ export class MeteorManager {
     return false;
   }
 
+  public applyImpactDeformation(meteor: Meteor, hitX: number, hitY: number, strength = 0.22): void {
+    const dx = hitX - meteor.sprite.x;
+    const dy = hitY - meteor.sprite.y;
+    const dist = Math.hypot(dx, dy);
+    const { nx, ny } = this.computeCollisionNormal(meteor.sprite.x, meteor.sprite.y, hitX, hitY, dist);
+    this.applyImpactDeformationByNormal(meteor, nx, ny, strength);
+  }
+
+  private applyImpactDeformationByNormal(
+    meteor: Meteor,
+    nx: number,
+    ny: number,
+    strength = 0.22,
+  ): void {
+    const localAngle = Math.atan2(ny, nx) - meteor.sprite.rotation;
+    const lx = Math.cos(localAngle);
+    const ly = Math.sin(localAngle);
+
+    // Сжатие вдоль оси удара и расширение поперёк
+    const impulseX = strength * (ly * ly * 0.78 - lx * lx);
+    const impulseY = strength * (lx * lx * 0.78 - ly * ly);
+
+    meteor.deformX = Phaser.Math.Clamp((meteor.deformX ?? 0) + impulseX * 0.75, -0.34, 0.34);
+    meteor.deformY = Phaser.Math.Clamp((meteor.deformY ?? 0) + impulseY * 0.75, -0.34, 0.34);
+    meteor.deformVx = (meteor.deformVx ?? 0) + impulseX * 5.2;
+    meteor.deformVy = (meteor.deformVy ?? 0) + impulseY * 5.2;
+    meteor.sprite.setScale(
+      meteor.scale * (1 + (meteor.deformX ?? 0)),
+      meteor.scale * (1 + (meteor.deformY ?? 0)),
+    );
+  }
+
   private computeCollisionNormal(
     fromX: number,
     fromY: number,
@@ -369,7 +454,7 @@ export class MeteorManager {
     return { nx: Math.cos(angle), ny: Math.sin(angle) };
   }
 
-  private reflectMeteor(meteor: Meteor, nx: number, ny: number): void {
+  private reflectMeteor(meteor: Meteor, nx: number, ny: number, randomizeSpin = true): void {
     const dot = meteor.vx * nx + meteor.vy * ny;
     if (dot > 0) {
       meteor.vx -= 1.8 * dot * nx;
@@ -379,7 +464,9 @@ export class MeteorManager {
       meteor.vx = -nx * speed;
       meteor.vy = -ny * speed;
     }
-    meteor.angularVelocity = Phaser.Math.FloatBetween(-3.2, 3.2);
+    if (randomizeSpin) {
+      meteor.angularVelocity = Phaser.Math.FloatBetween(-3.2, 3.2);
+    }
   }
 
   /**
@@ -415,6 +502,7 @@ export class MeteorManager {
         m.hp -= damage;
         m.isHitFlash = 0.08;
         m.sprite.setTint(0x7dd3fc);
+        this.applyImpactDeformation(m, projX, projY, 0.11);
         particleManager.spawnHitSparks(m.sprite.x, m.sprite.y);
         if (m.hp <= 0) {
           this.destroyMeteor(mIdx, particleManager, onScoreGained);
@@ -458,21 +546,23 @@ export class MeteorManager {
 
       for (let mIdx = this.meteors.length - 1; mIdx >= 0; mIdx--) {
         const meteor = this.meteors[mIdx];
-        const dist = Phaser.Math.Distance.Between(lx, ly, meteor.sprite.x, meteor.sprite.y);
+        const dx = lx - meteor.sprite.x;
+        const dy = ly - meteor.sprite.y;
+        const hitDist = meteor.radius + 12;
 
-        if (dist < meteor.radius + 12) {
+        if (dx * dx + dy * dy < hitDist * hitDist) {
           // Уничтожаем снаряд и создаем искры удара о камень
-          laser.sprite.destroy();
-          projectiles.splice(pIdx, 1);
+          weaponSystem.removeLaser(pIdx);
 
           this.emitImpactSparks(lx, ly, particleManager);
           soundFx.playHit();
 
-          // Урон метеориту
+          // Урон и деформация метеориту при попадании снаряда
           const damage = laser.damage || 1.5;
           meteor.hp -= damage;
           meteor.isHitFlash = 0.08;
           meteor.sprite.setTint(0xffffff);
+          this.applyImpactDeformation(meteor, lx, ly, 0.16);
 
           if (meteor.hp <= 0) {
             this.destroyMeteor(mIdx, particleManager, onScoreGained);
@@ -541,10 +631,13 @@ export class MeteorManager {
 
       for (let e = enemies.length - 1; e >= 0; e--) {
         const enemy = enemies[e];
-        const dist = Phaser.Math.Distance.Between(meteor.sprite.x, meteor.sprite.y, enemy.sprite.x, enemy.sprite.y);
+        const dx = enemy.sprite.x - meteor.sprite.x;
+        const dy = enemy.sprite.y - meteor.sprite.y;
         const minDist = meteor.radius + enemy.radius;
+        const distSq = dx * dx + dy * dy;
 
-        if (dist <= minDist) {
+        if (distSq <= minDist * minDist) {
+          const dist = Math.sqrt(distSq);
           const { nx, ny } = this.computeCollisionNormal(
             meteor.sprite.x,
             meteor.sprite.y,
@@ -561,10 +654,25 @@ export class MeteorManager {
           enemy.sprite.x += nx * overlap * 0.4;
           enemy.sprite.y += ny * overlap * 0.4;
 
-          // Физический отскок астероида
-          this.reflectMeteor(meteor, nx, ny);
+          const canSpawnSparks = (meteor.enemySparkCooldown ?? 0) <= 0;
 
-          this.emitImpactSparks(enemy.sprite.x, enemy.sprite.y, particleManager);
+          // Физический отскок (без дёргания угловой скорости каждый кадр)
+          this.reflectMeteor(meteor, nx, ny, canSpawnSparks);
+
+          // При частых столкновениях с врагами метеорит не деформируется:
+          // деформация разрешена только при одиночном ударе после паузы,
+          // а каждое повторное касание обновляет защитный таймер.
+          const isAlreadyDeforming =
+            Math.abs(meteor.deformX ?? 0) > 0.02 || Math.abs(meteor.deformY ?? 0) > 0.02;
+          if ((meteor.enemyDeformCooldown ?? 0) <= 0 && !isAlreadyDeforming) {
+            this.applyImpactDeformationByNormal(meteor, nx, ny, 0.2);
+          }
+          meteor.enemyDeformCooldown = ENEMY_DEFORM_COOLDOWN;
+
+          if (canSpawnSparks) {
+            meteor.enemySparkCooldown = ENEMY_SPARK_COOLDOWN;
+            this.emitImpactSparks(enemy.sprite.x, enemy.sprite.y, particleManager);
+          }
           // ВРАГИ НЕ ПОГИБАЮТ И НЕ ПОЛУЧАЮТ УРОНА ОТ АСТЕРОИДОВ
         }
       }
@@ -574,7 +682,7 @@ export class MeteorManager {
   /**
    * Частицы пыли и искр позади летящего астероида или обломка конструкции
    */
-  private emitMeteorTrail(meteor: Meteor, _particleManager: ParticleManager): void {
+  private emitMeteorTrail(meteor: Meteor, particleManager: ParticleManager): void {
     const flightAngle = Math.atan2(meteor.vy, meteor.vx);
     const rearAngle = flightAngle + Math.PI;
 
@@ -585,24 +693,12 @@ export class MeteorManager {
 
     const trailColor = Math.random() < 0.6 ? 0xb45309 : 0x78716c;
 
-    // Пылевые / дымовые частицы
-    const dust = this.scene.add.circle(
+    particleManager.spawnMeteorTrailDust(
       tx + Phaser.Math.Between(-6, 6),
       ty + Phaser.Math.Between(-6, 6),
       Phaser.Math.FloatBetween(2, 4.5) * visualScale,
       trailColor,
-      0.65,
     );
-    dust.setDepth(7);
-
-    this.scene.tweens.add({
-      targets: dust,
-      alpha: 0,
-      scale: 0.2,
-      duration: Phaser.Math.Between(350, 700),
-      ease: 'Quad.easeOut',
-      onComplete: () => dust.destroy(),
-    });
   }
 
   /**
@@ -610,28 +706,7 @@ export class MeteorManager {
    */
   private emitImpactSparks(x: number, y: number, particleManager: ParticleManager): void {
     particleManager.spawnHitSparks(x, y);
-
-    const chipColor = 0xd97706;
-    for (let i = 0; i < 4; i++) {
-      const rockChip = this.scene.add.rectangle(
-        x,
-        y,
-        Phaser.Math.Between(2, 4),
-        Phaser.Math.Between(2, 4),
-        chipColor,
-      );
-      rockChip.setDepth(14);
-
-      this.scene.tweens.add({
-        targets: rockChip,
-        x: x + Phaser.Math.Between(-25, 25),
-        y: y + Phaser.Math.Between(-25, 25),
-        alpha: 0,
-        rotation: Phaser.Math.FloatBetween(-3, 3),
-        duration: Phaser.Math.Between(250, 450),
-        onComplete: () => rockChip.destroy(),
-      });
-    }
+    particleManager.spawnRockChips(x, y, 4);
   }
 
   /**
@@ -644,35 +719,7 @@ export class MeteorManager {
     particleManager: ParticleManager,
   ): void {
     particleManager.spawnExplosion(x, y);
-
-    // Осколки камня или обшивки
-    const chipCount = Math.floor(10 + scale * 12);
-    for (let i = 0; i < chipCount; i++) {
-      const shardSize = Phaser.Math.Between(3, 7) * scale;
-      const shardColor = Math.random() < 0.5 ? 0x92400e : 0x78716c;
-      const shard = this.scene.add.rectangle(
-        x,
-        y,
-        shardSize,
-        shardSize,
-        shardColor,
-      );
-      shard.setDepth(14);
-
-      const angle = Math.random() * Math.PI * 2;
-      const dist = Phaser.Math.Between(40, 160) * scale;
-
-      this.scene.tweens.add({
-        targets: shard,
-        x: x + Math.cos(angle) * dist,
-        y: y + Math.sin(angle) * dist,
-        alpha: 0,
-        rotation: Phaser.Math.FloatBetween(-6, 6),
-        duration: Phaser.Math.Between(400, 850),
-        ease: 'Cubic.easeOut',
-        onComplete: () => shard.destroy(),
-      });
-    }
+    particleManager.spawnMeteorShards(x, y, scale);
   }
 
   public reset(): void {

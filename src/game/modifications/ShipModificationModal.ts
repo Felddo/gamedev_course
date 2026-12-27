@@ -196,6 +196,28 @@ export class ShipModificationModal {
     return barsHtml;
   }
 
+  private attachCardEffects(card: HTMLElement, delayMs: number): void {
+    card.style.setProperty('--card-enter-delay', `${delayMs}ms`);
+
+    card.addEventListener('pointermove', (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      if (card.classList.contains('selected') || card.classList.contains('dimmed') || card.classList.contains('mod-card--locked')) {
+        return;
+      }
+      const rect = card.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const nx = (e.clientX - rect.left) / rect.width - 0.5;
+      const ny = (e.clientY - rect.top) / rect.height - 0.5;
+      card.style.setProperty('--tilt-x', `${(-ny * 8).toFixed(2)}deg`);
+      card.style.setProperty('--tilt-y', `${(nx * 8).toFixed(2)}deg`);
+    });
+
+    card.addEventListener('pointerleave', () => {
+      card.style.setProperty('--tilt-x', '0deg');
+      card.style.setProperty('--tilt-y', '0deg');
+    });
+  }
+
   private renderSelectCards(): void {
     const container = this.cardsContainer;
     if (!container) return;
@@ -247,6 +269,7 @@ export class ShipModificationModal {
         }
       });
 
+      this.attachCardEffects(card, index * 75);
       container.appendChild(card);
     });
   }
@@ -338,6 +361,7 @@ export class ShipModificationModal {
         });
       }
 
+      this.attachCardEffects(card, index * 75);
       container.appendChild(card);
     });
   }
@@ -459,6 +483,7 @@ export class ShipModificationModal {
         }
       });
 
+      this.attachCardEffects(card, index * 75);
       container.appendChild(card);
     });
   }

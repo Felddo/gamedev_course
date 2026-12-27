@@ -148,7 +148,113 @@ const abilitySlotEls = [0, 1, 2].map((i) => ({
   icon: document.getElementById(`ability-icon-${i}`) as HTMLElement | null,
   timer: document.getElementById(`ability-timer-${i}`) as HTMLElement | null,
   lastAbilityId: '' as string,
+  wasReady: false,
+  lastFill: '',
+  lastTimerText: '',
+  lastIsActive: false,
+  lastIsCooling: false,
+  lastAccent: '',
+  lastTitle: '',
 }));
+
+// Виньетка урона, тревога босса и шторка переходов между экранами
+const damageVignette = document.getElementById('damage-vignette') as HTMLElement | null;
+const screenTransitionEl = document.getElementById('screen-transition') as HTMLElement | null;
+const bossAlertBanner = document.getElementById('boss-alert-banner') as HTMLElement | null;
+const bossAlertName = document.getElementById('boss-alert-name') as HTMLElement | null;
+let damageFlashTimer: number | null = null;
+let bossAlertTimer: number | null = null;
+let missionVictoryModalTimer: number | null = null;
+
+function resetDamageVignette(): void {
+  if (damageFlashTimer !== null) {
+    window.clearTimeout(damageFlashTimer);
+    damageFlashTimer = null;
+  }
+  if (damageVignette) {
+    damageVignette.classList.remove('flash', 'low-hp');
+  }
+}
+
+function hideBossAlertBanner(): void {
+  if (bossAlertTimer !== null) {
+    window.clearTimeout(bossAlertTimer);
+    bossAlertTimer = null;
+  }
+  bossAlertBanner?.classList.add('hidden');
+}
+
+function playScreenTransition(midAction: () => void): void {
+  if (!screenTransitionEl) {
+    midAction();
+    return;
+  }
+  screenTransitionEl.classList.add('active');
+  window.setTimeout(() => {
+    midAction();
+    window.requestAnimationFrame(() => {
+      screenTransitionEl.classList.remove('active');
+    });
+  }, 190);
+}
+
+function animateCountUp(
+  el: HTMLElement | null,
+  targetValue: number,
+  prefix = '',
+  suffix = '',
+  durationMs = 680,
+): void {
+  if (!el) return;
+  const finalVal = Math.max(0, Math.round(targetValue));
+  if (finalVal === 0) {
+    el.textContent = `${prefix}0${suffix}`;
+    return;
+  }
+  const start = performance.now();
+  const step = (now: number) => {
+    const t = Math.min(1, (now - start) / durationMs);
+    const eased = 1 - Math.pow(1 - t, 3);
+    const cur = Math.round(finalVal * eased);
+    el.textContent = `${prefix}${cur}${suffix}`;
+    if (t < 1) {
+      window.requestAnimationFrame(step);
+    } else {
+      el.textContent = `${prefix}${finalVal}${suffix}`;
+    }
+  };
+  window.requestAnimationFrame(step);
+}
+
+window.addEventListener('player-damaged', () => {
+  if (!damageVignette) return;
+  damageVignette.classList.remove('flash');
+  void damageVignette.offsetWidth;
+  damageVignette.classList.add('flash');
+  if (damageFlashTimer !== null) window.clearTimeout(damageFlashTimer);
+  damageFlashTimer = window.setTimeout(() => {
+    damageVignette.classList.remove('flash');
+    damageFlashTimer = null;
+  }, 260);
+});
+
+window.addEventListener('player-low-hp', ((e: CustomEvent<{ isLow?: boolean }>) => {
+  if (!damageVignette) return;
+  damageVignette.classList.toggle('low-hp', Boolean(e.detail?.isLow));
+}) as EventListener);
+
+window.addEventListener('boss-spawned-alert', ((e: CustomEvent<{ bossName?: string }>) => {
+  if (!bossAlertBanner) return;
+  if (bossAlertName) {
+    bossAlertName.textContent = `${e.detail?.bossName || 'ФЛАГМАН'} В СЕКТОРЕ`;
+  }
+  bossAlertBanner.classList.remove('hidden');
+  if (bossAlertTimer !== null) window.clearTimeout(bossAlertTimer);
+  bossAlertTimer = window.setTimeout(() => {
+    bossAlertBanner.classList.add('hidden');
+    bossAlertTimer = null;
+  }, 3600);
+}) as EventListener);
 
 const LOCKED_SLOT_ICON_SVG = `
   <svg class="ability-lock-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -357,6 +463,18 @@ function resumeGame(): void {
   }
 }
 
+function resetCampaignAndShipToDefault(): void {
+  campaignManager.resetCampaign();
+  shipBuilderModal.resetToDefaultShip();
+
+  if (phaserGame) {
+    const scene = phaserGame.scene.getScene('GameScene') as GameScene | undefined;
+    if (scene) {
+      scene.activeShipAssembly = null;
+    }
+  }
+}
+
 /**
  * Запуск игры: игра замирает, корабль исчезает и появляется зеленое
  * голографическое окно с возможностью сделать свой корабль
@@ -364,48 +482,52 @@ function resumeGame(): void {
 function launchGame(): void {
   soundFx.playUiClick();
 
-  if (campaignManager.isCampaignCompleted()) {
-    campaignManager.resetCampaign();
-  }
-  updateMenuCampaignInfo();
-
-  // Плавное скрытие главного меню и отображение игрового холста
-  mainMenu.classList.add('hidden');
-  gameContainer?.classList.remove('hidden');
-  dashHud?.classList.add('hidden');
-  modsHudController.setVisible(false);
-  topEscBtn?.classList.add('hidden');
-  modalPause?.classList.add('hidden');
-  hideMissionComplete();
-  hideCampaignComplete();
-  isGamePaused = true;
-  isGameStarted = true;
-  updateJoystickVisibility();
-  checkOrientation();
-
-  hidePhaseAnnouncement();
-
-  if (phaserGame) {
-    if (phaserGame.loop?.started && !phaserGame.loop.running) {
-      phaserGame.loop.wake();
+  playScreenTransition(() => {
+    if (campaignManager.isCampaignCompleted()) {
+      resetCampaignAndShipToDefault();
     }
-    try {
-      phaserGame.scale.refresh();
-      const scene = phaserGame.scene.getScene('GameScene') as GameScene;
-      if (scene) {
-        scene.pauseCombatSessionForBuilder();
+    updateMenuCampaignInfo();
+    resetDamageVignette();
+    hideBossAlertBanner();
+
+    // Плавное скрытие главного меню и отображение игрового холста
+    mainMenu.classList.add('hidden');
+    gameContainer?.classList.remove('hidden');
+    dashHud?.classList.add('hidden');
+    modsHudController.setVisible(false);
+    topEscBtn?.classList.add('hidden');
+    modalPause?.classList.add('hidden');
+    hideMissionComplete();
+    hideCampaignComplete();
+    isGamePaused = true;
+    isGameStarted = true;
+    updateJoystickVisibility();
+    checkOrientation();
+
+    hidePhaseAnnouncement();
+
+    if (phaserGame) {
+      if (phaserGame.loop?.started && !phaserGame.loop.running) {
+        phaserGame.loop.wake();
       }
-    } catch (err) {
-      console.warn('GameScene еще инициализируется, фоновая пауза пропущена:', err);
+      try {
+        phaserGame.scale.refresh();
+        const scene = phaserGame.scene.getScene('GameScene') as GameScene;
+        if (scene) {
+          scene.pauseCombatSessionForBuilder();
+        }
+      } catch (err) {
+        console.warn('GameScene еще инициализируется, фоновая пауза пропущена:', err);
+      }
     }
-  }
 
-  // Появление голографического зеленого окна конструктора корабля
-  shipBuilderModal.open();
+    // Появление голографического зеленого окна конструктора корабля
+    shipBuilderModal.open();
 
-  // Обновление размеров полноэкранного холста
-  window.requestAnimationFrame(() => {
-    phaserGame?.scale.refresh();
+    // Обновление размеров полноэкранного холста
+    window.requestAnimationFrame(() => {
+      phaserGame?.scale.refresh();
+    });
   });
 }
 
@@ -532,38 +654,46 @@ shipBuilderModal.onToggleFullscreen = () => {
  * Возврат в главное меню с отображением menu_bg.jpg и кнопок управления
  */
 function returnToMainMenu(): void {
-  shopModal.close();
-  shipModificationModal.close();
-  shipBuilderModal.close();
-  hideGameOver();
-  hideMissionComplete();
-  hideCampaignComplete();
-  hidePhaseAnnouncement();
-  modalPause?.classList.add('hidden');
-  modalSettings?.classList.add('hidden');
-  modalExit?.classList.add('hidden');
-  isGamePaused = false;
-  isGameStarted = false;
-  updateJoystickVisibility();
-  checkOrientation();
-
-  updateMenuCampaignInfo();
-
-  dashHud?.classList.add('hidden');
-  modsHudController.setVisible(false);
-  topEscBtn?.classList.add('hidden');
-  gameContainer?.classList.add('hidden');
-  mainMenu.classList.remove('hidden');
-
-  if (phaserGame) {
-    const scene = phaserGame.scene.getScene('GameScene') as GameScene;
-    if (scene) {
-      if (scene.scene.isPaused()) {
-        scene.scene.resume();
-      }
-      scene.enterMenuMode();
-    }
+  if (missionVictoryModalTimer !== null) {
+    window.clearTimeout(missionVictoryModalTimer);
+    missionVictoryModalTimer = null;
   }
+  playScreenTransition(() => {
+    resetDamageVignette();
+    hideBossAlertBanner();
+    shopModal.close();
+    shipModificationModal.close();
+    shipBuilderModal.close();
+    hideGameOver();
+    hideMissionComplete();
+    hideCampaignComplete();
+    hidePhaseAnnouncement();
+    modalPause?.classList.add('hidden');
+    modalSettings?.classList.add('hidden');
+    modalExit?.classList.add('hidden');
+    isGamePaused = false;
+    isGameStarted = false;
+    updateJoystickVisibility();
+    checkOrientation();
+
+    updateMenuCampaignInfo();
+
+    dashHud?.classList.add('hidden');
+    modsHudController.setVisible(false);
+    topEscBtn?.classList.add('hidden');
+    gameContainer?.classList.add('hidden');
+    mainMenu.classList.remove('hidden');
+
+    if (phaserGame) {
+      const scene = phaserGame.scene.getScene('GameScene') as GameScene;
+      if (scene) {
+        if (scene.scene.isPaused()) {
+          scene.scene.resume();
+        }
+        scene.enterMenuMode();
+      }
+    }
+  });
 }
 
 window.addEventListener('return-to-menu', () => {
@@ -688,13 +818,11 @@ function handleResetProgress(): void {
   );
   if (!confirmed) return;
 
-  campaignManager.resetCampaign();
-  shipBuilderModal.loadDefaultShipPreset();
+  resetCampaignAndShipToDefault();
 
   if (phaserGame) {
     const scene = phaserGame.scene.getScene('GameScene') as GameScene;
     if (scene) {
-      scene.activeShipAssembly = null;
       scene.startCombatSession();
     }
   }
@@ -1044,9 +1172,11 @@ modalExit?.addEventListener('click', (e) => {
 
 // Управление голографическим окном гибели танка (Game Over)
 function showGameOver(time: string, kills: number, score: number, reason?: string): void {
+  resetDamageVignette();
+  hideBossAlertBanner();
   if (goTime) goTime.textContent = time;
-  if (goKills) goKills.textContent = kills.toString();
-  if (goScore) goScore.textContent = score.toString();
+  animateCountUp(goKills, kills);
+  animateCountUp(goScore, score);
   const descEl = document.getElementById('go-desc');
   if (descEl) {
     if (reason === 'meteor') {
@@ -1125,6 +1255,8 @@ function showMissionComplete(
   nextMission: number,
   scrapBreakdown?: ScrapVictoryBreakdown,
 ): void {
+  resetDamageVignette();
+  hideBossAlertBanner();
   hideGameOver();
   modalPause?.classList.add('hidden');
   isGamePaused = true;
@@ -1136,8 +1268,8 @@ function showMissionComplete(
   if (mcTitle) mcTitle.textContent = `МИССИЯ ${missionId} ВЫПОЛНЕНА`;
   if (mcSubtitle) mcSubtitle.textContent = '';
   if (mcTime) mcTime.textContent = time;
-  if (mcKills) mcKills.textContent = kills.toString();
-  if (mcScore) mcScore.textContent = score.toString();
+  animateCountUp(mcKills, kills);
+  animateCountUp(mcScore, score);
 
   // Выделенное уведомление о разблокировке редких и легендарных деталей верфи
   if (mcUnlockBanner && mcUnlockText) {
@@ -1163,14 +1295,14 @@ function showMissionComplete(
     }
   }
 
-  // Заполнение информации о добытом металлоломе
+  // Заполнение информации о добытом металлоломе (с анимацией накрутки чисел)
   if (scrapBreakdown) {
-    if (mcScrapTotal) mcScrapTotal.textContent = `+${scrapBreakdown.totalEarned}`;
-    if (mcScrapBalance) mcScrapBalance.textContent = scrapBreakdown.newBalance.toString();
+    animateCountUp(mcScrapTotal, scrapBreakdown.totalEarned, '+');
+    animateCountUp(mcScrapBalance, scrapBreakdown.newBalance);
   } else {
     const currentBalance = campaignManager.getScrapBalance();
     if (mcScrapTotal) mcScrapTotal.textContent = '+0';
-    if (mcScrapBalance) mcScrapBalance.textContent = currentBalance.toString();
+    animateCountUp(mcScrapBalance, currentBalance);
   }
 
   const isModReward = campaignManager.isModificationRewardMission(missionId) &&
@@ -1195,6 +1327,8 @@ function hideMissionComplete(): void {
 }
 
 function showCampaignComplete(totalScore: number, scrapBalance?: number): void {
+  resetDamageVignette();
+  hideBossAlertBanner();
   hideGameOver();
   hideMissionComplete();
   modalPause?.classList.add('hidden');
@@ -1204,10 +1338,8 @@ function showCampaignComplete(totalScore: number, scrapBalance?: number): void {
   topEscBtn?.classList.add('hidden');
   updateJoystickVisibility();
 
-  if (ccTotalScore) ccTotalScore.textContent = totalScore.toString();
-  if (ccTotalScrap) {
-    ccTotalScrap.textContent = (scrapBalance ?? campaignManager.getScrapBalance()).toString();
-  }
+  animateCountUp(ccTotalScore, totalScore);
+  animateCountUp(ccTotalScrap, scrapBalance ?? campaignManager.getScrapBalance());
   modalCampaignComplete?.classList.remove('hidden');
   updateMenuCampaignInfo();
 }
@@ -1269,7 +1401,7 @@ function returnToMenuFromCampaignComplete(): void {
 
 function restartCampaignFromBeginning(): void {
   soundFx.playUiClick();
-  campaignManager.resetCampaign();
+  resetCampaignAndShipToDefault();
   hideCampaignComplete();
   updateMenuCampaignInfo();
   launchGame();
@@ -1280,23 +1412,30 @@ btnMcMenu?.addEventListener('click', returnToMenuFromMissionComplete);
 btnCcMenu?.addEventListener('click', returnToMenuFromCampaignComplete);
 btnCcRestart?.addEventListener('click', restartCampaignFromBeginning);
 
-// Слушатель завершения миссии
+// Слушатель завершения миссии (небольшая пауза, чтобы игрок увидел гиперпрыжок корабля)
 window.addEventListener('mission-completed', ((e: CustomEvent) => {
   const detail = e.detail || {};
-  if (detail.isCampaignComplete) {
-    const finalScrap = detail.scrapBreakdown?.newBalance ?? campaignManager.getScrapBalance();
-    showCampaignComplete(detail.totalScore || detail.score || 0, finalScrap);
-  } else {
-    showMissionComplete(
-      detail.missionId || `${detail.sector}-${detail.mission}`,
-      detail.time || '00:00',
-      detail.kills || 0,
-      detail.score || 0,
-      detail.nextSector || 1,
-      detail.nextMission || 1,
-      detail.scrapBreakdown,
-    );
+  if (missionVictoryModalTimer !== null) {
+    window.clearTimeout(missionVictoryModalTimer);
   }
+  missionVictoryModalTimer = window.setTimeout(() => {
+    missionVictoryModalTimer = null;
+    if (!isGameStarted || !mainMenu.classList.contains('hidden')) return;
+    if (detail.isCampaignComplete) {
+      const finalScrap = detail.scrapBreakdown?.newBalance ?? campaignManager.getScrapBalance();
+      showCampaignComplete(detail.totalScore || detail.score || 0, finalScrap);
+    } else {
+      showMissionComplete(
+        detail.missionId || `${detail.sector}-${detail.mission}`,
+        detail.time || '00:00',
+        detail.kills || 0,
+        detail.score || 0,
+        detail.nextSector || 1,
+        detail.nextMission || 1,
+        detail.scrapBreakdown,
+      );
+    }
+  }, 420);
 }) as EventListener);
 
 function updateMenuCampaignInfo(): void {
@@ -1433,25 +1572,34 @@ window.addEventListener('contextmenu', (e) => {
 });
 
 function updateAbilityCircleState(
-  slot: HTMLElement | null,
-  btn: HTMLElement | null,
-  timerEl: HTMLElement | null,
+  ui: (typeof abilitySlotEls)[number],
   activeClass: 'dashing' | 'active',
   isActive: boolean,
   isReady: boolean,
   fillPercent: number,
   timerText: string,
 ): void {
+  const { slot, btn, timer: timerEl } = ui;
   if (!btn) return;
-  const clampedFill = Math.max(0, Math.min(100, fillPercent)).toFixed(1);
+  const clampedFill = isActive || !isReady ? Math.max(0, Math.min(100, fillPercent)).toFixed(1) : '100';
+  const isCooling = !isActive && !isReady;
 
-  slot?.classList.toggle(activeClass, isActive);
-  slot?.classList.toggle('cooling', !isActive && !isReady);
-  btn.classList.toggle(activeClass, isActive);
-  btn.classList.toggle('cooling', !isActive && !isReady);
-  btn.style.setProperty('--ability-fill', isActive || !isReady ? clampedFill : '100');
-
-  if (timerEl) {
+  if (ui.lastIsActive !== isActive) {
+    ui.lastIsActive = isActive;
+    slot?.classList.toggle(activeClass, isActive);
+    btn.classList.toggle(activeClass, isActive);
+  }
+  if (ui.lastIsCooling !== isCooling) {
+    ui.lastIsCooling = isCooling;
+    slot?.classList.toggle('cooling', isCooling);
+    btn.classList.toggle('cooling', isCooling);
+  }
+  if (ui.lastFill !== clampedFill) {
+    ui.lastFill = clampedFill;
+    btn.style.setProperty('--ability-fill', clampedFill);
+  }
+  if (timerEl && ui.lastTimerText !== timerText) {
+    ui.lastTimerText = timerText;
     timerEl.textContent = timerText;
   }
 }
@@ -1482,29 +1630,55 @@ window.addEventListener('ability-hud-state', ((e: CustomEvent<{
     if (!ui || !ui.btn) return;
 
     if (!state.unlocked || !state.abilityId) {
-      ui.slot?.classList.add('is-locked');
-      ui.slot?.classList.remove('cooling', 'active', 'dashing');
-      ui.btn.classList.add('is-locked');
-      ui.btn.classList.remove('cooling', 'active', 'dashing');
-      ui.btn.style.setProperty('--ability-fill', '0');
-      ui.btn.style.removeProperty('--ability-accent');
-      ui.btn.style.removeProperty('--ability-glow');
-      ui.btn.title = `Слот способности ${idx + 1} [${keyLabels[idx]}] (заблокировано)`;
-      if (ui.icon && ui.lastAbilityId !== '__locked__') {
-        ui.icon.innerHTML = LOCKED_SLOT_ICON_SVG;
+      if (ui.lastAbilityId !== '__locked__') {
+        ui.slot?.classList.add('is-locked');
+        ui.slot?.classList.remove('cooling', 'active', 'dashing');
+        ui.btn.classList.add('is-locked');
+        ui.btn.classList.remove('cooling', 'active', 'dashing');
+        ui.btn.style.setProperty('--ability-fill', '0');
+        ui.btn.style.removeProperty('--ability-accent');
+        ui.btn.style.removeProperty('--ability-glow');
+        ui.btn.title = `Слот способности ${idx + 1} [${keyLabels[idx]}] (заблокировано)`;
+        if (ui.icon) {
+          ui.icon.innerHTML = LOCKED_SLOT_ICON_SVG;
+        }
         ui.lastAbilityId = '__locked__';
+        ui.lastFill = '0';
+        ui.lastAccent = '';
+        ui.lastTitle = ui.btn.title;
+        ui.lastIsActive = false;
+        ui.lastIsCooling = false;
       }
-      if (ui.timer) ui.timer.textContent = '';
+      ui.wasReady = false;
+      if (ui.timer && ui.lastTimerText !== '') {
+        ui.lastTimerText = '';
+        ui.timer.textContent = '';
+      }
       return;
     }
 
-    ui.slot?.classList.remove('is-locked');
-    ui.btn.classList.remove('is-locked');
-    if (state.accentColor) {
+    const wasUnlocked = ui.lastAbilityId !== '' && ui.lastAbilityId !== '__locked__';
+    if (wasUnlocked && !ui.wasReady && state.isReady) {
+      ui.btn.classList.remove('just-ready');
+      void ui.btn.offsetWidth;
+      ui.btn.classList.add('just-ready');
+    }
+    ui.wasReady = state.isReady;
+
+    if (ui.lastAbilityId === '' || ui.lastAbilityId === '__locked__') {
+      ui.slot?.classList.remove('is-locked');
+      ui.btn.classList.remove('is-locked');
+    }
+    if (state.accentColor && ui.lastAccent !== state.accentColor) {
+      ui.lastAccent = state.accentColor;
       ui.btn.style.setProperty('--ability-accent', state.accentColor);
       ui.btn.style.setProperty('--ability-glow', `${state.accentColor}88`);
     }
-    ui.btn.title = `${state.name || state.abilityId} [${keyLabels[idx]}]`;
+    const nextTitle = `${state.name || state.abilityId} [${keyLabels[idx]}]`;
+    if (ui.lastTitle !== nextTitle) {
+      ui.lastTitle = nextTitle;
+      ui.btn.title = nextTitle;
+    }
 
     if (ui.icon && ui.lastAbilityId !== state.abilityId && state.iconSvg) {
       ui.icon.innerHTML = state.iconSvg;
@@ -1523,9 +1697,7 @@ window.addEventListener('ability-hud-state', ((e: CustomEvent<{
         : '';
 
     updateAbilityCircleState(
-      ui.slot,
-      ui.btn,
-      ui.timer,
+      ui,
       'active',
       state.isActive,
       state.isReady,
@@ -1688,7 +1860,7 @@ updateMenuCampaignInfo();
     }
   },
   resetCampaign: () => {
-    campaignManager.resetCampaign();
+    resetCampaignAndShipToDefault();
     updateMenuCampaignInfo();
   },
   getState: () => campaignManager.getSaveData(),

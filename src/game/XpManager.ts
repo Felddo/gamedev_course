@@ -25,11 +25,15 @@ export interface XpPickup {
 export class XpManager {
   private scene: Phaser.Scene;
   private items: XpPickup[] = [];
+  private trailGraphics: Phaser.GameObjects.Graphics;
+  private hasDrawnTrails = false;
   public magnetRadiusMultiplier = 1.0;
   private lastPickupSoundAt = 0;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
+    this.trailGraphics = this.scene.add.graphics();
+    this.trailGraphics.setDepth(14.5);
   }
 
   public applyModification(id: string, level = 1): void {
@@ -128,10 +132,18 @@ export class XpManager {
     particleManager?: ParticleManager,
   ): void {
     const MAGNET_RADIUS = 175 * this.magnetRadiusMultiplier;
+    const MAGNET_RADIUS_SQ = MAGNET_RADIUS * MAGNET_RADIUS;
     const COLLECT_RADIUS = 32;
+    const COLLECT_RADIUS_SQ = COLLECT_RADIUS * COLLECT_RADIUS;
+    if (this.hasDrawnTrails) {
+      this.trailGraphics.clear();
+      this.hasDrawnTrails = false;
+    }
 
     for (let i = this.items.length - 1; i >= 0; i--) {
       const item = this.items[i];
+      const prevX = item.x;
+      const prevY = item.y;
 
       if (Math.abs(item.vx) > 0.1 || Math.abs(item.vy) > 0.1) {
         const drag = Math.pow(0.08, seconds);
@@ -142,25 +154,39 @@ export class XpManager {
       }
 
       item.sprite.rotation += item.rotationSpeed * seconds;
+      item.pulseTimer += seconds * 4.8;
+      item.sprite.setScale(item.baseScale * (1 + Math.sin(item.pulseTimer) * 0.11));
 
       const dx = playerX - item.x;
       const dy = playerY - item.y;
-      const dist = Math.hypot(dx, dy);
+      let distSq = dx * dx + dy * dy;
 
-      if (dist <= MAGNET_RADIUS || item.isMagnetized) {
+      if (item.isMagnetized || distSq <= MAGNET_RADIUS_SQ) {
         item.isMagnetized = true;
+        const dist = Math.sqrt(distSq);
         const pullSpeed = Math.min(1150, Math.max(500, 980 - dist * 1.4));
         const step = pullSpeed * seconds;
 
         if (dist > 0.001) {
           item.x += (dx / dist) * step;
           item.y += (dy / dist) * step;
+          const ndx = playerX - item.x;
+          const ndy = playerY - item.y;
+          distSq = ndx * ndx + ndy * ndy;
         }
+
+        const tailX = item.x - (item.x - prevX) * 2.5;
+        const tailY = item.y - (item.y - prevY) * 2.5;
+        this.hasDrawnTrails = true;
+        this.trailGraphics.lineStyle(3.2 * item.baseScale, 0x38bdf8, 0.35);
+        this.trailGraphics.lineBetween(tailX, tailY, item.x, item.y);
+        this.trailGraphics.lineStyle(1.4 * item.baseScale, 0xe0f2fe, 0.85);
+        this.trailGraphics.lineBetween(prevX, prevY, item.x, item.y);
       }
 
       item.sprite.setPosition(item.x, item.y);
 
-      if (dist <= COLLECT_RADIUS) {
+      if (distSq <= COLLECT_RADIUS_SQ) {
         const now = this.scene.time?.now ?? performance.now();
         if (now - this.lastPickupSoundAt >= 65) {
           this.lastPickupSoundAt = now;
@@ -196,6 +222,7 @@ export class XpManager {
 
   public reset(): void {
     this.resetModifications();
+    this.trailGraphics?.clear();
     for (const item of this.items) {
       item.sprite.destroy();
     }
@@ -204,5 +231,6 @@ export class XpManager {
 
   public destroy(): void {
     this.reset();
+    this.trailGraphics?.destroy();
   }
 }

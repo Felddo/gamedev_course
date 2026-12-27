@@ -35,7 +35,7 @@ interface VisualTrailNode {
   alpha: number;
 }
 
-const MAX_TRAIL_NODES = 480;
+const MAX_TRAIL_NODES = 240;
 
 const RARITY_PRIMARY_COLOR: Record<MissileRarityRef, number> = {
   common: 0x38bdf8,
@@ -57,6 +57,9 @@ export class MissileTrailRenderer {
   private scene: Phaser.Scene;
   private graphics: Phaser.GameObjects.Graphics | null = null;
   private nodes: VisualTrailNode[] = [];
+  private nodePool: VisualTrailNode[] = [];
+  private replaceCursor = 0;
+  private hasDrawn = false;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -65,12 +68,22 @@ export class MissileTrailRenderer {
   }
 
   public reset(): void {
-    this.nodes = [];
-    this.graphics?.clear();
+    for (const n of this.nodes) {
+      if (this.nodePool.length < MAX_TRAIL_NODES) {
+        this.nodePool.push(n);
+      }
+    }
+    this.nodes.length = 0;
+    this.replaceCursor = 0;
+    if (this.hasDrawn) {
+      this.graphics?.clear();
+      this.hasDrawn = false;
+    }
   }
 
   public destroy(): void {
     this.reset();
+    this.nodePool.length = 0;
     if (this.graphics) {
       this.graphics.destroy();
       this.graphics = null;
@@ -170,10 +183,34 @@ export class MissileTrailRenderer {
   }
 
   private pushNode(node: VisualTrailNode): void {
+    const slot = this.nodePool.pop() ?? ({} as VisualTrailNode);
+    slot.kind = node.kind;
+    slot.x = node.x;
+    slot.y = node.y;
+    slot.x2 = node.x2;
+    slot.y2 = node.y2;
+    slot.vx = node.vx;
+    slot.vy = node.vy;
+    slot.life = node.life;
+    slot.maxLife = node.maxLife;
+    slot.size = node.size;
+    slot.angle = node.angle;
+    slot.spin = node.spin;
+    slot.color = node.color;
+    slot.coreColor = node.coreColor;
+    slot.alpha = node.alpha;
+
     if (this.nodes.length >= MAX_TRAIL_NODES) {
-      this.nodes.shift();
+      const idx = this.replaceCursor % this.nodes.length;
+      this.replaceCursor = (this.replaceCursor + 1) % MAX_TRAIL_NODES;
+      const evicted = this.nodes[idx];
+      if (this.nodePool.length < MAX_TRAIL_NODES) {
+        this.nodePool.push(evicted);
+      }
+      this.nodes[idx] = slot;
+    } else {
+      this.nodes.push(slot);
     }
-    this.nodes.push(node);
   }
 
   /** 001: Энергетические искры вокруг плазменного следа */
@@ -568,13 +605,28 @@ export class MissileTrailRenderer {
 
   public update(seconds: number): void {
     if (!this.graphics) return;
+    if (this.nodes.length === 0) {
+      if (this.hasDrawn) {
+        this.graphics.clear();
+        this.hasDrawn = false;
+      }
+      return;
+    }
     this.graphics.clear();
+    this.hasDrawn = true;
 
     for (let i = this.nodes.length - 1; i >= 0; i--) {
       const n = this.nodes[i];
       n.life -= seconds;
       if (n.life <= 0) {
-        this.nodes.splice(i, 1);
+        if (this.nodePool.length < MAX_TRAIL_NODES) {
+          this.nodePool.push(n);
+        }
+        const last = this.nodes.length - 1;
+        if (i !== last) {
+          this.nodes[i] = this.nodes[last];
+        }
+        this.nodes.pop();
         continue;
       }
 

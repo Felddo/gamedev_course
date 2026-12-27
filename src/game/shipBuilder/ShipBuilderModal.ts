@@ -3,6 +3,7 @@ import { soundFx } from '../audio';
 import { campaignManager } from '../campaign/CampaignManager';
 import { SavedDroppedPart } from '../campaign/types';
 import { isMobilePhone } from '../deviceUtils';
+import engineFlameUrl from '../../assets/Sprites/Effects/spaceEffects_004.png';
 import {
   getModuleByPartId,
   getModuleRarity,
@@ -467,6 +468,8 @@ export class ShipBuilderModal {
 
   // Analytics: замер времени в конструкторе корабля
   private shipBuilderStartTime: number | null = null;
+  private isLaunching = false;
+  private lastDroppedUid: string | null = null;
 
   // Callbacks
   public onLaunch: ((assembly: CustomShipAssembly) => void) | null = null;
@@ -1164,7 +1167,16 @@ export class ShipBuilderModal {
     this.renderDroppedParts();
     this.updateSelectedToolbar();
     this.persistAssembly();
-    this.persistAssembly();
+  }
+
+  /**
+   * Полный сброс конструктора к дефолтному кораблю и базовым фильтрам при новой кампании
+   */
+  public resetToDefaultShip(): void {
+    this.activeRarityFilter = 'all';
+    this.activeCategoryId = this.catalog[0]?.id || 'body';
+    this.loadDefaultShipPreset();
+    this.render();
   }
 
   /**
@@ -1318,6 +1330,7 @@ export class ShipBuilderModal {
    * Если хотя бы одна деталь стоит отдельно от остальных, вылет в бой строго запрещен.
    */
   public tryLaunch(): boolean {
+    if (this.isLaunching) return false;
     // 1. Проверка связности деталей: если хоть одна деталь стоит отдельно от остальных, в бой зайти нельзя!
     const cohesionCheck = this.validateShipCohesion();
     if (!cohesionCheck.isValid) {
@@ -1341,13 +1354,20 @@ export class ShipBuilderModal {
     }
 
     this.clearDisconnectedMarks();
-    soundFx.playUiClick();
+    soundFx.playSuperTransform();
     this.finishShipBuilderSession();
     const assembly = this.getShipAssembly();
-    this.close();
-    if (this.onLaunch) {
-      this.onLaunch(assembly);
-    }
+
+    this.isLaunching = true;
+    this.centerBayEl?.classList.add('is-launching');
+    window.setTimeout(() => {
+      this.isLaunching = false;
+      this.centerBayEl?.classList.remove('is-launching');
+      this.close();
+      if (this.onLaunch) {
+        this.onLaunch(assembly);
+      }
+    }, 260);
     return true;
   }
 
@@ -1355,6 +1375,8 @@ export class ShipBuilderModal {
    * Открытие модального окна
    */
   public open(): void {
+    this.isLaunching = false;
+    this.centerBayEl?.classList.remove('is-launching');
     if (this.shipBuilderStartTime === null) {
       this.shipBuilderStartTime = Date.now();
     }
@@ -1430,6 +1452,8 @@ export class ShipBuilderModal {
    * Закрытие модального окна
    */
   public close(): void {
+    this.isLaunching = false;
+    this.centerBayEl?.classList.remove('is-launching');
     this.finishShipBuilderSession();
     this.modalEl.classList.add('hidden');
     this.cleanupTouchGhost();
@@ -2019,11 +2043,13 @@ export class ShipBuilderModal {
     };
 
     this.droppedParts.push(newPart);
+    this.lastDroppedUid = uid;
     this.selectPart(uid);
     this.renderLimitsGrid();
     this.renderCategoriesColumn();
     this.renderDroppedParts();
     this.persistAssembly();
+    this.lastDroppedUid = null;
   }
 
   /**
@@ -2378,17 +2404,22 @@ export class ShipBuilderModal {
 
     this.droppedParts.forEach((inst) => {
       const isSelected = inst.uid === this.selectedPartUid;
+      const isJustDropped = inst.uid === this.lastDroppedUid;
       const el = document.createElement('div');
-      el.className = `dropped-part-item ${isSelected ? 'selected' : ''}`;
+      el.className = `dropped-part-item${isSelected ? ' selected' : ''}${isJustDropped ? ' just-dropped' : ''}`;
       el.id = `dropped-${inst.uid}`;
       el.style.left = `${inst.x}px`;
       el.style.top = `${inst.y}px`;
       el.style.zIndex = `${inst.zIndex}`;
 
       const transformStr = `rotate(${inst.rotation}deg) scaleX(${inst.flipX ? -1 : 1})`;
+      const engineFlameHtml = inst.part.category === 'engines'
+        ? `<img class="shipyard-engine-flame" src="${engineFlameUrl}" alt="" draggable="false" aria-hidden="true" />`
+        : '';
 
       el.innerHTML = `
         <div class="dropped-part-wrap" style="transform: ${transformStr};">
+          ${engineFlameHtml}
           <img src="${inst.part.url}" alt="${inst.part.name}" draggable="false" />
           <button class="part-remove-btn" type="button" title="Удалить деталь">✕</button>
         </div>

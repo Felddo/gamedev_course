@@ -42,13 +42,21 @@ export interface EnergyTrailSegment {
 export class WeaponSystem {
   private scene: Phaser.Scene;
   private lasers: LaserProjectile[] = [];
+  private laserSpritePool: Phaser.GameObjects.Sprite[] = [];
   private energyTrails: EnergyTrailSegment[] = [];
   private trailGraphics: Phaser.GameObjects.Graphics | null = null;
+  private hasEnergyTrailsDrawn = false;
   private missileTrailRenderer: MissileTrailRenderer;
   private nextMissileUid = 1;
   private blasterTimer = 0;
   private superMuzzleAlternate = 0;
   private equippedMissileId: string | null = null;
+  private cachedMissileSpec: {
+    textureKey: string;
+    damage: number;
+    typeCode: MissileTypeCodeRef;
+    rarity: MissileRarityRef;
+  } | null = null;
 
   // Характеристики от установленных боевых модулей конструктора
   public bulletDamageBonus = 0;
@@ -83,6 +91,7 @@ export class WeaponSystem {
 
   public setEquippedMissile(missileId?: string | null): void {
     this.equippedMissileId = missileId || null;
+    this.cachedMissileSpec = null;
   }
 
   public getEquippedMissileId(): string | null {
@@ -95,25 +104,56 @@ export class WeaponSystem {
     typeCode: MissileTypeCodeRef;
     rarity: MissileRarityRef;
   } {
+    if (this.cachedMissileSpec) {
+      return this.cachedMissileSpec;
+    }
     const parsed = parseMissileId(this.equippedMissileId);
     if (parsed) {
       const texKey = this.scene.textures.exists(parsed.textureKey)
         ? parsed.textureKey
         : 'player_missile';
-      return {
+      this.cachedMissileSpec = {
         textureKey: texKey,
         damage: parsed.damage,
         typeCode: parsed.typeCode,
         rarity: parsed.rarity,
       };
+      return this.cachedMissileSpec;
     }
     const fallback = parseMissileId(DEFAULT_MISSILE_ID);
-    return {
+    this.cachedMissileSpec = {
       textureKey: 'player_missile',
       damage: fallback ? fallback.damage : BLASTER_DAMAGE,
       typeCode: '010',
       rarity: 'common',
     };
+    return this.cachedMissileSpec;
+  }
+
+  private acquireLaserSprite(x: number, y: number, textureKey: string): Phaser.GameObjects.Sprite {
+    const reused = this.laserSpritePool.pop();
+    if (reused && reused.scene) {
+      reused.setTexture(textureKey);
+      reused.setPosition(x, y);
+      reused.setActive(true);
+      reused.setVisible(true);
+      reused.clearTint();
+      reused.setAlpha(1);
+      reused.setScale(1, 1);
+      reused.setRotation(0);
+      return reused;
+    }
+    return this.scene.add.sprite(x, y, textureKey);
+  }
+
+  private releaseLaserSprite(sprite: Phaser.GameObjects.Sprite): void {
+    if (sprite && sprite.scene && this.laserSpritePool.length < 120) {
+      sprite.setActive(false);
+      sprite.setVisible(false);
+      this.laserSpritePool.push(sprite);
+      return;
+    }
+    sprite?.destroy();
   }
 
   public getLasers(): LaserProjectile[] {
@@ -127,18 +167,21 @@ export class WeaponSystem {
   public removeLaser(index: number): void {
     const laser = this.lasers[index];
     if (laser) {
-      laser.sprite.destroy();
+      this.releaseLaserSprite(laser.sprite);
       this.lasers.splice(index, 1);
     }
   }
 
   public reset(): void {
     for (const laser of this.lasers) {
-      laser.sprite.destroy();
+      this.releaseLaserSprite(laser.sprite);
     }
     this.lasers = [];
     this.energyTrails = [];
-    this.trailGraphics?.clear();
+    if (this.hasEnergyTrailsDrawn) {
+      this.trailGraphics?.clear();
+      this.hasEnergyTrailsDrawn = false;
+    }
     this.missileTrailRenderer.reset();
     this.blasterTimer = 0;
     this.superMuzzleAlternate = 0;
@@ -301,7 +344,7 @@ export class WeaponSystem {
     const spec = this.getActiveMissileSpec();
     const baseSpeed = this.hasRapidPlasma ? BLASTER_SPEED * 1.25 : BLASTER_SPEED;
     const speed = baseSpeed + this.bulletSpeedBonus;
-    const sprite = this.scene.add.sprite(x, y, spec.textureKey);
+    const sprite = this.acquireLaserSprite(x, y, spec.textureKey);
     sprite.setRotation(angle + Math.PI / 2);
     sprite.setScale(0.85, 0.85);
     sprite.setDepth(12);
@@ -312,6 +355,8 @@ export class WeaponSystem {
 
     const vx = Math.cos(angle) * speed;
     const vy = Math.sin(angle) * speed;
+    const bouncesLeft = spec.typeCode === '004' ? 1 : 0;
+    const pierceCount = this.hasPiercing ? 2 : 1;
 
     this.lasers.push({
       sprite,
@@ -320,11 +365,11 @@ export class WeaponSystem {
       lifetime: (BLASTER_RANGE * 1.15) / speed,
       damage: this.getBulletDamage(spec.damage),
       isExplosive: this.hasExplosiveShells,
-      pierceCount: this.hasPiercing ? 2 : 1,
-      hitEnemies: new Set(),
+      pierceCount,
+      hitEnemies: pierceCount > 1 || bouncesLeft > 0 ? new Set() : undefined,
       missileTypeCode: spec.typeCode,
       missileRarity: spec.rarity,
-      bouncesLeft: spec.typeCode === '004' ? 1 : 0,
+      bouncesLeft,
       trailSpawnTimer: spec.typeCode === '001' ? 0.01 : undefined,
       visualTrailTimer: 0,
       trailPhase: 0,
@@ -351,15 +396,12 @@ export class WeaponSystem {
     const textureKey = this.scene.textures.exists(preferredKey) ? preferredKey : 'player_missile';
 
     const speed = BLASTER_SPEED * 0.92 + this.bulletSpeedBonus;
-    const sprite = this.scene.add.sprite(x, y, textureKey);
+    const sprite = this.acquireLaserSprite(x, y, textureKey);
     sprite.setRotation(angle + Math.PI / 2);
     sprite.setScale(scale, scale);
     sprite.setDepth(12);
 
-    const hitEnemies = new Set<EnemyShip>();
-    if (excludeEnemy) {
-      hitEnemies.add(excludeEnemy);
-    }
+    const hitEnemies = excludeEnemy ? new Set<EnemyShip>([excludeEnemy]) : undefined;
 
     this.lasers.push({
       sprite,
@@ -407,7 +449,7 @@ export class WeaponSystem {
       muzzleY = player.y + Math.sin(fireAngle) * 22 + Math.sin(rightAngle) * 12;
     }
 
-    const sprite = this.scene.add.sprite(muzzleX, muzzleY, spec.textureKey);
+    const sprite = this.acquireLaserSprite(muzzleX, muzzleY, spec.textureKey);
     sprite.setRotation(fireAngle + Math.PI / 2);
     sprite.setScale(1.05, 1.05);
     sprite.setDepth(12);
@@ -417,6 +459,8 @@ export class WeaponSystem {
     const levelBonusScale = 1 + Math.max(0, player.levelDamageScaleBonus || 0) * 0.5;
     const superDamage =
       (SUPER_BLASTER_DAMAGE + Math.max(0, spec.damage - BLASTER_DAMAGE)) * levelBonusScale;
+    const bouncesLeft = spec.typeCode === '004' ? 1 : 0;
+    const pierceCount = this.hasPiercing ? 2 : 1;
 
     this.lasers.push({
       sprite,
@@ -425,11 +469,11 @@ export class WeaponSystem {
       lifetime: BLASTER_RANGE / SUPER_BLASTER_SPEED,
       damage: this.getBulletDamage(superDamage),
       isExplosive: this.hasExplosiveShells,
-      pierceCount: this.hasPiercing ? 2 : 1,
-      hitEnemies: new Set(),
+      pierceCount,
+      hitEnemies: pierceCount > 1 || bouncesLeft > 0 ? new Set() : undefined,
       missileTypeCode: spec.typeCode,
       missileRarity: spec.rarity,
-      bouncesLeft: spec.typeCode === '004' ? 1 : 0,
+      bouncesLeft,
       trailSpawnTimer: spec.typeCode === '001' ? 0.01 : undefined,
       visualTrailTimer: 0,
       trailPhase: 0,
@@ -464,7 +508,7 @@ export class WeaponSystem {
       const sx = player.x + Math.cos(angle) * 20;
       const sy = player.y + Math.sin(angle) * 20;
 
-      const sprite = this.scene.add.sprite(sx, sy, 'player_missile');
+      const sprite = this.acquireLaserSprite(sx, sy, 'player_missile');
       sprite.setRotation(angle + Math.PI / 2);
       sprite.setScale(0.75, 0.75);
       sprite.setTint(0xfb7185);
@@ -481,7 +525,6 @@ export class WeaponSystem {
         damage: this.getBulletDamage(8.0 * damageScale),
         isExplosive: true,
         pierceCount: 1,
-        hitEnemies: new Set(),
         missileTypeCode: '003',
         missileRarity: 'rare',
         bouncesLeft: 0,
@@ -510,7 +553,7 @@ export class WeaponSystem {
     damage: number,
     tint = 0x60a5fa,
   ): void {
-    const sprite = this.scene.add.sprite(x, y, 'player_missile');
+    const sprite = this.acquireLaserSprite(x, y, 'player_missile');
     sprite.setRotation(angle + Math.PI / 2);
     sprite.setScale(0.7, 0.7);
     sprite.setTint(tint);
@@ -524,7 +567,6 @@ export class WeaponSystem {
       damage,
       isExplosive: false,
       pierceCount: 1,
-      hitEnemies: new Set(),
       visualTrailTimer: 0,
       trailPhase: 0,
       prevTrailX: x,
@@ -543,18 +585,15 @@ export class WeaponSystem {
       if (laser.isHoming) {
         let target = laser.homingTarget;
         if ((!target || !target.sprite?.active || target.hp <= 0) && enemies && enemies.length > 0) {
-          let bestDist = 650;
+          let bestDistSq = 650 * 650;
           target = null;
           for (const candidate of enemies) {
             if (!candidate.sprite?.active || candidate.hp <= 0) continue;
-            const d = Phaser.Math.Distance.Between(
-              laser.sprite.x,
-              laser.sprite.y,
-              candidate.sprite.x,
-              candidate.sprite.y,
-            );
-            if (d < bestDist) {
-              bestDist = d;
+            const dx = candidate.sprite.x - laser.sprite.x;
+            const dy = candidate.sprite.y - laser.sprite.y;
+            const dSq = dx * dx + dy * dy;
+            if (dSq < bestDistSq) {
+              bestDistSq = dSq;
               target = candidate;
             }
           }
@@ -621,8 +660,7 @@ export class WeaponSystem {
       this.missileTrailRenderer.emitForProjectile(laser, seconds);
 
       if (laser.lifetime <= 0) {
-        laser.sprite.destroy();
-        this.lasers.splice(i, 1);
+        this.removeLaser(i);
       }
     }
 
@@ -631,7 +669,10 @@ export class WeaponSystem {
 
     // Обновление и отрисовка энергетического следа (ракета 001)
     if (this.trailGraphics) {
-      this.trailGraphics.clear();
+      if (this.energyTrails.length > 0 || this.hasEnergyTrailsDrawn) {
+        this.trailGraphics.clear();
+        this.hasEnergyTrailsDrawn = false;
+      }
       for (let t = this.energyTrails.length - 1; t >= 0; t--) {
         const seg = this.energyTrails[t];
         seg.life -= seconds;
@@ -639,6 +680,7 @@ export class WeaponSystem {
           this.energyTrails.splice(t, 1);
           continue;
         }
+        this.hasEnergyTrailsDrawn = true;
         seg.hitTickMap.forEach((cd, enemy) => {
           const next = cd - seconds;
           if (next <= 0) seg.hitTickMap.delete(enemy);
@@ -661,6 +703,10 @@ export class WeaponSystem {
 
   public destroy(): void {
     this.reset();
+    for (const s of this.laserSpritePool) {
+      s.destroy();
+    }
+    this.laserSpritePool = [];
     this.missileTrailRenderer.destroy();
     if (this.trailGraphics) {
       this.trailGraphics.destroy();

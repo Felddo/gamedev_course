@@ -37,12 +37,18 @@ export class PlayerShip {
   public shipSprite!: Phaser.GameObjects.Sprite;
   public customShipContainer!: Phaser.GameObjects.Container;
   private customPartSprites: Phaser.GameObjects.Sprite[] = [];
+  private customPartMeta: Array<{
+    sprite: Phaser.GameObjects.Sprite;
+    baseX: number;
+    baseY: number;
+    baseRot: number;
+    isGun: boolean;
+  }> = [];
   public customAssembly: CustomShipAssembly | null = null;
   private isShipVisible = true;
   private shieldSprite!: Phaser.GameObjects.Sprite;
-  public leftFlameSprite!: Phaser.GameObjects.Sprite;
-  public rightFlameSprite!: Phaser.GameObjects.Sprite;
-  public engineFlames: Array<{ left: Phaser.GameObjects.Sprite; right: Phaser.GameObjects.Sprite }> = [];
+  private superAuraGraphics!: Phaser.GameObjects.Graphics;
+  public engineFlames: Phaser.GameObjects.Sprite[] = [];
   public attackRangeCircle!: Phaser.GameObjects.Graphics;
 
   // Совместимый геттер для корпуса
@@ -113,6 +119,20 @@ export class PlayerShip {
   private dashDirY = -1;
   private dashDriftYaw = 0;
   private dashFlameTimer = 0;
+  private dashAfterimageTimer = 0;
+  private damageShieldTimer = 0;
+  private warpAnimTimer = 0;
+  private warpAnimDuration = 0.36;
+  private warpOutTimer = 0;
+  private animScaleX = 1.0;
+  private animScaleY = 1.0;
+  private turnBank = 0;
+  private wasMoving = false;
+  private accelDeform = 0;
+  private accelDeformVel = 0;
+  private healDisplayAccum = 0;
+  private healDisplayTimer = 0;
+  public onHealed: ((amount: number) => void) | null = null;
 
   // Механика перегрузки реактора (ПКМ)
   public isSuperMode = false;
@@ -165,6 +185,11 @@ export class PlayerShip {
   private onWindowMouseDownListener!: (e: MouseEvent) => void;
   private onContextMenuListener!: (e: MouseEvent) => void;
   private onWindowMouseMove!: (e: MouseEvent) => void;
+  private onWindowResizeRect!: () => void;
+  private cachedCanvasRect: { left: number; top: number; width: number; height: number } | null = null;
+  private partsNeedReset = false;
+  private wasInvuln = false;
+  private nozzlePointsPool: Array<{ x: number; y: number; flameRot: number; rearAngle: number }> = [];
 
   public cursorWorldX = 0;
   public cursorWorldY = 0;
@@ -196,16 +221,12 @@ export class PlayerShip {
     this.customShipContainer.setDepth(10);
     this.customShipContainer.setVisible(false);
 
-    // 2. Двойное пламя сопел маршевых двигателей
-    this.leftFlameSprite = this.scene.add.sprite(startX, startY, 'space_effect_001');
-    this.leftFlameSprite.setOrigin(0.5, 0);
-    this.leftFlameSprite.setDepth(9);
+    // 2. Единое пламя сопла маршевого двигателя
+    const initialFlame = this.scene.add.sprite(startX, startY, 'space_effect_004');
+    initialFlame.setOrigin(0.5, 0);
+    initialFlame.setDepth(9);
 
-    this.rightFlameSprite = this.scene.add.sprite(startX, startY, 'space_effect_001');
-    this.rightFlameSprite.setOrigin(0.5, 0);
-    this.rightFlameSprite.setDepth(9);
-
-    this.engineFlames = [{ left: this.leftFlameSprite, right: this.rightFlameSprite }];
+    this.engineFlames = [initialFlame];
 
     // 2.5 Малозаметный круг боевого радиуса поражения корабля
     this.attackRangeCircle = this.scene.add.graphics();
@@ -219,6 +240,11 @@ export class PlayerShip {
     this.shieldSprite.setDepth(13);
     this.shieldSprite.setScale(1.15 * SHIP_SCALE);
     this.shieldSprite.setVisible(false);
+
+    // 3.1 Энергетическая аура режима овердрайва
+    this.superAuraGraphics = this.scene.add.graphics();
+    this.superAuraGraphics.setDepth(8.8);
+    this.superAuraGraphics.setVisible(false);
 
     // 4. Клавиатурное управление
     if (!this.scene.input.keyboard) {
@@ -304,10 +330,24 @@ export class PlayerShip {
       this.hasCursorMoved = true;
     });
 
-    this.onWindowMouseMove = (e: MouseEvent) => {
+    const refreshCanvasRect = () => {
       const canvas = this.scene.game.canvas;
-      if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
+      if (canvas) {
+        const r = canvas.getBoundingClientRect();
+        this.cachedCanvasRect = { left: r.left, top: r.top, width: r.width, height: r.height };
+      }
+    };
+    this.onWindowResizeRect = () => {
+      this.cachedCanvasRect = null;
+    };
+    window.addEventListener('resize', this.onWindowResizeRect);
+
+    this.onWindowMouseMove = (e: MouseEvent) => {
+      if (!this.cachedCanvasRect) {
+        refreshCanvasRect();
+      }
+      const rect = this.cachedCanvasRect;
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
       const screenX = ((e.clientX - rect.left) / rect.width) * this.scene.scale.width;
       const screenY = ((e.clientY - rect.top) / rect.height) * this.scene.scale.height;
       const worldPoint = this.scene.cameras.main.getWorldPoint(screenX, screenY);
@@ -326,6 +366,7 @@ export class PlayerShip {
 
     this.customShipContainer.removeAll(true);
     this.customPartSprites = [];
+    this.customPartMeta = [];
 
     const shouldShow = this.isShipVisible && !this.isGameOver;
 
@@ -355,9 +396,10 @@ export class PlayerShip {
         texKey = this.scene.textures.exists('player_ship') ? 'player_ship' : '__DEFAULT';
       }
 
+      const baseRot = (mod.rotationDeg * Math.PI) / 180;
       const sprite = this.scene.add.sprite(mod.offsetX, mod.offsetY, texKey);
       sprite.setOrigin(0.5, 0.5);
-      sprite.setRotation((mod.rotationDeg * Math.PI) / 180);
+      sprite.setRotation(baseRot);
       const scale = 0.5;
       sprite.setScale((mod.flipX ? -1 : 1) * scale, scale);
 
@@ -377,6 +419,13 @@ export class PlayerShip {
 
       this.customShipContainer.add(sprite);
       this.customPartSprites.push(sprite);
+      this.customPartMeta.push({
+        sprite,
+        baseX: mod.offsetX,
+        baseY: mod.offsetY,
+        baseRot,
+        isGun: mod.category === 'guns',
+      });
     });
 
     // Сразу ориентируем контейнер и выставляем позицию
@@ -393,7 +442,7 @@ export class PlayerShip {
   }
 
   /**
-   * Синхронизация спрайтов пламени для каждого установленного двигателя (1-й, 2-й и т.д.)
+   * Синхронизация спрайта пламени для каждого установленного двигателя (1 язык пламени на двигатель)
    */
   private syncEngineFlames(shouldShow: boolean): void {
     const requiredEngines =
@@ -402,30 +451,19 @@ export class PlayerShip {
         : 1;
 
     while (this.engineFlames.length < requiredEngines) {
-      const left = this.scene.add.sprite(this.shipSprite.x, this.shipSprite.y, 'space_effect_001');
-      left.setOrigin(0.5, 0);
-      left.setDepth(9);
-      left.setVisible(shouldShow);
+      const flame = this.scene.add.sprite(this.shipSprite.x, this.shipSprite.y, 'space_effect_004');
+      flame.setOrigin(0.5, 0);
+      flame.setDepth(9);
+      flame.setVisible(shouldShow);
 
-      const right = this.scene.add.sprite(this.shipSprite.x, this.shipSprite.y, 'space_effect_001');
-      right.setOrigin(0.5, 0);
-      right.setDepth(9);
-      right.setVisible(shouldShow);
-
-      this.engineFlames.push({ left, right });
+      this.engineFlames.push(flame);
     }
 
     while (this.engineFlames.length > requiredEngines) {
       const removed = this.engineFlames.pop();
       if (removed) {
-        removed.left.destroy();
-        removed.right.destroy();
+        removed.destroy();
       }
-    }
-
-    if (this.engineFlames.length > 0) {
-      this.leftFlameSprite = this.engineFlames[0].left;
-      this.rightFlameSprite = this.engineFlames[0].right;
     }
   }
 
@@ -619,6 +657,24 @@ export class PlayerShip {
     soundFx.playSuperTransform();
     this.scene.cameras.main.shake(200, 0.008);
 
+    // Лёгкий импульс зума камеры при активации овердрайва
+    const gameScene = this.scene as {
+      isMenuMode?: boolean;
+      isMissionWon?: boolean;
+      getTargetCameraZoom?: () => number;
+    };
+    if (typeof gameScene.getTargetCameraZoom === 'function' && !gameScene.isMenuMode) {
+      const baseZoom = gameScene.getTargetCameraZoom();
+      this.scene.tweens.killTweensOf(this.scene.cameras.main);
+      this.scene.cameras.main.setZoom(baseZoom * 0.96);
+      this.scene.tweens.add({
+        targets: this.scene.cameras.main,
+        zoom: baseZoom,
+        duration: 320,
+        ease: 'Cubic.easeOut',
+      });
+    }
+
     if (particleManager) {
       const exhaustPoints = this.getAllEngineExhaustPoints();
       for (const exhaust of exhaustPoints) {
@@ -629,7 +685,6 @@ export class PlayerShip {
 
     this.emitSuperState();
 
-    const gameScene = this.scene as { isMenuMode?: boolean; isMissionWon?: boolean };
     if (this.isShipVisible && !this.isAutopilot && !gameScene.isMenuMode && !gameScene.isMissionWon) {
       track('ability_q_used', {
         run_id: campaignManager.getRunId(),
@@ -736,6 +791,7 @@ export class PlayerShip {
     survivalTime: number,
   ): void {
     let isMoving = false;
+    let frameTurnDelta = 0;
 
     if (this.isAutopilot) {
       if (this.isDashing) {
@@ -808,6 +864,7 @@ export class PlayerShip {
 
         const targetShipRotation = this.lastMoveAngle - Math.PI / 2;
         const rotDiff = Phaser.Math.Angle.Wrap(targetShipRotation - this.shipSprite.rotation);
+        frameTurnDelta = rotDiff;
         this.shipSprite.rotation += rotDiff * Math.min(1, 10 * seconds);
       }
     } else {
@@ -833,6 +890,7 @@ export class PlayerShip {
 
         const targetRotation = this.dashMoveAngle - Math.PI / 2;
         const diff = Phaser.Math.Angle.Wrap(targetRotation - this.shipSprite.rotation);
+        frameTurnDelta = diff;
         this.shipSprite.rotation += diff * Math.min(1, 16 * seconds);
 
         this.shieldSprite.setPosition(this.shipSprite.x, this.shipSprite.y);
@@ -892,6 +950,7 @@ export class PlayerShip {
           // Плавное сглаживание: предотвращает любые рывки и резкие скачки даже при нескольких парах крыльев
           const lerpFactor = 1 - Math.exp(-turnRate * seconds);
           const smoothLerp = Math.min(0.38, Math.max(0.01, lerpFactor));
+          frameTurnDelta = diff;
           this.shipSprite.rotation += diff * smoothLerp;
 
           // Плазменный след двигателей при тактическом улучшении
@@ -921,80 +980,189 @@ export class PlayerShip {
     this.shipSprite.x = Phaser.Math.Clamp(this.shipSprite.x, 130, MAP_WIDTH - 130);
     this.shipSprite.y = Phaser.Math.Clamp(this.shipSprite.y, 130, MAP_HEIGHT - 130);
 
-    // Синхронизация кастомного модульного корабля
+    // Плавный squash & stretch при газе вперёд, торможении, форсаже и варпе
+    if (this.warpAnimTimer > 0) {
+      this.warpAnimTimer = Math.max(0, this.warpAnimTimer - seconds);
+    }
+    if (this.warpOutTimer > 0) {
+      this.warpOutTimer = Math.max(0, this.warpOutTimer - seconds);
+    }
+
+    // Импульс деформации при начале движения вперёд и противоположный при остановке
+    if (isMoving && !this.wasMoving) {
+      this.accelDeformVel += 7.5;
+    } else if (!isMoving && this.wasMoving) {
+      this.accelDeformVel -= 9.5;
+    }
+    this.wasMoving = isMoving;
+
+    const targetDeform = this.isDashing ? 0.95 : isMoving ? 0.42 : 0;
+    const springStiffness = 150;
+    const springDamping = 14;
+    const springAccel = (targetDeform - this.accelDeform) * springStiffness - this.accelDeformVel * springDamping;
+    this.accelDeformVel += springAccel * seconds;
+    this.accelDeform = Phaser.Math.Clamp(this.accelDeform + this.accelDeformVel * seconds, -1.0, 1.15);
+
+    if (this.warpAnimTimer > 0) {
+      const t = 1 - this.warpAnimTimer / this.warpAnimDuration;
+      const easeOut = 1 - Math.pow(1 - t, 3);
+      this.animScaleX = Phaser.Math.Linear(0.35, 1.0, easeOut);
+      this.animScaleY = Phaser.Math.Linear(1.55, 1.0, easeOut);
+    } else {
+      // accelDeform > 0: вытягивание вперёд вдоль движения (scaleY > 1, scaleX < 1)
+      // accelDeform < 0: сжатие в противоположную сторону при остановке (scaleY < 1, scaleX > 1)
+      const stretchY = this.accelDeform >= 0
+        ? 1 + this.accelDeform * 0.16
+        : 1 + this.accelDeform * 0.19;
+      const stretchX = this.accelDeform >= 0
+        ? 1 - this.accelDeform * 0.11
+        : 1 - this.accelDeform * 0.15;
+      this.animScaleX = Phaser.Math.Clamp(stretchX, 0.82, 1.2);
+      this.animScaleY = Phaser.Math.Clamp(stretchY, 0.78, 1.22);
+    }
+
+    // Призрачный шлейф корабля при форсаже
+    if (this.isDashing && !this.isAutopilot) {
+      this.dashAfterimageTimer -= seconds;
+      if (this.dashAfterimageTimer <= 0) {
+        this.dashAfterimageTimer = 0.045;
+        particleManager.spawnShipAfterimage(
+          this.shipSprite.x,
+          this.shipSprite.y,
+          this.shipFacingAngle,
+          this.customAssembly,
+          'player_ship',
+          SHIP_SCALE,
+          this.isSuperMode ? 0xfb923c : 0x38bdf8,
+          0.36,
+        );
+      }
+    } else {
+      this.dashAfterimageTimer = 0;
+    }
+
+    // Плавный изгиб (крен) корабля в сторону поворота
+    const targetBank = Math.abs(frameTurnDelta) > 0.015
+      ? Phaser.Math.Clamp(frameTurnDelta * 1.9, -1, 1)
+      : 0;
+    const bankLerp = 1 - Math.exp(-(targetBank !== 0 ? 12 : 9) * seconds);
+    this.turnBank = Phaser.Math.Linear(this.turnBank, targetBank, bankLerp);
+    if (Math.abs(this.turnBank) < 0.004 && targetBank === 0) {
+      this.turnBank = 0;
+    }
+    const bankScaleX = 1 - Math.abs(this.turnBank) * 0.14;
+
+    // Синхронизация кастомного модульного корабля, изгиба при повороте и отдачи орудий
     const shouldShow = this.isShipVisible && !this.isGameOver;
+    const containerRot = this.shipFacingAngle + Math.PI / 2;
     if (this.customAssembly && this.customAssembly.modules.length > 0) {
       this.shipSprite.setVisible(false);
       this.customShipContainer.setPosition(this.shipSprite.x, this.shipSprite.y);
-      this.customShipContainer.setRotation(this.shipFacingAngle + Math.PI / 2);
+      this.customShipContainer.setRotation(containerRot);
+      this.customShipContainer.setScale(this.animScaleX * bankScaleX, this.animScaleY);
       this.customShipContainer.setAlpha(this.shipSprite.alpha);
       this.customShipContainer.setVisible(shouldShow);
+
+      if (this.customPartMeta.length > 0) {
+        if (this.turnBank !== 0 || this.recoilOffset !== 0) {
+          this.partsNeedReset = true;
+          const recoilShift = this.recoilOffset * 0.85;
+          for (const meta of this.customPartMeta) {
+            const yNorm = meta.baseY / 34;
+            const bendX = this.turnBank * Math.min(1.6, yNorm * yNorm) * 5.8;
+            const bendRot = this.turnBank * Phaser.Math.Clamp(-meta.baseY / 40, -1.35, 1.35) * 0.18;
+            const gunRx = meta.isGun ? -Math.sin(meta.baseRot) * recoilShift : 0;
+            const gunRy = meta.isGun ? Math.cos(meta.baseRot) * recoilShift : 0;
+            meta.sprite.setPosition(meta.baseX + bendX + gunRx, meta.baseY + gunRy);
+            meta.sprite.setRotation(meta.baseRot + bendRot);
+          }
+        } else if (this.partsNeedReset) {
+          this.partsNeedReset = false;
+          for (const meta of this.customPartMeta) {
+            meta.sprite.setPosition(meta.baseX, meta.baseY);
+            meta.sprite.setRotation(meta.baseRot);
+          }
+        }
+      }
     } else {
+      this.shipSprite.setRotation(this.shipSprite.rotation + this.turnBank * 0.06);
+      this.shipSprite.setScale(SHIP_SCALE * this.animScaleX * bankScaleX, SHIP_SCALE * this.animScaleY);
       this.shipSprite.setVisible(shouldShow);
       this.customShipContainer?.setVisible(false);
     }
 
-    // 2. Расчет позиций сопел всех двигателей (для 1-го, 2-го и любых последующих двигателей)
-    interface EngineNozzlePair {
-      leftX: number;
-      leftY: number;
-      rightX: number;
-      rightY: number;
-      flameRot: number;
-      rearAngle: number;
+    // Аура режима овердрайва
+    if (this.isSuperMode && shouldShow) {
+      this.superAuraGraphics.setVisible(true);
+      this.superAuraGraphics.clear();
+      const pulse = 1 + Math.sin(survivalTime * 16) * 0.08;
+      const auraR = 38 * pulse;
+      this.superAuraGraphics.fillStyle(0xf97316, 0.12);
+      this.superAuraGraphics.fillCircle(this.shipSprite.x, this.shipSprite.y, auraR);
+      this.superAuraGraphics.lineStyle(2.2, 0xfacc15, 0.55);
+      this.superAuraGraphics.strokeCircle(this.shipSprite.x, this.shipSprite.y, auraR);
+    } else {
+      this.superAuraGraphics.setVisible(false);
     }
 
-    const nozzlePairs: EngineNozzlePair[] = [];
+    // 2. Расчет позиций сопел всех двигателей (1 язык пламени на каждый двигатель)
+    const nozzlePoints = this.nozzlePointsPool;
+    let nozzleCount = 0;
+    const setNozzle = (x: number, y: number, flameRot: number, rearAngle: number) => {
+      if (nozzleCount < nozzlePoints.length) {
+        const item = nozzlePoints[nozzleCount];
+        item.x = x;
+        item.y = y;
+        item.flameRot = flameRot;
+        item.rearAngle = rearAngle;
+      } else {
+        nozzlePoints.push({ x, y, flameRot, rearAngle });
+      }
+      nozzleCount++;
+    };
 
     if (this.customAssembly && this.customAssembly.engineOffsets.length > 0) {
       const containerRot = this.shipFacingAngle + Math.PI / 2;
       const cR = Math.cos(containerRot);
       const sR = Math.sin(containerRot);
-      const nozzleSpread = 7 * SHIP_SCALE;
 
       for (let i = 0; i < this.customAssembly.engineOffsets.length; i++) {
         const enz = this.customAssembly.engineOffsets[i];
         const enzRad = (enz.angleOffset * Math.PI) / 180;
-        const flameRot = this.shipFacingAngle + Math.PI / 2 + enzRad;
-        const rearAngle = this.shipFacingAngle + Math.PI + enzRad;
+        const tailBendAngle = -this.turnBank * 0.16;
+        const flameRot = this.shipFacingAngle + Math.PI / 2 + enzRad + tailBendAngle;
+        const rearAngle = this.shipFacingAngle + Math.PI + enzRad + tailBendAngle;
+        const enzYNorm = enz.y / 34;
+        const enzBendX = this.turnBank * Math.min(1.6, enzYNorm * enzYNorm) * 5.8;
 
-        const enzNozzleSpreadX = Math.cos(enzRad) * nozzleSpread;
-        const enzNozzleSpreadY = Math.sin(enzRad) * nozzleSpread;
+        const pX = (enz.x + enzBendX) * this.animScaleX * bankScaleX;
+        const pY = enz.y * this.animScaleY;
 
-        const p1X = enz.x - enzNozzleSpreadX;
-        const p1Y = enz.y - enzNozzleSpreadY;
-        const p2X = enz.x + enzNozzleSpreadX;
-        const p2Y = enz.y + enzNozzleSpreadY;
-
-        nozzlePairs.push({
-          leftX: this.shipSprite.x + cR * p1X - sR * p1Y,
-          leftY: this.shipSprite.y + sR * p1X + cR * p1Y,
-          rightX: this.shipSprite.x + cR * p2X - sR * p2Y,
-          rightY: this.shipSprite.y + sR * p2X + cR * p2Y,
+        setNozzle(
+          this.shipSprite.x + cR * pX - sR * pY,
+          this.shipSprite.y + sR * pX + cR * pY,
           flameRot,
           rearAngle,
-        });
+        );
       }
     } else {
       const rot = this.shipSprite.rotation;
-      const flameRot = rot + Math.PI;
-      const rearAngle = this.shipFacingAngle + Math.PI;
+      const flameRot = rot + Math.PI - this.turnBank * 0.16;
+      const rearAngle = this.shipFacingAngle + Math.PI - this.turnBank * 0.16;
       const cosR = Math.cos(rot);
       const sinR = Math.sin(rot);
 
-      const nozzleOffsetY = -34 * SHIP_SCALE;
-      const nozzleOffsetX = 16 * SHIP_SCALE;
-      nozzlePairs.push({
-        leftX: this.shipSprite.x + cosR * nozzleOffsetX - sinR * nozzleOffsetY,
-        leftY: this.shipSprite.y + sinR * nozzleOffsetX + cosR * nozzleOffsetY,
-        rightX: this.shipSprite.x + cosR * (-nozzleOffsetX) - sinR * nozzleOffsetY,
-        rightY: this.shipSprite.y + sinR * (-nozzleOffsetX) + cosR * nozzleOffsetY,
+      const nozzleOffsetY = -34 * SHIP_SCALE * this.animScaleY;
+      setNozzle(
+        this.shipSprite.x - sinR * nozzleOffsetY,
+        this.shipSprite.y + cosR * nozzleOffsetY,
         flameRot,
         rearAngle,
-      });
+      );
     }
+    nozzlePoints.length = nozzleCount;
 
-    if (this.engineFlames.length !== nozzlePairs.length) {
+    if (this.engineFlames.length !== nozzlePoints.length) {
       this.syncEngineFlames(shouldShow);
     }
 
@@ -1004,86 +1172,75 @@ export class PlayerShip {
       this.attackRangeCircle.rotation += seconds * 0.1;
     }
 
-    // 3. Эффекты пламени сопел и выхлопа дыма/огня всех двигателей
+    // 3. Эффекты единого пламени сопла и выхлопа каждого двигателя
     if (this.isDashing) {
-      const sy = (1.9 + Math.random() * 0.4) * SHIP_SCALE;
-      const sx = (1.15 + Math.random() * 0.2) * SHIP_SCALE;
+      const sy = (2.0 + Math.random() * 0.4) * SHIP_SCALE;
+      const sx = (1.3 + Math.random() * 0.2) * SHIP_SCALE;
 
-      for (let i = 0; i < nozzlePairs.length; i++) {
-        const n = nozzlePairs[i];
-        const flames = this.engineFlames[i];
-        if (flames) {
-          flames.left.setPosition(n.leftX, n.leftY).setRotation(n.flameRot);
-          flames.right.setPosition(n.rightX, n.rightY).setRotation(n.flameRot);
-          flames.left.setTexture('space_effect_017').setScale(sx, sy).setAlpha(1.0);
-          flames.right.setTexture('space_effect_017').setScale(sx, sy).setAlpha(1.0);
+      for (let i = 0; i < nozzlePoints.length; i++) {
+        const n = nozzlePoints[i];
+        const flame = this.engineFlames[i];
+        if (flame) {
+          flame.setPosition(n.x, n.y).setRotation(n.flameRot);
+          flame.setTexture('space_effect_017').setScale(sx, sy).setAlpha(1.0);
         }
       }
 
       this.dashFlameTimer += seconds;
       if (this.dashFlameTimer >= 0.02) {
         this.dashFlameTimer = 0;
-        for (const n of nozzlePairs) {
-          particleManager.spawnShipDashTrail(n.leftX, n.leftY, n.rearAngle);
-          particleManager.spawnShipDashTrail(n.rightX, n.rightY, n.rearAngle);
+        for (const n of nozzlePoints) {
+          particleManager.spawnShipDashTrail(n.x, n.y, n.rearAngle);
         }
       }
     } else if (this.isSuperMode) {
-      const sy = (1.6 + Math.random() * 0.35) * SHIP_SCALE;
-      const sx = (1.05 + Math.random() * 0.2) * SHIP_SCALE;
+      const sy = (1.7 + Math.random() * 0.35) * SHIP_SCALE;
+      const sx = (1.2 + Math.random() * 0.2) * SHIP_SCALE;
 
-      for (let i = 0; i < nozzlePairs.length; i++) {
-        const n = nozzlePairs[i];
-        const flames = this.engineFlames[i];
-        if (flames) {
-          flames.left.setPosition(n.leftX, n.leftY).setRotation(n.flameRot);
-          flames.right.setPosition(n.rightX, n.rightY).setRotation(n.flameRot);
-          flames.left.setTexture('space_effect_018').setScale(sx, sy).setAlpha(1.0);
-          flames.right.setTexture('space_effect_018').setScale(sx, sy).setAlpha(1.0);
+      for (let i = 0; i < nozzlePoints.length; i++) {
+        const n = nozzlePoints[i];
+        const flame = this.engineFlames[i];
+        if (flame) {
+          flame.setPosition(n.x, n.y).setRotation(n.flameRot);
+          flame.setTexture('space_effect_018').setScale(sx, sy).setAlpha(1.0);
         }
       }
 
       this.superFlameTimer += seconds;
       if (this.superFlameTimer >= 0.03) {
         this.superFlameTimer = 0;
-        for (const n of nozzlePairs) {
-          particleManager.spawnShipExhaust(n.leftX, n.leftY, n.rearAngle, true);
-          particleManager.spawnShipExhaust(n.rightX, n.rightY, n.rearAngle, true);
+        for (const n of nozzlePoints) {
+          particleManager.spawnShipExhaust(n.x, n.y, n.rearAngle, true);
         }
       }
     } else if (isMoving) {
-      const sy = (1.1 + Math.random() * 0.35) * SHIP_SCALE;
-      const sx = (0.95 + Math.random() * 0.15) * SHIP_SCALE;
+      const sy = (1.25 + Math.random() * 0.3) * SHIP_SCALE;
+      const sx = (1.15 + Math.random() * 0.15) * SHIP_SCALE;
 
-      for (let i = 0; i < nozzlePairs.length; i++) {
-        const n = nozzlePairs[i];
-        const flames = this.engineFlames[i];
-        if (flames) {
-          flames.left.setPosition(n.leftX, n.leftY).setRotation(n.flameRot);
-          flames.right.setPosition(n.rightX, n.rightY).setRotation(n.flameRot);
-          flames.left.setTexture('space_effect_004').setScale(sx, sy).setAlpha(0.95);
-          flames.right.setTexture('space_effect_004').setScale(sx, sy).setAlpha(0.95);
+      for (let i = 0; i < nozzlePoints.length; i++) {
+        const n = nozzlePoints[i];
+        const flame = this.engineFlames[i];
+        if (flame) {
+          flame.setPosition(n.x, n.y).setRotation(n.flameRot);
+          flame.setTexture('space_effect_004').setScale(sx, sy).setAlpha(0.95);
         }
       }
 
       if (Math.random() < 0.35) {
-        for (const n of nozzlePairs) {
-          particleManager.spawnShipExhaust(n.leftX, n.leftY, n.rearAngle, false);
-          particleManager.spawnShipExhaust(n.rightX, n.rightY, n.rearAngle, false);
+        for (const n of nozzlePoints) {
+          particleManager.spawnShipExhaust(n.x, n.y, n.rearAngle, false);
         }
       }
     } else {
-      const sy = (0.5 + Math.sin(survivalTime * 12) * 0.08) * SHIP_SCALE;
-      const sx = 0.6 * SHIP_SCALE;
+      const sy = (0.72 + Math.sin(survivalTime * 12) * 0.08) * SHIP_SCALE;
+      const sx = 0.9 * SHIP_SCALE;
 
-      for (let i = 0; i < nozzlePairs.length; i++) {
-        const n = nozzlePairs[i];
-        const flames = this.engineFlames[i];
-        if (flames) {
-          flames.left.setPosition(n.leftX, n.leftY).setRotation(n.flameRot);
-          flames.right.setPosition(n.rightX, n.rightY).setRotation(n.flameRot);
-          flames.left.setTexture('space_effect_001').setScale(sx, sy).setAlpha(0.65);
-          flames.right.setTexture('space_effect_001').setScale(sx, sy).setAlpha(0.65);
+      for (let i = 0; i < nozzlePoints.length; i++) {
+        const n = nozzlePoints[i];
+        const flame = this.engineFlames[i];
+        if (flame) {
+          flame.setPosition(n.x, n.y).setRotation(n.flameRot);
+          flame.setTexture('space_effect_004').setScale(sx, sy).setAlpha(0.82);
         }
       }
     }
@@ -1093,28 +1250,61 @@ export class PlayerShip {
       this.recoilOffset = Math.max(0, this.recoilOffset - 35 * seconds);
     }
 
-    // Мигание корабля при неуязвимости (без визуального щита при получении урона)
+    // Таймер отображения накопленного лечения (для плавного всплывающего +HP)
+    if (this.healDisplayTimer > 0) {
+      this.healDisplayTimer -= seconds;
+      if (this.healDisplayTimer <= 0 && this.healDisplayAccum >= 1) {
+        const amt = Math.round(this.healDisplayAccum);
+        this.healDisplayAccum = 0;
+        this.onHealed?.(amt);
+      }
+    }
+
+    if (this.damageShieldTimer > 0) {
+      this.damageShieldTimer = Math.max(0, this.damageShieldTimer - seconds);
+    }
+
+    // Щит и плавная пульсация при неуязвимости (спавн, урон, форсаж)
     if (this.invulnTimer > 0) {
+      this.wasInvuln = true;
       this.invulnTimer -= seconds;
-      const alpha = Math.floor(survivalTime * 18) % 2 === 0 ? 0.45 : 1;
-      this.shipSprite.setAlpha(alpha);
-      this.customShipContainer?.setAlpha(alpha);
-      for (const flames of this.engineFlames) {
-        flames.left?.setAlpha(alpha);
-        flames.right?.setAlpha(alpha);
+      const pulseAlpha = this.isDashing
+        ? 1.0
+        : 0.72 + Math.sin(survivalTime * 22) * 0.25;
+      this.shipSprite.setAlpha(pulseAlpha);
+      this.customShipContainer?.setAlpha(pulseAlpha);
+      for (const flame of this.engineFlames) {
+        flame?.setAlpha(pulseAlpha);
       }
-      if (!this.isDashing && this.shieldSprite) {
-        this.shieldSprite.setVisible(false);
+
+      if (this.shieldSprite && shouldShow) {
+        this.shieldSprite.setVisible(true);
+        this.shieldSprite.setPosition(this.shipSprite.x, this.shipSprite.y);
+        if (this.isDashing) {
+          this.shieldSprite.clearTint();
+          this.shieldSprite.setAlpha(0.92);
+        } else if (this.damageShieldTimer > 0) {
+          this.shieldSprite.setTint(0xf87171);
+          this.shieldSprite.rotation += 5.5 * seconds;
+          this.shieldSprite.setScale((1.08 + Math.sin(survivalTime * 24) * 0.08) * SHIP_SCALE);
+          this.shieldSprite.setAlpha(0.55 + Math.sin(survivalTime * 24) * 0.25);
+        } else {
+          this.shieldSprite.setTint(0x38bdf8);
+          this.shieldSprite.rotation += 2.6 * seconds;
+          this.shieldSprite.setScale((1.12 + Math.sin(survivalTime * 12) * 0.06) * SHIP_SCALE);
+          this.shieldSprite.setAlpha(0.45 + Math.sin(survivalTime * 14) * 0.25);
+        }
       }
-    } else {
+    } else if (this.wasInvuln) {
+      this.wasInvuln = false;
       this.shipSprite.setAlpha(1);
       this.customShipContainer?.setAlpha(1);
-      for (const flames of this.engineFlames) {
-        flames.left?.setAlpha(1);
-        flames.right?.setAlpha(1);
+      for (const flame of this.engineFlames) {
+        flame?.setAlpha(1);
       }
       if (!this.isDashing && this.shieldSprite) {
         this.shieldSprite.setVisible(false);
+        this.shieldSprite.clearTint();
       }
     }
 
@@ -1150,11 +1340,67 @@ export class PlayerShip {
     this.emitSuperState();
   }
 
-  public heal(amount: number): number {
+  public playWarpIn(particleManager?: ParticleManager): void {
+    this.warpAnimTimer = this.warpAnimDuration;
+    this.animScaleX = 0.35;
+    this.animScaleY = 1.55;
+    if (particleManager) {
+      particleManager.spawnWarpStreak(this.shipSprite.x, this.shipSprite.y, this.shipFacingAngle, 0x34d399);
+    }
+  }
+
+  public playWarpOut(particleManager?: ParticleManager): void {
+    this.warpOutTimer = 0.45;
+    for (const flame of this.engineFlames) {
+      flame?.setVisible(false);
+    }
+    this.attackRangeCircle?.setVisible(false);
+    this.shieldSprite?.setVisible(false);
+    this.superAuraGraphics?.setVisible(false);
+
+    if (particleManager) {
+      particleManager.spawnWarpOutTeleport(this.shipSprite.x, this.shipSprite.y, this.shipFacingAngle);
+    }
+    for (const sp of this.customPartSprites) {
+      sp.setTint(0x67e8f9);
+    }
+    const target = this.customAssembly && this.customAssembly.modules.length > 0
+      ? this.customShipContainer
+      : this.shipSprite;
+    if (target) {
+      this.scene.tweens.add({
+        targets: target,
+        scaleX: 0.16,
+        scaleY: 2.5,
+        alpha: 0,
+        duration: 360,
+        ease: 'Cubic.easeIn',
+      });
+    }
+  }
+
+  public heal(amount: number, immediatePopup = false): number {
     if (amount <= 0 || this.hp <= 0 || this.isGameOver) return 0;
     const prevHp = this.hp;
     this.hp = Math.min(this.maxHp, this.hp + amount);
-    return this.hp - prevHp;
+    const actual = this.hp - prevHp;
+    if (actual > 0) {
+      if (immediatePopup) {
+        this.onHealed?.(Math.max(1, Math.round(actual)));
+      } else {
+        this.healDisplayAccum += actual;
+        if (this.healDisplayTimer <= 0) {
+          this.healDisplayTimer = 0.32;
+        }
+        if (this.healDisplayAccum >= 4) {
+          const emitAmt = Math.round(this.healDisplayAccum);
+          this.healDisplayAccum = 0;
+          this.healDisplayTimer = 0;
+          this.onHealed?.(emitAmt);
+        }
+      }
+    }
+    return actual;
   }
 
   public takeDamage(amount: number): boolean {
@@ -1169,6 +1415,8 @@ export class PlayerShip {
     const netDamage = Math.max(1, baseReducedDamage * (1 - this.modDamageReduction));
     this.hp = Math.max(0, this.hp - netDamage);
     this.invulnTimer = this.installedStats?.invulnDuration ?? PLAYER_INVULN_TIME;
+    this.damageShieldTimer = 0.55;
+    window.dispatchEvent(new CustomEvent('player-damaged'));
 
     if (this.hp > 0 && this.hasSelfDefensePulse && this.selfDefensePulseCooldownTimer <= 0) {
       this.selfDefensePulseCooldownTimer = this.selfDefensePulseCooldownDuration;
@@ -1179,6 +1427,7 @@ export class PlayerShip {
   }
 
   public setVisible(visible: boolean): void {
+    this.shipSprite.setVisible(visible);
     this.isShipVisible = visible;
     const shouldShow = visible && !this.isGameOver;
 
@@ -1189,13 +1438,13 @@ export class PlayerShip {
       this.shipSprite.setVisible(shouldShow);
       this.customShipContainer?.setVisible(false);
     }
-    for (const flames of this.engineFlames) {
-      flames.left?.setVisible(shouldShow);
-      flames.right?.setVisible(shouldShow);
+    for (const flame of this.engineFlames) {
+      flame?.setVisible(shouldShow);
     }
     this.attackRangeCircle?.setVisible(shouldShow);
     if (!shouldShow) {
       this.shieldSprite?.setVisible(false);
+      this.superAuraGraphics?.setVisible(false);
     }
   }
 
@@ -1233,14 +1482,32 @@ export class PlayerShip {
     this.shipSprite.setPosition(startX, startY);
     this.customShipContainer?.setPosition(startX, startY);
     this.customShipContainer?.setRotation(this.shipFacingAngle + Math.PI / 2);
-    for (const flames of this.engineFlames) {
-      flames.left?.setPosition(startX, startY);
-      flames.right?.setPosition(startX, startY);
+    for (const flame of this.engineFlames) {
+      flame?.setPosition(startX, startY);
     }
     this.attackRangeCircle?.setPosition(startX, startY);
     this.shieldSprite?.setPosition(startX, startY);
     this.hp = this.maxHp;
     this.invulnTimer = 3.0; // 3 секунды неуязвимости и активного щита при спавне/рестарте
+    this.damageShieldTimer = 0;
+    this.warpAnimTimer = 0;
+    this.warpOutTimer = 0;
+    this.animScaleX = 1.0;
+    this.animScaleY = 1.0;
+    this.turnBank = 0;
+    this.wasMoving = false;
+    this.accelDeform = 0;
+    this.accelDeformVel = 0;
+    this.healDisplayAccum = 0;
+    for (const sp of this.customPartSprites) {
+      sp.clearTint();
+    }
+    this.healDisplayTimer = 0;
+    this.shipSprite.setAlpha(1);
+    this.customShipContainer?.setAlpha(1);
+    this.customShipContainer?.setScale(1, 1);
+    this.shipSprite.setScale(SHIP_SCALE, SHIP_SCALE);
+    this.superAuraGraphics?.setVisible(false);
     this.isGameOver = false;
     this.isDashing = false;
     this.dashTimer = 0;
@@ -1290,13 +1557,16 @@ export class PlayerShip {
     if (this.onWindowMouseMove) {
       window.removeEventListener('mousemove', this.onWindowMouseMove);
     }
+    if (this.onWindowResizeRect) {
+      window.removeEventListener('resize', this.onWindowResizeRect);
+    }
 
     this.shipSprite.destroy();
     this.customShipContainer?.destroy();
     this.shieldSprite.destroy();
-    for (const flames of this.engineFlames) {
-      flames.left?.destroy();
-      flames.right?.destroy();
+    this.superAuraGraphics?.destroy();
+    for (const flame of this.engineFlames) {
+      flame?.destroy();
     }
     this.engineFlames = [];
     this.attackRangeCircle?.destroy();

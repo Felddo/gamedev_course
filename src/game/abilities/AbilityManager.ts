@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { soundFx } from '../audio';
-import { MAP_WIDTH, MAP_HEIGHT, SUPER_DURATION } from '../constants';
+import { MAP_WIDTH, MAP_HEIGHT, SUPER_DURATION, SHIP_SCALE } from '../constants';
 import { PlayerShip } from '../PlayerShip';
 import { WeaponSystem } from '../WeaponSystem';
 import { EnemyManager } from '../EnemyManager';
@@ -46,6 +46,7 @@ interface ActiveDrone {
   life: number;
   fireTimer: number;
   angle: number;
+  muzzleFlashTimer?: number;
 }
 
 interface ActiveGravitySingularity {
@@ -61,10 +62,14 @@ export class AbilityManager {
   private fxGraphics: Phaser.GameObjects.Graphics;
 
   private beamTickTimer = 0;
+  private beamSparkTimer = 0;
   private nanoHealAccumulator = 0;
+  private nanoParticleTimer = 0;
   private activeDrones: ActiveDrone[] = [];
   private activeSingularities: ActiveGravitySingularity[] = [];
   private timeAccum = 0;
+  private lastHudStateKey = '';
+  private hasFxDrawn = false;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -96,7 +101,7 @@ export class AbilityManager {
         slot.maxDuration = ability ? ability.duration : 0;
       }
     }
-    this.emitHudState();
+    this.emitHudState(true);
   }
 
   public reset(): void {
@@ -106,10 +111,16 @@ export class AbilityManager {
       slot.isActive = false;
     }
     this.beamTickTimer = 0;
+    this.beamSparkTimer = 0;
     this.nanoHealAccumulator = 0;
+    this.nanoParticleTimer = 0;
     this.activeDrones = [];
     this.activeSingularities = [];
-    this.fxGraphics.clear();
+    if (this.hasFxDrawn) {
+      this.fxGraphics.clear();
+      this.hasFxDrawn = false;
+    }
+    this.lastHudStateKey = '';
     this.syncFromCampaign();
   }
 
@@ -177,6 +188,23 @@ export class AbilityManager {
         soundFx.playRocketBoost();
         this.spawnRing(startX, startY, 58, 0x22d3ee);
         particleManager.spawnSparkBurst(startX, startY);
+
+        // Призрачный след вдоль траектории фазового скачка
+        for (let step = 0; step < 3; step++) {
+          const t = step / 3;
+          const gx = Phaser.Math.Linear(startX, targetX, t);
+          const gy = Phaser.Math.Linear(startY, targetY, t);
+          particleManager.spawnShipAfterimage(
+            gx,
+            gy,
+            playerShip.shipFacingAngle,
+            playerShip.customAssembly,
+            'player_ship',
+            SHIP_SCALE,
+            0x22d3ee,
+            0.35 - step * 0.06,
+          );
+        }
 
         playerShip.teleportTo(targetX, targetY);
         playerShip.invulnTimer = Math.max(playerShip.invulnTimer, 0.45);
@@ -323,7 +351,10 @@ export class AbilityManager {
 
   public update(seconds: number, ctx: AbilityContext): void {
     this.timeAccum += seconds;
-    this.fxGraphics.clear();
+    if (this.hasFxDrawn) {
+      this.fxGraphics.clear();
+      this.hasFxDrawn = false;
+    }
 
     const { playerShip, weaponSystem, enemyManager, meteorManager, scrapManager, xpManager, particleManager } = ctx;
 
@@ -335,7 +366,7 @@ export class AbilityManager {
         slot.durationTimer = Math.max(0, slot.durationTimer - seconds);
 
         // Активные эффекты способностей
-        this.updateActiveAbilityEffect(slot.ability.id, seconds, ctx);
+        this.updateActiveAbilityEffect(slot.ability.id, seconds, ctx, slot.durationTimer);
 
         if (slot.durationTimer <= 0) {
           this.deactivateAbility(slot, ctx);
@@ -360,11 +391,15 @@ export class AbilityManager {
       }
 
       drone.fireTimer -= seconds;
+      if (drone.muzzleFlashTimer && drone.muzzleFlashTimer > 0) {
+        drone.muzzleFlashTimer = Math.max(0, drone.muzzleFlashTimer - seconds);
+      }
       const target = enemyManager.findNearestEnemy(drone.x, drone.y, 440);
       if (target && target.sprite?.active) {
         drone.angle = Phaser.Math.Angle.Between(drone.x, drone.y, target.sprite.x, target.sprite.y);
         if (drone.fireTimer <= 0) {
           drone.fireTimer = 0.32;
+          drone.muzzleFlashTimer = 0.09;
           weaponSystem.fireAbilityBolt(
             drone.x,
             drone.y,
@@ -379,19 +414,31 @@ export class AbilityManager {
         drone.angle += 2.2 * seconds;
       }
 
-      // Отрисовка дрона
+      // Отрисовка тактического дрона с вращающимися сегментами и вспышкой
+      this.hasFxDrawn = true;
       const pulse = 1 + Math.sin(this.timeAccum * 8) * 0.1;
-      this.fxGraphics.lineStyle(2, 0xa3e635, 0.9);
-      this.fxGraphics.fillStyle(0x1a2e05, 0.85);
-      this.fxGraphics.fillCircle(drone.x, drone.y, 12 * pulse);
-      this.fxGraphics.strokeCircle(drone.x, drone.y, 12 * pulse);
-      this.fxGraphics.lineStyle(2.5, 0xecfccb, 0.95);
-      this.fxGraphics.lineBetween(
-        drone.x,
-        drone.y,
-        drone.x + Math.cos(drone.angle) * 16,
-        drone.y + Math.sin(drone.angle) * 16,
-      );
+      const rot = this.timeAccum * 2.8;
+      this.fxGraphics.lineStyle(1.4, 0x84cc16, 0.45);
+      for (let s = 0; s < 3; s++) {
+        const a0 = rot + (s * Math.PI * 2) / 3;
+        this.fxGraphics.beginPath();
+        this.fxGraphics.arc(drone.x, drone.y, 17 * pulse, a0, a0 + 0.9);
+        this.fxGraphics.strokePath();
+      }
+      this.fxGraphics.lineStyle(2, 0xa3e635, 0.92);
+      this.fxGraphics.fillStyle(0x1a2e05, 0.88);
+      this.fxGraphics.fillCircle(drone.x, drone.y, 11 * pulse);
+      this.fxGraphics.strokeCircle(drone.x, drone.y, 11 * pulse);
+      this.fxGraphics.fillStyle(0xecfccb, 0.95);
+      this.fxGraphics.fillCircle(drone.x, drone.y, 3.5);
+      const tipX = drone.x + Math.cos(drone.angle) * 16;
+      const tipY = drone.y + Math.sin(drone.angle) * 16;
+      this.fxGraphics.lineStyle(2.6, 0xecfccb, 0.95);
+      this.fxGraphics.lineBetween(drone.x, drone.y, tipX, tipY);
+      if (drone.muzzleFlashTimer && drone.muzzleFlashTimer > 0) {
+        this.fxGraphics.fillStyle(0xfef08a, 0.9);
+        this.fxGraphics.fillCircle(tipX, tipY, 5.5);
+      }
     }
 
     // 3. Обновление гравитационных воронок (стяжка метеоров, лома и опыта)
@@ -422,20 +469,37 @@ export class AbilityManager {
     this.emitHudState();
   }
 
-  private updateActiveAbilityEffect(id: AbilityId, seconds: number, ctx: AbilityContext): void {
+  private updateActiveAbilityEffect(
+    id: AbilityId,
+    seconds: number,
+    ctx: AbilityContext,
+    durationRemaining = 1.0,
+  ): void {
     const { playerShip, enemyManager, meteorManager, particleManager } = ctx;
 
     switch (id) {
       case 'ram_brake': {
+        this.hasFxDrawn = true;
         const r = 34 + Math.sin(this.timeAccum * 20) * 3;
-        this.fxGraphics.lineStyle(3, 0xfb923c, 0.9);
+        const face = playerShip.shipFacingAngle;
+        this.fxGraphics.fillStyle(0xf97316, 0.12);
+        this.fxGraphics.fillCircle(playerShip.x, playerShip.y, r);
+        this.fxGraphics.lineStyle(3.2, 0xfb923c, 0.92);
         this.fxGraphics.strokeCircle(playerShip.x, playerShip.y, r);
-        this.fxGraphics.lineStyle(1.5, 0xfed7aa, 0.7);
-        this.fxGraphics.strokeCircle(playerShip.x, playerShip.y, r + 6);
+        // Ударная дуга тарана перед носом
+        this.fxGraphics.lineStyle(3.5, 0xfef08a, 0.92);
+        this.fxGraphics.beginPath();
+        this.fxGraphics.arc(playerShip.x, playerShip.y, r + 7, face - 0.85, face + 0.85);
+        this.fxGraphics.strokePath();
+        this.fxGraphics.lineStyle(2.0, 0xfed7aa, 0.75);
+        this.fxGraphics.beginPath();
+        this.fxGraphics.arc(playerShip.x, playerShip.y, r + 13, face - 0.55, face + 0.55);
+        this.fxGraphics.strokePath();
         break;
       }
 
       case 'ion_beam': {
+        this.hasFxDrawn = true;
         const x1 = playerShip.x + Math.cos(playerShip.aimAngle) * 24;
         const y1 = playerShip.y + Math.sin(playerShip.aimAngle) * 24;
         const beamLen = 640;
@@ -450,6 +514,18 @@ export class AbilityManager {
         this.fxGraphics.lineBetween(x1, y1, x2, y2);
         this.fxGraphics.lineStyle(4, 0xe0f2fe, 0.95);
         this.fxGraphics.lineBetween(x1, y1, x2, y2);
+        this.fxGraphics.fillStyle(0xe0f2fe, 0.95);
+        this.fxGraphics.fillCircle(x1, y1, 7 * flicker);
+
+        this.beamSparkTimer -= seconds;
+        if (this.beamSparkTimer <= 0) {
+          this.beamSparkTimer = 0.045;
+          const t = Math.random();
+          particleManager.spawnHitSparks(
+            Phaser.Math.Linear(x1, x2, t),
+            Phaser.Math.Linear(y1, y2, t),
+          );
+        }
 
         this.beamTickTimer -= seconds;
         if (this.beamTickTimer <= 0) {
@@ -462,15 +538,28 @@ export class AbilityManager {
       }
 
       case 'mirror_shield': {
+        this.hasFxDrawn = true;
         const r = 36 + Math.sin(this.timeAccum * 14) * 2;
         this.fxGraphics.fillStyle(0x3b82f6, 0.14);
         this.fxGraphics.fillCircle(playerShip.x, playerShip.y, r);
-        this.fxGraphics.lineStyle(2.8, 0x60a5fa, 0.92);
+        this.fxGraphics.lineStyle(2.4, 0x60a5fa, 0.85);
         this.fxGraphics.strokeCircle(playerShip.x, playerShip.y, r);
+
+        // Вращающиеся зеркальные пластины купола
+        const rot = this.timeAccum * 2.4;
+        const segments = 6;
+        this.fxGraphics.lineStyle(3.0, 0xbae6fd, 0.95);
+        for (let s = 0; s < segments; s++) {
+          const a0 = rot + (s * Math.PI * 2) / segments;
+          this.fxGraphics.beginPath();
+          this.fxGraphics.arc(playerShip.x, playerShip.y, r + 4, a0, a0 + 0.55);
+          this.fxGraphics.strokePath();
+        }
         break;
       }
 
       case 'nano_repair': {
+        this.hasFxDrawn = true;
         const totalHeal = playerShip.maxHp * 0.35;
         const healRate = totalHeal / 4.0;
         this.nanoHealAccumulator += healRate * seconds;
@@ -479,18 +568,38 @@ export class AbilityManager {
           this.nanoHealAccumulator -= whole;
           playerShip.heal(whole);
         }
+        this.nanoParticleTimer -= seconds;
+        if (this.nanoParticleTimer <= 0) {
+          this.nanoParticleTimer = 0.08;
+          particleManager.spawnRepairParticles(playerShip.x, playerShip.y);
+        }
         const r = 30 + Math.sin(this.timeAccum * 10) * 3;
-        this.fxGraphics.lineStyle(2, 0x4ade80, 0.75);
+        this.fxGraphics.fillStyle(0x22c55e, 0.09);
+        this.fxGraphics.fillCircle(playerShip.x, playerShip.y, r);
+        this.fxGraphics.lineStyle(2, 0x4ade80, 0.78);
         this.fxGraphics.strokeCircle(playerShip.x, playerShip.y, r);
         break;
       }
 
       case 'stasis_cocoon': {
-        const r = 34;
-        this.fxGraphics.fillStyle(0x7c3aed, 0.28);
+        this.hasFxDrawn = true;
+        const urgent = durationRemaining <= 0.55;
+        const pulseRate = urgent ? 28 : 10;
+        const r = 34 + Math.sin(this.timeAccum * pulseRate) * (urgent ? 4 : 2);
+        this.fxGraphics.fillStyle(0x7c3aed, urgent ? 0.36 : 0.25);
         this.fxGraphics.fillCircle(playerShip.x, playerShip.y, r);
-        this.fxGraphics.lineStyle(3, 0xa78bfa, 0.95);
+        this.fxGraphics.lineStyle(3, urgent ? 0xf5d0fe : 0xa78bfa, 0.95);
         this.fxGraphics.strokeCircle(playerShip.x, playerShip.y, r);
+
+        // Кристаллические вращающиеся дуги стазиса
+        const rot = this.timeAccum * (urgent ? 6.5 : 2.2);
+        this.fxGraphics.lineStyle(2.0, 0xe9d5ff, 0.85);
+        for (let i = 0; i < 4; i++) {
+          const a = rot + (i * Math.PI) / 2;
+          this.fxGraphics.beginPath();
+          this.fxGraphics.arc(playerShip.x, playerShip.y, r + 6, a, a + 0.75);
+          this.fxGraphics.strokePath();
+        }
         break;
       }
 
@@ -541,7 +650,24 @@ export class AbilityManager {
     });
   }
 
-  public emitHudState(): void {
+  public emitHudState(force = false): void {
+    let stateKey = '';
+    for (let i = 0; i < this.slots.length; i++) {
+      const slot = this.slots[i];
+      if (!slot.ability) {
+        stateKey += '0|';
+        continue;
+      }
+      const isReady = !slot.isActive && slot.cooldownTimer <= 0;
+      const qCd = Math.round(slot.cooldownTimer * 10);
+      const qDur = Math.round(slot.durationTimer * 10);
+      stateKey += `${slot.ability.id}:${slot.isActive ? 1 : 0}:${isReady ? 1 : 0}:${qCd}:${qDur}|`;
+    }
+    if (!force && stateKey === this.lastHudStateKey) {
+      return;
+    }
+    this.lastHudStateKey = stateKey;
+
     window.dispatchEvent(
       new CustomEvent('ability-hud-state', {
         detail: {

@@ -416,7 +416,9 @@ export class CampaignManager {
       this.saveData.playerLevel += 1;
       levelsGained += 1;
     }
-    this.saveToStorage();
+    if (levelsGained > 0) {
+      this.saveToStorage();
+    }
     return { levelsGained, newLevel: this.saveData.playerLevel };
   }
 

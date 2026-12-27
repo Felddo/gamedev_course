@@ -148,6 +148,19 @@
               opacity 0.25s ease;
   overflow: hidden;
   user-select: none;
+  animation: modCardEnter 0.36s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: var(--card-enter-delay, 0ms);
+}
+
+@keyframes modCardEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 /* Декоративные голографические уголки */
@@ -164,7 +177,7 @@
 }
 
 .mod-card:hover {
-  transform: translateY(-6px) scale(1.02);
+  transform: perspective(750px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateY(-6px) scale(1.02);
   border-color: var(--card-accent, #34d399);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.8),
               0 0 24px var(--card-glow, rgba(16, 185, 129, 0.45)),

@@ -59,6 +59,21 @@
     <!-- Игровой холст Phaser (активируется при нажатии "Начать игру") -->
     <div id="game" class="game-container hidden"></div>
 
+    <!-- Виньетка урона и критического HP по краям экрана -->
+    <div id="damage-vignette" class="damage-vignette" aria-hidden="true"></div>
+
+    <!-- Голографический переход между экранами -->
+    <div id="screen-transition" class="screen-transition" aria-hidden="true"></div>
+
+    <!-- Голографическое предупреждение о выходе босса в сектор -->
+    <div id="boss-alert-banner" class="boss-alert-banner hidden" role="status" aria-live="polite">
+      <div class="boss-alert-card">
+        <div class="boss-alert-scanlines"></div>
+        <span class="boss-alert-tag">⚠ ТРЕВОГА // THREAT DETECTED</span>
+        <div id="boss-alert-name" class="boss-alert-name">ФЛАГМАН В СЕКТОРЕ</div>
+      </div>
+    </div>
+
     <!-- Зеленая голографическая плашка боевой задачи уровня -->
     <div id="mission-objective-banner" class="phase-banner mission-objective-banner hidden" role="status" aria-live="polite">
       <div class="phase-holo-card mission-objective-card">
@@ -714,27 +729,34 @@
 
     <!-- Голографическое окно завершения всей кампании (Campaign Complete) -->
     <div id="modal-campaign-complete" class="holo-modal-backdrop hidden" role="dialog" aria-modal="true"
-      aria-label="Кампания завершена">
-      <div class="holo-modal-window modal-horizontal">
+      aria-label="Поздравляем! Кампания пройдена">
+      <div class="holo-modal-window modal-horizontal cc-triumph-window">
         <div class="modal-card-scanlines"></div>
         <span class="corner-bracket corner-tl"></span>
         <span class="corner-bracket corner-tr"></span>
         <span class="corner-bracket corner-bl"></span>
         <span class="corner-bracket corner-br"></span>
 
-        <header class="modal-card-header">
+        <header class="modal-card-header cc-triumph-header">
+          <div class="cc-trophy-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M14 9H34V18C34 24.075 29.523 29 24 29C18.477 29 14 24.075 14 18V9Z" fill="rgba(250, 204, 21, 0.2)" stroke="#facc15" stroke-width="2.4"/>
+              <path d="M14 12H8.5C8.5 18.5 10.5 22 14 23" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M34 12H39.5C39.5 18.5 37.5 22 34 23" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M24 29V36M17 39H31M19 36H29" stroke="#facc15" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M24 13.5L25.6 16.8L29.2 17.3L26.6 19.8L27.2 23.4L24 21.7L20.8 23.4L21.4 19.8L18.8 17.3L22.4 16.8L24 13.5Z" fill="#fef08a"/>
+            </svg>
+          </div>
           <div class="modal-card-title-wrap">
-            <span class="modal-badge"
-              style="border-color: #facc15; background: rgba(234, 179, 8, 0.2); color: #fde047;">ТРИУМФ //
-              TRIUMPH</span>
-            <h2>КАМПАНИЯ ЗАВЕРШЕНА!</h2>
+            <span class="modal-badge cc-triumph-badge">ПОБЕДА // ТРИУМФ ГАЛАКТИКИ</span>
+            <h2>ПОЗДРАВЛЯЕМ! КАМПАНИЯ ПРОЙДЕНА!</h2>
           </div>
         </header>
 
         <div class="modal-card-body">
-          <p class="modal-desc-text"
-            style="color: #fde047; margin: 0 0 14px 0; font-family: 'Rajdhani', sans-serif; font-size: 16px; font-weight: 600;">
-            ВСЕ 3 СЕКТОРА ОСВОБОЖДЕНЫ! ВЕРХОВНЫЙ ДРЕДНОУТ "АПОКАЛИПСИС" ПОВЕРЖЕН.
+          <p class="modal-desc-text cc-congrats-text">
+            Вы блестяще завершили все 3 сектора галактики и сокрушили Верховный дредноут «Апокалипсис»!
+            Сектор полностью свободен. Можно отпраздновать победу или начать новое прохождение со стартовым кораблём.
           </p>
 
           <div class="modal-debrief-grid cc-debrief-grid" style="grid-template-columns: repeat(4, 1fr);">
@@ -762,8 +784,8 @@
           <button id="btn-cc-menu" class="modal-action-btn btn-secondary" type="button">
             В ГЛАВНОЕ МЕНЮ
           </button>
-          <button id="btn-cc-restart" class="modal-action-btn btn-holo-restart" type="button">
-            НАЧАТЬ ЗАНОВО [1-1]
+          <button id="btn-cc-restart" class="modal-action-btn btn-holo-restart cc-restart-btn" type="button">
+            НАЧАТЬ ЗАНОВО
           </button>
         </footer>
       </div>

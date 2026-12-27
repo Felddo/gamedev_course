@@ -14,11 +14,15 @@ import { getModificationValue } from './modifications/modificationsData';
 export class ScrapManager {
   private scene: Phaser.Scene;
   private items: ScrapPickup[] = [];
+  private trailGraphics: Phaser.GameObjects.Graphics;
+  private hasDrawnTrails = false;
   public magnetRadiusMultiplier = 1.0;
   private lastPickupSoundAt = 0;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
+    this.trailGraphics = this.scene.add.graphics();
+    this.trailGraphics.setDepth(14.5);
   }
 
   public applyModification(id: string, level = 1): void {
@@ -97,6 +101,8 @@ export class ScrapManager {
         sprite,
         x: x + offsetX,
         y: y + offsetY,
+        prevX: x + offsetX,
+        prevY: y + offsetY,
         vx,
         vy,
         value: pieceValue,
@@ -127,10 +133,18 @@ export class ScrapManager {
     particleManager?: ParticleManager,
   ): void {
     const MAGNET_RADIUS = 160 * this.magnetRadiusMultiplier;
+    const MAGNET_RADIUS_SQ = MAGNET_RADIUS * MAGNET_RADIUS;
     const COLLECT_RADIUS = 30;
+    const COLLECT_RADIUS_SQ = COLLECT_RADIUS * COLLECT_RADIUS;
+    if (this.hasDrawnTrails) {
+      this.trailGraphics.clear();
+      this.hasDrawnTrails = false;
+    }
 
     for (let i = this.items.length - 1; i >= 0; i--) {
       const item = this.items[i];
+      const prevX = item.x;
+      const prevY = item.y;
 
       // 1. Плавное затухание импульса разлета
       if (Math.abs(item.vx) > 0.1 || Math.abs(item.vy) > 0.1) {
@@ -141,17 +155,20 @@ export class ScrapManager {
         item.y += item.vy * seconds;
       }
 
-      // 2. Вращение фрагмента
+      // 2. Вращение и лёгкая пульсация фрагмента
       item.sprite.rotation += item.rotationSpeed * seconds;
+      item.pulseTimer += seconds * 4.2;
+      item.sprite.setScale(item.baseScale * (1 + Math.sin(item.pulseTimer) * 0.1));
 
       // 3. Дистанция до корабля игрока
       const dx = playerX - item.x;
       const dy = playerY - item.y;
-      const dist = Math.hypot(dx, dy);
+      let distSq = dx * dx + dy * dy;
 
-      // 4. Магнитное притягивание к кораблю игрока
-      if (dist <= MAGNET_RADIUS || item.isMagnetized) {
+      // 4. Магнитное притягивание к кораблю игрока + светящийся шлейф
+      if (item.isMagnetized || distSq <= MAGNET_RADIUS_SQ) {
         item.isMagnetized = true;
+        const dist = Math.sqrt(distSq);
 
         const pullSpeed = Math.min(1100, Math.max(480, 960 - dist * 1.5));
         const step = pullSpeed * seconds;
@@ -159,13 +176,26 @@ export class ScrapManager {
         if (dist > 0.001) {
           item.x += (dx / dist) * step;
           item.y += (dy / dist) * step;
+          const ndx = playerX - item.x;
+          const ndy = playerY - item.y;
+          distSq = ndx * ndx + ndy * ndy;
         }
+
+        const tailX = item.x - (item.x - prevX) * 2.4;
+        const tailY = item.y - (item.y - prevY) * 2.4;
+        this.hasDrawnTrails = true;
+        this.trailGraphics.lineStyle(3.2 * item.baseScale, 0xf59e0b, 0.35);
+        this.trailGraphics.lineBetween(tailX, tailY, item.x, item.y);
+        this.trailGraphics.lineStyle(1.4 * item.baseScale, 0xfef08a, 0.8);
+        this.trailGraphics.lineBetween(prevX, prevY, item.x, item.y);
       }
 
+      item.prevX = prevX;
+      item.prevY = prevY;
       item.sprite.setPosition(item.x, item.y);
 
       // 5. Момент подбора металлолома кораблем
-      if (dist <= COLLECT_RADIUS) {
+      if (distSq <= COLLECT_RADIUS_SQ) {
         const now = this.scene.time?.now ?? performance.now();
         if (now - this.lastPickupSoundAt >= 65) {
           this.lastPickupSoundAt = now;
@@ -202,6 +232,7 @@ export class ScrapManager {
 
   public reset(): void {
     this.resetModifications();
+    this.trailGraphics?.clear();
     for (const item of this.items) {
       item.sprite.destroy();
     }
@@ -210,5 +241,6 @@ export class ScrapManager {
 
   public destroy(): void {
     this.reset();
+    this.trailGraphics?.destroy();
   }
 }

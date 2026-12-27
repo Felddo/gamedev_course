@@ -7,6 +7,32 @@ class SoundFx {
   private masterGain: GainNode | null = null;
   private volume: number = 1.0;
   private muted: boolean = false;
+  private noiseBuffers = new Map<string, AudioBuffer>();
+  private noiseSampleRate = 0;
+  private lastCannonAt = 0;
+  private lastHitAt = 0;
+  private lastExplosionAt = 0;
+
+  private getNoiseBuffer(duration: number, decayTau: number): AudioBuffer | null {
+    if (!this.ctx) return null;
+    const sampleRate = this.ctx.sampleRate;
+    if (this.noiseSampleRate !== sampleRate) {
+      this.noiseSampleRate = sampleRate;
+      this.noiseBuffers.clear();
+    }
+    const key = `${duration}_${decayTau}`;
+    let buffer = this.noiseBuffers.get(key);
+    if (!buffer) {
+      buffer = this.ctx.createBuffer(1, Math.floor(sampleRate * duration), sampleRate);
+      const data = buffer.getChannelData(0);
+      const decaySamples = sampleRate * decayTau;
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / decaySamples);
+      }
+      this.noiseBuffers.set(key, buffer);
+    }
+    return buffer;
+  }
 
   isMuted(): boolean {
     return this.muted;
@@ -66,9 +92,12 @@ class SoundFx {
    */
   playCannon(): void {
     try {
+      const nowMs = performance.now();
+      if (nowMs - this.lastCannonAt < 25) return;
       this.init();
       const dest = this.getMasterDestination();
       if (!this.ctx || !dest || this.muted) return;
+      this.lastCannonAt = nowMs;
       const now = this.ctx.currentTime;
 
       // 1. Четкий ударный импульс орудия
@@ -93,14 +122,10 @@ class SoundFx {
       osc.start(now);
       osc.stop(now + 0.16);
 
-      // 2. Четкий щелчок затвора и хлопок газов
-      const sampleRate = this.ctx.sampleRate;
+      // 2. Четкий щелчок затвора и хлопок газов (переиспользуемый шумовой буфер)
       const duration = 0.13;
-      const buffer = this.ctx.createBuffer(1, Math.floor(sampleRate * duration), sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleRate * 0.028));
-      }
+      const buffer = this.getNoiseBuffer(duration, 0.028);
+      if (!buffer) return;
       const noise = this.ctx.createBufferSource();
       noise.buffer = buffer;
 
@@ -127,9 +152,12 @@ class SoundFx {
    */
   playHit(): void {
     try {
+      const nowMs = performance.now();
+      if (nowMs - this.lastHitAt < 40) return;
       this.init();
       const dest = this.getMasterDestination();
       if (!this.ctx || !dest || this.muted) return;
+      this.lastHitAt = nowMs;
       const now = this.ctx.currentTime;
 
       const osc = this.ctx.createOscillator();
@@ -186,17 +214,15 @@ class SoundFx {
    */
   playExplosion(): void {
     try {
+      const nowMs = performance.now();
+      if (nowMs - this.lastExplosionAt < 35) return;
       this.init();
       const dest = this.getMasterDestination();
       if (!this.ctx || !dest || this.muted) return;
-      const sampleRate = this.ctx.sampleRate;
+      this.lastExplosionAt = nowMs;
       const duration = 0.28;
-      const buffer = this.ctx.createBuffer(1, Math.floor(sampleRate * duration), sampleRate);
-      const data = buffer.getChannelData(0);
-
-      for (let i = 0; i < data.length; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleRate * 0.08));
-      }
+      const buffer = this.getNoiseBuffer(duration, 0.08);
+      if (!buffer) return;
 
       const noise = this.ctx.createBufferSource();
       noise.buffer = buffer;
@@ -392,12 +418,8 @@ class SoundFx {
       osc.stop(now + duration);
 
       // 2. Высокотемпературный рев пламени (продувка газов через сопло)
-      const sampleRate = this.ctx.sampleRate;
-      const buffer = this.ctx.createBuffer(1, Math.floor(sampleRate * duration), sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleRate * 0.28));
-      }
+      const buffer = this.getNoiseBuffer(duration, 0.28);
+      if (!buffer) return;
       const noise = this.ctx.createBufferSource();
       noise.buffer = buffer;
 

@@ -2,6 +2,20 @@
 
 Короткий журнал работы над проектом. Не нужно писать длинный отчёт.
 
+## Оптимизация производительности, физика метеоритов, круглые взрывы и сброс корабля после победы
+
+**Что сделано:**
+- **Охлаждение деформации метеоритов при частых столкновениях с врагами:**
+  - В [MeteorManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/MeteorManager.ts) и [types.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/types.ts) добавлены `enemyDeformCooldown` (`1.5` сек) и `enemySparkCooldown` (`0.22` сек): при частых или повторных контактах с врагами метеорит больше не деформируется и не дёргает вращение.
+- **Устранение миллисекундных фризов и пулинг эффектов:**
+  - В [CampaignManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/campaign/CampaignManager.ts) убрана синхронная запись в `localStorage` при подборе каждого кристалла XP (сохранение выполняется при повышении уровня).
+  - В [AbilityManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/abilities/AbilityManager.ts), [main.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/main.ts) и [PlayerShip.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/PlayerShip.ts) закэшировано состояние HUD способностей, `getBoundingClientRect()` холста и неизменные трансформации деталей.
+  - В [ParticleManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/ParticleManager.ts), [WeaponSystem.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/WeaponSystem.ts), [EnemyManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/EnemyManager.ts), [MissileTrailRenderer.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/MissileTrailRenderer.ts) и [audio.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/audio.ts) внедрён пулинг спрайтов, узлов шлейфа и шумовых буферов Web Audio + троттлинг частых звуков.
+  - В [HudManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/HudManager.ts), [AtmosphereManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/AtmosphereManager.ts), [SpaceStationManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/SpaceStationManager.ts), [ScrapManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/ScrapManager.ts) и [XpManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/XpManager.ts) проверки дистанций переведены на квадрат расстояния и убраны лишние `clear()`/`setStrokeStyle()`.
+- **Круглые взрывы врагов и сброс корабля после прохождения кампании:**
+  - В [textures.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/textures.ts) и [ParticleManager.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/ParticleManager.ts) добавлены гладкие круглые текстуры `explosion_flash_circle` и `explosion_ring_circle`, а квадратные осколки в `spawnEnemyDebris()` заменены на круглые частицы из пула.
+  - В [ShipBuilderModal.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/shipBuilder/ShipBuilderModal.ts), [main.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/main.ts), [index.html](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/index.html) и [style.css](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/style.css) оформлено поздравительное окно завершения кампании с кнопкой `НАЧАТЬ ЗАНОВО` и исправлен полный сброс корабля к дефолтной сборке при рестарте.
+
 ## Переработка характеристик модулей, неуязвимости, HP-бара и интерфейса конструктора корабля
 
 **Что сделано:**
