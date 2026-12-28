@@ -117,6 +117,14 @@ export class GameScene extends Phaser.Scene {
   public isMenuMode = true;
   private menuSalvoTimer = 0;
 
+  // Отслеживание завершения create() и отложенных переходов из меню/конструктора
+  private isSceneReady = false;
+  private pendingSessionAction:
+    | { type: 'menu' }
+    | { type: 'builder'; mission?: CampaignMission }
+    | { type: 'combat'; assembly?: CustomShipAssembly; mission?: CampaignMission }
+    | null = null;
+
   constructor() {
     super('GameScene');
   }
@@ -379,10 +387,24 @@ export class GameScene extends Phaser.Scene {
     };
     this.scale.on('resize', resizeListener, this);
 
-    // 11. Инициализация режима фонового боя главного меню
-    this.initMenuMode();
+    // 11. Готовность сцены и обработка отложенного запуска или режима главного меню
+    this.isSceneReady = true;
+    const pending = this.pendingSessionAction;
+    this.pendingSessionAction = null;
+
+    if (pending?.type === 'combat') {
+      this.startCombatSession(pending.mission);
+      this.resumeCombatSessionFromBuilder(pending.assembly, pending.mission);
+      window.dispatchEvent(new CustomEvent('game-scene-combat-ready'));
+    } else if (pending?.type === 'builder') {
+      this.pauseCombatSessionForBuilder(pending.mission);
+    } else {
+      this.initMenuMode();
+    }
 
     this.events.once('shutdown', () => {
+      this.isSceneReady = false;
+      this.pendingSessionAction = null;
       this.scale.off('resize', resizeListener, this);
       if (this.upgradeListener) {
         window.removeEventListener('apply-tank-upgrade', this.upgradeListener as EventListener);
@@ -407,7 +429,12 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  public isReady(): boolean {
+    return this.isSceneReady && Boolean(this.playerShip && this.enemyManager);
+  }
+
   public initMenuMode(): void {
+    this.pendingSessionAction = null;
     this.isMenuMode = true;
     this.isGameOver = false;
     this.gameOverModalDelayTimer = 0;
@@ -436,6 +463,11 @@ export class GameScene extends Phaser.Scene {
 
   public enterMenuMode(): void {
     this.isMenuMode = true;
+    if (!this.isReady()) {
+      this.pendingSessionAction = { type: 'menu' };
+      return;
+    }
+    this.pendingSessionAction = null;
     this.isGameOver = false;
     this.gameOverModalDelayTimer = 0;
     this.pendingGameOverDetail = null;
@@ -493,10 +525,20 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  public startCombatSession(customMission?: CampaignMission): void {
+  public startCombatSession(customMission?: CampaignMission): boolean {
+    if (!this.isReady()) {
+      this.pendingSessionAction = { type: 'combat', mission: customMission };
+      this.isMenuMode = false;
+      if (this.game?.loop?.started && !this.game.loop.running) {
+        this.game.loop.wake();
+      }
+      return false;
+    }
+    this.pendingSessionAction = null;
     if (this.game?.loop?.started && !this.game.loop.running) {
       this.game.loop.wake();
     }
+    this.scene.resume();
     this.isMenuMode = false;
     this.isGameOver = false;
     this.isLevelUpModalOpen = false;
@@ -573,6 +615,7 @@ export class GameScene extends Phaser.Scene {
     this.playerShip?.emitDashState();
     this.playerShip?.emitSuperState();
     this.abilityManager?.reset();
+    return true;
   }
 
   /**
@@ -580,9 +623,15 @@ export class GameScene extends Phaser.Scene {
    * Игра замирает, корабль игрока и HUD скрываются, сцена на паузе
    */
   public pauseCombatSessionForBuilder(customMission?: CampaignMission): void {
-    if (!this.playerShip || !this.enemyManager) {
+    if (!this.isReady()) {
+      this.pendingSessionAction = { type: 'builder', mission: customMission };
+      this.isMenuMode = false;
+      if (this.game?.loop?.started && !this.game.loop.running) {
+        this.game.loop.wake();
+      }
       return;
     }
+    this.pendingSessionAction = null;
     this.startCombatSession(customMission);
     this.playerShip?.setVisible(false);
     this.hudManager?.setVisible(false);
@@ -595,31 +644,52 @@ export class GameScene extends Phaser.Scene {
    * Возобновление боевой сессии после сборки корабля в конструкторе:
    * Корабль игрока появляется в собранном виде, HUD активируется, игра снимается с паузы
    */
-  public resumeCombatSessionFromBuilder(assembly?: CustomShipAssembly): void {
-    if (assembly) {
-      this.activeShipAssembly = assembly;
-      this.playerShip.setCustomAssembly(assembly);
-      if (this.playerShip.installedStats) {
-        this.weaponSystem.applyAssemblyStats(this.playerShip.installedStats);
+  public resumeCombatSessionFromBuilder(
+    assembly?: CustomShipAssembly,
+    customMission?: CampaignMission,
+  ): boolean {
+    if (!this.isReady()) {
+      this.pendingSessionAction = { type: 'combat', assembly, mission: customMission };
+      this.isMenuMode = false;
+      if (this.game?.loop?.started && !this.game.loop.running) {
+        this.game.loop.wake();
       }
-      this.hudManager.playerMaxHp = this.playerShip.maxHp;
-    } else if (this.activeShipAssembly) {
-      this.playerShip.setCustomAssembly(this.activeShipAssembly);
+      return false;
+    }
+
+    this.pendingSessionAction = null;
+    if (this.game?.loop?.started && !this.game.loop.running) {
+      this.game.loop.wake();
+    }
+
+    // Если preload/create завершились во время работы конструктора или боевая сессия
+    // не была подготовлена заранее, обязательно запускаем её перед выходом в бой.
+    if (this.isMenuMode || !this.currentMission) {
+      this.startCombatSession(customMission);
+    }
+
+    const resolvedAssembly = assembly ?? this.activeShipAssembly ?? buildSavedCustomShipAssembly();
+    if (resolvedAssembly) {
+      this.activeShipAssembly = resolvedAssembly;
+      this.playerShip.setCustomAssembly(resolvedAssembly);
       if (this.playerShip.installedStats) {
         this.weaponSystem.applyAssemblyStats(this.playerShip.installedStats);
       }
       this.hudManager.playerMaxHp = this.playerShip.maxHp;
     }
+
+    this.isMenuMode = false;
     this.applyCampaignUpgrades();
+    this.playerShip.levelDamageScaleBonus = campaignManager.getPlayerLevel() * 0.14;
+    this.playerShip.setAutopilot(false);
     this.playerShip.setVisible(true);
     this.playerShip.playWarpIn(this.particleManager);
     this.cameras.main.centerOn(this.playerShip.x, this.playerShip.y);
     this.updateCameraZoom();
     this.meteorManager.clearMeteorsNear(this.playerShip.x, this.playerShip.y, 750);
     this.hudManager.setVisible(true);
-    if (this.scene.isPaused()) {
-      this.scene.resume();
-    }
+    this.scene.resume();
+    return true;
   }
 
   public setJoystickVector(x: number, y: number): void {

@@ -11,6 +11,7 @@ import { campaignManager } from './game/campaign/CampaignManager';
 import { CampaignMission, ScrapVictoryBreakdown } from './game/campaign/types';
 import { VirtualJoystick } from './game/VirtualJoystick';
 import { track } from './analytics';
+import { closeVkApp, initVkBridge } from './game/vkBridge';
 import menuBgUrl from './assets/menu_bg.jpg';
 import {
   isMobileOrTabletDevice,
@@ -160,10 +161,19 @@ const abilitySlotEls = [0, 1, 2].map((i) => ({
 // Виньетка урона, тревога босса и шторка переходов между экранами
 const damageVignette = document.getElementById('damage-vignette') as HTMLElement | null;
 const screenTransitionEl = document.getElementById('screen-transition') as HTMLElement | null;
+const sectorLoadingOverlay = document.getElementById('sector-loading-overlay') as HTMLElement | null;
 const bossAlertBanner = document.getElementById('boss-alert-banner') as HTMLElement | null;
 let damageFlashTimer: number | null = null;
 let bossAlertTimer: number | null = null;
 let missionVictoryModalTimer: number | null = null;
+
+function showSectorLoadingOverlay(): void {
+  sectorLoadingOverlay?.classList.remove('hidden');
+}
+
+function hideSectorLoadingOverlay(): void {
+  sectorLoadingOverlay?.classList.add('hidden');
+}
 
 function resetDamageVignette(): void {
   if (damageFlashTimer !== null) {
@@ -425,6 +435,7 @@ function attachAudioHover(button: HTMLElement): void {
  */
 function pauseGame(): void {
   if (!isGameStarted || !mainMenu.classList.contains('hidden')) return;
+  if (sectorLoadingOverlay && !sectorLoadingOverlay.classList.contains('hidden')) return;
   if (modalGameOver && !modalGameOver.classList.contains('hidden')) return;
   if (!modalPause.classList.contains('hidden')) return;
 
@@ -512,7 +523,7 @@ function launchGame(): void {
         phaserGame.scale.refresh();
         const scene = phaserGame.scene.getScene('GameScene') as GameScene;
         if (scene) {
-          scene.pauseCombatSessionForBuilder();
+          scene.pauseCombatSessionForBuilder(campaignManager.getCurrentMission());
         }
       } catch (err) {
         console.warn('GameScene еще инициализируется, фоновая пауза пропущена:', err);
@@ -564,6 +575,7 @@ function launchDirectCombat(nextMission: CampaignMission): void {
   updateJoystickVisibility();
   checkOrientation();
 
+  let combatStartedNow = true;
   if (phaserGame) {
     if (phaserGame.loop?.started && !phaserGame.loop.running) {
       phaserGame.loop.wake();
@@ -579,17 +591,22 @@ function launchDirectCombat(nextMission: CampaignMission): void {
           scene.activeShipAssembly = savedAssembly;
         }
       }
-      scene.startCombatSession(nextMission);
+      combatStartedNow = scene.startCombatSession(nextMission);
     }
   }
 
-  trackCombatStartAnalytics(nextMission);
+  if (combatStartedNow) {
+    hideSectorLoadingOverlay();
+    trackCombatStartAnalytics(nextMission);
 
-  showPhaseAnnouncement(
-    1,
-    nextMission.title,
-    `${nextMission.subtitle} // ${nextMission.briefing}`,
-  );
+    showPhaseAnnouncement(
+      1,
+      nextMission.title,
+      `${nextMission.subtitle} // ${nextMission.briefing}`,
+    );
+  } else {
+    showSectorLoadingOverlay();
+  }
 
   window.requestAnimationFrame(() => {
     phaserGame?.scale.refresh();
@@ -611,29 +628,52 @@ function startCombatFromBuilder(assembly?: CustomShipAssembly): void {
   updateJoystickVisibility();
   checkOrientation();
 
+  const activeMission = campaignManager.getCurrentMission();
+  let combatStartedNow = true;
+
   if (phaserGame) {
     if (phaserGame.loop?.started && !phaserGame.loop.running) {
       phaserGame.loop.wake();
     }
     const scene = phaserGame.scene.getScene('GameScene') as GameScene;
     if (scene) {
-      scene.resumeCombatSessionFromBuilder(assembly);
+      combatStartedNow = scene.resumeCombatSessionFromBuilder(assembly, activeMission);
     }
   }
 
-  const activeMission = campaignManager.getCurrentMission();
-  trackCombatStartAnalytics(activeMission);
-  // Отображение голограммы миссии
-  showPhaseAnnouncement(
-    1,
-    activeMission.title,
-    `${activeMission.subtitle} // ${activeMission.briefing}`,
-  );
+  if (combatStartedNow) {
+    hideSectorLoadingOverlay();
+    trackCombatStartAnalytics(activeMission);
+    // Отображение голограммы миссии
+    showPhaseAnnouncement(
+      1,
+      activeMission.title,
+      `${activeMission.subtitle} // ${activeMission.briefing}`,
+    );
+  } else {
+    showSectorLoadingOverlay();
+  }
 
   window.requestAnimationFrame(() => {
     phaserGame?.scale.refresh();
   });
 }
+
+window.addEventListener('game-scene-combat-ready', () => {
+  hideSectorLoadingOverlay();
+  if (!isGameStarted || !mainMenu.classList.contains('hidden')) return;
+  const activeMission = campaignManager.getCurrentMission();
+  trackCombatStartAnalytics(activeMission);
+  showPhaseAnnouncement(
+    1,
+    activeMission.title,
+    `${activeMission.subtitle} // ${activeMission.briefing}`,
+  );
+  updateJoystickVisibility();
+  window.requestAnimationFrame(() => {
+    phaserGame?.scale.refresh();
+  });
+});
 
 // Привязка коллбэков конструктора корабля
 shipBuilderModal.onLaunch = (assembly: CustomShipAssembly) => {
@@ -659,6 +699,7 @@ function returnToMainMenu(): void {
   playScreenTransition(() => {
     resetDamageVignette();
     hideBossAlertBanner();
+    hideSectorLoadingOverlay();
     shopModal.close();
     shipModificationModal.close();
     shipBuilderModal.close();
@@ -1137,6 +1178,7 @@ modalExitConfirmBtn?.addEventListener('click', () => {
   }
 
   mainMenu.classList.remove('hidden');
+  closeVkApp();
   mainMenu.innerHTML = `
     <div style="
       display: flex;
@@ -1832,6 +1874,43 @@ window.addEventListener('keydown', (e) => {
 // Инициализация Phaser игрового мира сразу при загрузке страницы для главного экрана
 phaserGame = createGame('game');
 (window as unknown as { __PHASER_GAME__: Phaser.Game }).__PHASER_GAME__ = phaserGame;
+
+function handlePlatformHide(): void {
+  soundFx.setExternalSuspend(true);
+  const isInActiveCombat =
+    isGameStarted &&
+    mainMenu.classList.contains('hidden') &&
+    (sectorLoadingOverlay ? sectorLoadingOverlay.classList.contains('hidden') : true) &&
+    modalPause.classList.contains('hidden') &&
+    modalGameOver.classList.contains('hidden') &&
+    modalMissionComplete.classList.contains('hidden') &&
+    modalCampaignComplete.classList.contains('hidden') &&
+    !shipBuilderModal.isOpen() &&
+    !shipModificationModal.isOpen() &&
+    !shopModal.isOpen();
+
+  if (isInActiveCombat) {
+    pauseGame();
+  }
+}
+
+function handlePlatformRestore(): void {
+  soundFx.setExternalSuspend(false);
+}
+
+initVkBridge({
+  onHide: handlePlatformHide,
+  onRestore: handlePlatformRestore,
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    handlePlatformHide();
+  } else {
+    handlePlatformRestore();
+  }
+});
+window.addEventListener('pagehide', handlePlatformHide);
 
 // Инициализация отображения текущей миссии кампании в главном меню
 updateMenuCampaignInfo();

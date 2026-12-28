@@ -7,6 +7,7 @@ class SoundFx {
   private masterGain: GainNode | null = null;
   private volume: number = 1.0;
   private muted: boolean = false;
+  private externalSuspended: boolean = false;
   private noiseBuffers = new Map<string, AudioBuffer>();
   private noiseSampleRate = 0;
   private lastCannonAt = 0;
@@ -56,9 +57,30 @@ class SoundFx {
     return this.muted;
   }
 
+  setExternalSuspend(suspended: boolean): void {
+    this.externalSuspended = suspended;
+    this.updateGain();
+    if (!this.ctx) return;
+
+    if (suspended) {
+      if (this.ctx.state === 'running') {
+        void this.ctx.suspend().catch(() => {
+          // Игнорируем ошибку приостановки AudioContext
+        });
+      }
+      return;
+    }
+
+    if (!this.muted && this.ctx.state === 'suspended') {
+      void this.ctx.resume().catch(() => {
+        // Игнорируем ошибку возобновления AudioContext до пользовательского жеста
+      });
+    }
+  }
+
   private updateGain(): void {
     if (this.ctx && this.masterGain) {
-      const targetGain = this.muted ? 0 : this.volume;
+      const targetGain = this.muted || this.externalSuspended ? 0 : this.volume;
       this.masterGain.gain.setValueAtTime(targetGain, this.ctx.currentTime);
     }
   }
@@ -74,15 +96,17 @@ class SoundFx {
     }
     if (this.ctx && !this.masterGain) {
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.setValueAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime);
+      const initialGain = this.muted || this.externalSuspended ? 0 : this.volume;
+      this.masterGain.gain.setValueAtTime(initialGain, this.ctx.currentTime);
       this.masterGain.connect(this.ctx.destination);
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
+    if (!this.externalSuspended && this.ctx && this.ctx.state === 'suspended') {
       void this.ctx.resume();
     }
   }
 
   private getMasterDestination(): AudioNode | null {
+    if (this.externalSuspended) return null;
     this.init();
     return this.masterGain || this.ctx?.destination || null;
   }

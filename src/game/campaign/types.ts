@@ -1,5 +1,5 @@
 /**
- * Типы данных системы кампании Iron Resolve
+ * Типы данных системы кампании «КосмоКрафт»
  */
 
 export interface MissionEnemyConfig {

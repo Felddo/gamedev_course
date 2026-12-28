@@ -6,7 +6,7 @@
         <mxCell id="1" parent="0" />
 
         <!-- Заголовок схемы -->
-        <mxCell id="title" value="Iron Resolve: Survivor Protocol — Архитектура как есть" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontStyle=1;fontColor=#0F172A;fontFamily=Inter,Arial,sans-serif;" vertex="1" parent="1">
+        <mxCell id="title" value="КосмоКрафт — Архитектура как есть" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontStyle=1;fontColor=#0F172A;fontFamily=Inter,Arial,sans-serif;" vertex="1" parent="1">
           <mxGeometry x="40" y="12" width="760" height="32" as="geometry" />
         </mxCell>
 

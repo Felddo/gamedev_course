@@ -2,7 +2,7 @@
 @import './game/modifications/modifications.css';
 
 /* ==========================================================
-   IRON RESOLVE: TANK SURVIVOR PROTOCOL
+   КОСМОКРАФТ
    Ultra-Crisp Holographic UI & Main Menu Design System
    ========================================================== */
 
@@ -4723,6 +4723,63 @@ body:not(.touch-device) .virtual-joystick {
 .screen-transition.active {
   opacity: 1;
   pointer-events: auto;
+}
+
+.sector-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 10, 8, 0.86);
+  pointer-events: auto;
+}
+
+.sector-loading-overlay.hidden {
+  display: none;
+}
+
+.sector-loading-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 22px 30px;
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  background: rgba(4, 28, 20, 0.92);
+  box-shadow: 0 0 28px rgba(16, 185, 129, 0.25);
+  text-align: center;
+}
+
+.sector-loading-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid rgba(52, 211, 153, 0.22);
+  border-top-color: #34d399;
+  border-radius: 50%;
+  animation: sectorSpin 0.8s linear infinite;
+}
+
+.sector-loading-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #ecfdf5;
+}
+
+.sector-loading-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: #6ee7b7;
+}
+
+@keyframes sectorSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 

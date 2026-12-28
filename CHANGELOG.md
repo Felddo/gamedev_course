@@ -2,6 +2,18 @@
 
 Короткий журнал работы над проектом. Не нужно писать длинный отчёт.
 
+## Фикс зависания при первом запуске, интеграция VK Bridge и ребрендинг в «КосмоКрафт»
+
+**Что сделано:**
+- **Исправление зависания при первом холодном запуске после сборки корабля:**
+  - В [GameScene.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/GameScene.ts) добавлены отслеживание готовности сцены (`isSceneReady`, `isReady()`) и очередь отложенных переходов `pendingSessionAction`: при открытии конструктора или нажатии «В БОЙ» до завершения `preload()`/`create()` боевая сессия корректно запускается сразу после инициализации сцены без зависания в `isMenuMode`, а `this.scene.resume()` вызывается безусловно.
+  - В [main.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/main.ts), [index.html](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/index.html) и [style.css](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/style.css) добавлен экран догрузки `#sector-loading-overlay` («ЗАГРУЗКА СЕКТОРА...») с автозапуском боя по событию `game-scene-combat-ready` и защитой от паузы во время догрузки.
+- **Интеграция VK Mini Apps и пауза при сворачивании:**
+  - Добавлен [vkBridge.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/vkBridge.ts) (`initVkBridge()`, `closeVkApp()`, `isVkEmbedded()`) и конфиг [vk-hosting-config.json](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/vk-hosting-config.json); в [package.json](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/package.json) подключены `@vkontakte/vk-bridge`, `@vkontakte/vk-miniapps-deploy` и скрипты `predeploy`/`deploy`.
+  - В [audio.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/audio.ts) добавлен `setExternalSuspend()`, а в [main.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/main.ts) настроена автопауза боя и отключение звука при `VKWebAppViewHide` / `visibilitychange` / `pagehide`.
+- **Ребрендинг проекта в «КосмоКрафт»:**
+  - В [index.html](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/index.html), [style.css](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/style.css), [README.md](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/README.md), [HomeWork.md](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/HomeWork.md), [ARCHITECTURE.drawio](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/ARCHITECTURE.drawio), [campaignData.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/campaign/campaignData.ts) и [types.ts](file:///c:/Users/andrm/OneDrive/Desktop/Space/gamedev_course/src/game/campaign/types.ts) название игры обновлено на «КосмоКрафт».
+
 ## Многофазные боссы, новые двигатели и пушки, правка статов для мобильных
 
 **Что сделано:**

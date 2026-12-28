@@ -9,8 +9,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Iron Resolve" />
-  <title>Iron Resolve: Survivor Protocol</title>
+  <meta name="apple-mobile-web-app-title" content="КосмоКрафт" />
+  <title>КосмоКрафт</title>
 
   <!-- Четкие типографические шрифты для тактического HUD и голограмм -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -64,6 +64,15 @@
 
     <!-- Голографический переход между экранами -->
     <div id="screen-transition" class="screen-transition" aria-hidden="true"></div>
+
+    <!-- Индикатор догрузки ассетов сектора (если игрок нажал "В БОЙ" раньше завершения preload) -->
+    <div id="sector-loading-overlay" class="sector-loading-overlay hidden" role="status" aria-live="polite">
+      <div class="sector-loading-card">
+        <div class="sector-loading-spinner" aria-hidden="true"></div>
+        <span class="sector-loading-title">ЗАГРУЗКА СЕКТОРА...</span>
+        <span class="sector-loading-sub">SYS_SYNC // ПОДГОТОВКА КОРАБЛЯ К ВЫЛЕТУ</span>
+      </div>
+    </div>
 
     <!-- Минималистичное предупреждение о выходе босса в сектор -->
     <div id="boss-alert-banner" class="boss-alert-banner hidden" role="status" aria-live="polite">
@@ -215,8 +224,7 @@
                 <span class="hud-scrap-val" id="menu-scrap-balance">0</span>
               </span>
             </div>
-            <h1 class="hud-game-title">IRON RESOLVE</h1>
-            <div class="hud-game-subtitle">SURVIVOR PROTOCOL</div>
+            <h1 class="hud-game-title">КОСМОКРАФТ</h1>
             <div class="hud-divider">
               <span class="hud-divider-notch"></span>
               <span class="hud-divider-line"></span>

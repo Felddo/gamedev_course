@@ -1,6 +1,6 @@
 # Домашняя работа №1 — Отчет по выполнению
 
-Проект: **Iron Resolve: Survivor Protocol** (`TypeScript + Phaser 4 + Vite`)
+Проект: **КосмоКрафт** (`TypeScript + Phaser 4 + Vite`)
 
 ---
 
