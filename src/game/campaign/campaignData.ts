@@ -165,7 +165,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     targetKills: 95,
     enemyConfig: {
       spawnIntensity: 0.75,
-      healthMultiplier: 1.05,
+      healthMultiplier: 1.575,
       speedMultiplier: 1.08,
       scoutRatio: 0.25,
       interceptorRatio: 0.35,
@@ -189,7 +189,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     targetKills: 108,
     enemyConfig: {
       spawnIntensity: 0.82,
-      healthMultiplier: 1.1,
+      healthMultiplier: 1.65,
       speedMultiplier: 1.1,
       scoutRatio: 0.20,
       interceptorRatio: 0.30,
@@ -213,7 +213,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     targetKills: 120,
     enemyConfig: {
       spawnIntensity: 0.9,
-      healthMultiplier: 1.15,
+      healthMultiplier: 1.725,
       speedMultiplier: 1.12,
       scoutRatio: 0.15,
       interceptorRatio: 0.25,
@@ -237,7 +237,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     targetKills: 132,
     enemyConfig: {
       spawnIntensity: 0.98,
-      healthMultiplier: 1.2,
+      healthMultiplier: 1.8,
       speedMultiplier: 1.15,
       scoutRatio: 0.10,
       interceptorRatio: 0.20,
@@ -261,7 +261,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     targetKills: 145,
     enemyConfig: {
       spawnIntensity: 1.05,
-      healthMultiplier: 1.25,
+      healthMultiplier: 1.875,
       speedMultiplier: 1.16,
       scoutRatio: 0.10,
       interceptorRatio: 0.15,
@@ -277,7 +277,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
       title: 'СЕКТОРНЫЙ БОСС // УДАРНЫЙ АВИАНОСЕЦ',
       texture: 'boss_rocket_002',
       pattern: 'compact',
-      hp: 2200,
+      hp: 3300,
       speed: 70,
       scale: 1.08,
       shootCooldown: 1.65,
@@ -306,7 +306,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     targetKills: 158,
     enemyConfig: {
       spawnIntensity: 1.12,
-      healthMultiplier: 1.3,
+      healthMultiplier: 1.95,
       speedMultiplier: 1.20,
       scoutRatio: 0.08,
       interceptorRatio: 0.17,
@@ -330,7 +330,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     targetKills: 170,
     enemyConfig: {
       spawnIntensity: 1.2,
-      healthMultiplier: 1.35,
+      healthMultiplier: 2.025,
       speedMultiplier: 1.22,
       scoutRatio: 0.05,
       interceptorRatio: 0.15,
@@ -354,7 +354,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     targetKills: 182,
     enemyConfig: {
       spawnIntensity: 1.28,
-      healthMultiplier: 1.4,
+      healthMultiplier: 2.1,
       speedMultiplier: 1.25,
       scoutRatio: 0.05,
       interceptorRatio: 0.10,
@@ -378,7 +378,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     targetKills: 195,
     enemyConfig: {
       spawnIntensity: 1.36,
-      healthMultiplier: 1.45,
+      healthMultiplier: 2.175,
       speedMultiplier: 1.28,
       scoutRatio: 0.03,
       interceptorRatio: 0.10,
@@ -402,7 +402,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
     targetKills: 210,
     enemyConfig: {
       spawnIntensity: 1.45,
-      healthMultiplier: 1.5,
+      healthMultiplier: 2.25,
       speedMultiplier: 1.30,
       scoutRatio: 0.02,
       interceptorRatio: 0.08,
@@ -418,7 +418,7 @@ export const CAMPAIGN_MISSIONS: CampaignMission[] = [
       title: 'ВЕРХОВНЫЙ ФЛАГМАН // ФЛАГМАНСКИЙ ЛИНКОР',
       texture: 'boss_rocket_003',
       pattern: 'flagship',
-      hp: 4500,
+      hp: 6750,
       speed: 75,
       scale: 1.24,
       shootCooldown: 2.3,

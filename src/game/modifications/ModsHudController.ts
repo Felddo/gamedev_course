@@ -109,8 +109,12 @@ export class ModsHudController {
     tooltip.appendChild(tooltipBonus);
     tooltip.appendChild(tooltipDesc);
 
-    root.appendChild(btn);
-    root.appendChild(levels);
+    const body = document.createElement('div');
+    body.className = 'mods-hud-body';
+    body.appendChild(btn);
+    body.appendChild(levels);
+
+    root.appendChild(body);
     root.appendChild(tooltip);
 
     root.addEventListener('pointerenter', (e: PointerEvent) => {
@@ -265,25 +269,25 @@ export class ModsHudController {
     const slot = this.slots[index];
     if (!slot || slot.tooltip.classList.contains('hidden')) return;
 
-    slot.tooltip.style.setProperty('--tooltip-shift-x', '0px');
+    slot.tooltip.style.setProperty('--tooltip-shift-y', '0px');
     const tooltipRect = slot.tooltip.getBoundingClientRect();
     const slotRect = slot.root.getBoundingClientRect();
-    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
     const edgePad = 10;
 
-    let shiftX = 0;
-    if (tooltipRect.right > viewportWidth - edgePad) {
-      shiftX = viewportWidth - edgePad - tooltipRect.right;
-    } else if (tooltipRect.left < edgePad) {
-      shiftX = edgePad - tooltipRect.left;
+    let shiftY = 0;
+    if (tooltipRect.bottom > viewportHeight - edgePad) {
+      shiftY = viewportHeight - edgePad - tooltipRect.bottom;
+    } else if (tooltipRect.top < edgePad) {
+      shiftY = edgePad - tooltipRect.top;
     }
 
-    slot.tooltip.style.setProperty('--tooltip-shift-x', `${Math.round(shiftX)}px`);
+    slot.tooltip.style.setProperty('--tooltip-shift-y', `${Math.round(shiftY)}px`);
 
-    const slotCenterX = slotRect.left + slotRect.width / 2;
-    const shiftedLeft = tooltipRect.left + shiftX;
-    const arrowLeft = Math.max(14, Math.min(tooltipRect.width - 14, slotCenterX - shiftedLeft));
-    slot.tooltip.style.setProperty('--arrow-left', `${Math.round(arrowLeft)}px`);
+    const slotCenterY = slotRect.top + slotRect.height / 2;
+    const shiftedTop = tooltipRect.top + shiftY;
+    const arrowTop = Math.max(14, Math.min(tooltipRect.height - 14, slotCenterY - shiftedTop));
+    slot.tooltip.style.setProperty('--arrow-top', `${Math.round(arrowTop)}px`);
   }
 }
 

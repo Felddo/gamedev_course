@@ -59,17 +59,17 @@ export class NeonBarrierManager {
    * Генерация процедурных текстур для плотных пограничных облаков туманности
    */
   private ensureNebulaTextures(): void {
-    const size = 512;
+    const size = 128;
 
     // 1. Фиолетово-пурпурное облако плотной туманности
     if (!this.scene.textures.exists('nebula_border_cloud_violet')) {
       const canvas = this.scene.textures.createCanvas('nebula_border_cloud_violet', size, size);
       if (canvas) {
         const ctx = canvas.context;
-        const grad = ctx.createRadialGradient(size / 2, size / 2, 20, size / 2, size / 2, size / 2);
-        grad.addColorStop(0, 'rgba(168, 85, 247, 0.42)');
-        grad.addColorStop(0.3, 'rgba(126, 34, 206, 0.32)');
-        grad.addColorStop(0.65, 'rgba(76, 29, 149, 0.18)');
+        const grad = ctx.createRadialGradient(size / 2, size / 2, 6, size / 2, size / 2, size / 2);
+        grad.addColorStop(0, 'rgba(168, 85, 247, 0.44)');
+        grad.addColorStop(0.32, 'rgba(126, 34, 206, 0.32)');
+        grad.addColorStop(0.66, 'rgba(76, 29, 149, 0.16)');
         grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, size, size);
@@ -82,10 +82,10 @@ export class NeonBarrierManager {
       const canvas = this.scene.textures.createCanvas('nebula_border_cloud_cyan', size, size);
       if (canvas) {
         const ctx = canvas.context;
-        const grad = ctx.createRadialGradient(size / 2, size / 2, 20, size / 2, size / 2, size / 2);
-        grad.addColorStop(0, 'rgba(6, 182, 212, 0.38)');
+        const grad = ctx.createRadialGradient(size / 2, size / 2, 6, size / 2, size / 2, size / 2);
+        grad.addColorStop(0, 'rgba(6, 182, 212, 0.4)');
         grad.addColorStop(0.35, 'rgba(14, 116, 144, 0.28)');
-        grad.addColorStop(0.7, 'rgba(8, 51, 68, 0.15)');
+        grad.addColorStop(0.7, 'rgba(8, 51, 68, 0.14)');
         grad.addColorStop(1, 'rgba(2, 6, 23, 0)');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, size, size);
@@ -98,10 +98,10 @@ export class NeonBarrierManager {
       const canvas = this.scene.textures.createCanvas('nebula_border_cloud_dark', size, size);
       if (canvas) {
         const ctx = canvas.context;
-        const grad = ctx.createRadialGradient(size / 2, size / 2, 20, size / 2, size / 2, size / 2);
+        const grad = ctx.createRadialGradient(size / 2, size / 2, 6, size / 2, size / 2, size / 2);
         grad.addColorStop(0, 'rgba(88, 28, 135, 0.48)');
-        grad.addColorStop(0.4, 'rgba(59, 7, 100, 0.35)');
-        grad.addColorStop(0.75, 'rgba(30, 27, 75, 0.18)');
+        grad.addColorStop(0.4, 'rgba(59, 7, 100, 0.34)');
+        grad.addColorStop(0.75, 'rgba(30, 27, 75, 0.16)');
         grad.addColorStop(1, 'rgba(2, 6, 23, 0)');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, size, size);
@@ -111,7 +111,7 @@ export class NeonBarrierManager {
   }
 
   /**
-   * Инициализация пояса плотных туманностей по периметру космической карты
+   * Инициализация пояса плотных туманностей по периметру космической карты (128px текстуры, умеренный радиус)
    */
   private createNebulaBorder(): void {
     const minX = this.minX;
@@ -125,14 +125,14 @@ export class NeonBarrierManager {
       'nebula_border_cloud_dark',
     ];
 
-    const step = 460; // Оптимальный шаг размещения облаков туманности (меньше overdraw)
+    const step = 580;
 
     // Вспомогательная функция спавна облака туманности
-    const spawnCloud = (x: number, y: number, baseScale = 2.4, baseAlpha = 0.55) => {
+    const spawnCloud = (x: number, y: number, baseScale = 5.8, baseAlpha = 0.65) => {
       const tex = Phaser.Utils.Array.GetRandom(textures);
       const cloud = this.scene.add.image(x, y, tex);
-      const scale = baseScale * Phaser.Math.FloatBetween(0.9, 1.2);
-      const alpha = baseAlpha * Phaser.Math.FloatBetween(0.85, 1.15);
+      const scale = baseScale * Phaser.Math.FloatBetween(0.92, 1.15);
+      const alpha = baseAlpha * Phaser.Math.FloatBetween(0.88, 1.1);
       cloud.setScale(scale);
       cloud.setAlpha(alpha);
       cloud.setDepth(6);
@@ -143,41 +143,41 @@ export class NeonBarrierManager {
     };
 
     // 1. Верхний пояс туманности
-    for (let x = -100; x <= MAP_WIDTH + 100; x += step) {
-      spawnCloud(x, minY - 65, 2.7, 0.72);
+    for (let x = -80; x <= MAP_WIDTH + 80; x += step) {
+      spawnCloud(x, minY - 60, 6.2, 0.68);
     }
 
     // 2. Нижний пояс туманности
-    for (let x = -100; x <= MAP_WIDTH + 100; x += step) {
-      spawnCloud(x, maxY + 65, 2.7, 0.72);
+    for (let x = -80; x <= MAP_WIDTH + 80; x += step) {
+      spawnCloud(x, maxY + 60, 6.2, 0.68);
     }
 
     // 3. Левый пояс туманности
-    for (let y = -100; y <= MAP_HEIGHT + 100; y += step) {
-      spawnCloud(minX - 65, y, 2.7, 0.72);
+    for (let y = step - 80; y < MAP_HEIGHT + 80; y += step) {
+      spawnCloud(minX - 60, y, 6.2, 0.68);
     }
 
     // 4. Правый пояс туманности
-    for (let y = -100; y <= MAP_HEIGHT + 100; y += step) {
-      spawnCloud(maxX + 65, y, 2.7, 0.72);
+    for (let y = step - 80; y < MAP_HEIGHT + 80; y += step) {
+      spawnCloud(maxX + 60, y, 6.2, 0.68);
     }
 
-    // 5. Плотные скопления в 4 углах карты
+    // 5. Скопления в 4 углах карты
     const corners = [
-      { x: minX - 60, y: minY - 60 },
-      { x: maxX + 60, y: minY - 60 },
-      { x: maxX + 60, y: maxY + 60 },
-      { x: minX - 60, y: maxY + 60 },
+      { x: minX - 55, y: minY - 55 },
+      { x: maxX + 55, y: minY - 55 },
+      { x: maxX + 55, y: maxY + 55 },
+      { x: minX - 55, y: maxY + 55 },
     ];
     for (const c of corners) {
-      spawnCloud(c.x, c.y, 3.2, 0.85);
+      spawnCloud(c.x, c.y, 7.2, 0.78);
     }
 
     // 6. Парящие мерцающие микрочастицы туманности вдоль периметра
     this.graphics.clear();
     this.graphics.setVisible(false);
     const mistColors = [0xc084fc, 0x38bdf8, 0xa855f7, 0x67e8f9];
-    const mistCount = 30;
+    const mistCount = 18;
     for (let i = 0; i < mistCount; i++) {
       let mx = 0;
       let my = 0;
@@ -353,7 +353,7 @@ export class NeonBarrierManager {
     }
 
     // Отсечение облаков туманности вне области камеры (устраняет лишний overdraw)
-    const cloudMargin = 820;
+    const cloudMargin = 540;
     for (const cloud of this.nebulaSprites) {
       const isVisible =
         cloud.x >= viewLeft - cloudMargin &&

@@ -42,10 +42,14 @@ export class EnemyManager {
   private enemies: EnemyShip[] = [];
   private enemyBullets: EnemyBullet[] = [];
   private enemyBulletPool: Phaser.GameObjects.Sprite[] = [];
+  private enemyThrusterPool: Phaser.GameObjects.Sprite[] = [];
+  private activeEnemyThrusters: Phaser.GameObjects.Sprite[] = [];
   private gravityWells: GravityWell[] = [];
   private gravityGraphics: Phaser.GameObjects.Graphics | null = null;
   private hasGravityDrawn = false;
   private thrusterGraphics: Phaser.GameObjects.Graphics | null = null;
+  private hasThrusterFxDrawn = false;
+  private interceptZaps: Array<{ x1: number; y1: number; x2: number; y2: number; life: number }> = [];
   private bossController: BossController;
   private spawnTimer = 0;
   private currentSpawnInterval = 0.1;
@@ -136,6 +140,34 @@ export class EnemyManager {
     sprite?.destroy();
   }
 
+  private acquireEnemyThrusterSprite(): Phaser.GameObjects.Sprite {
+    const reused = this.enemyThrusterPool.pop();
+    if (reused && reused.scene) {
+      reused.setActive(true);
+      reused.setVisible(true);
+      return reused;
+    }
+    const created = this.scene.add.sprite(0, 0, 'enemy_thruster_flame');
+    created.setOrigin(0.14, 0.5);
+    created.setDepth(6.5);
+    created.setAlpha(0.88);
+    return created;
+  }
+
+  private releaseUnusedEnemyThrusters(keepCount: number): void {
+    while (this.activeEnemyThrusters.length > keepCount) {
+      const sprite = this.activeEnemyThrusters.pop();
+      if (!sprite) continue;
+      if (sprite.scene && this.enemyThrusterPool.length < 96) {
+        sprite.setActive(false);
+        sprite.setVisible(false);
+        this.enemyThrusterPool.push(sprite);
+      } else {
+        sprite.destroy();
+      }
+    }
+  }
+
   public clearActiveThreats(): void {
     // 1. Уничтожаем все летящие вражеские снаряды
     for (const bullet of this.enemyBullets) {
@@ -147,7 +179,11 @@ export class EnemyManager {
       this.gravityGraphics?.clear();
       this.hasGravityDrawn = false;
     }
-    this.thrusterGraphics?.clear();
+    if (this.hasThrusterFxDrawn) {
+      this.thrusterGraphics?.clear();
+      this.hasThrusterFxDrawn = false;
+    }
+    this.releaseUnusedEnemyThrusters(0);
 
     // 2. Оставшиеся рядовые враги прекращают атаку и деактивируются
     for (const enemy of this.enemies) {
@@ -216,7 +252,12 @@ export class EnemyManager {
       this.gravityGraphics?.clear();
       this.hasGravityDrawn = false;
     }
-    this.thrusterGraphics?.clear();
+    if (this.hasThrusterFxDrawn) {
+      this.thrusterGraphics?.clear();
+      this.hasThrusterFxDrawn = false;
+    }
+    this.releaseUnusedEnemyThrusters(0);
+    this.interceptZaps = [];
 
     this.spawnTimer = 0;
     this.currentSpawnInterval = 0.1;
@@ -585,8 +626,25 @@ export class EnemyManager {
       }
     }
 
-    // 1. Обновление кинематики и траекторий врагов + дюзы и мини-HP
-    this.thrusterGraphics?.clear();
+    // 1. Обновление кинематики и траекторий врагов + дюзы (пул спрайтов) и мини-HP
+    if (this.hasThrusterFxDrawn) {
+      this.thrusterGraphics?.clear();
+      this.hasThrusterFxDrawn = false;
+    }
+    if (this.thrusterGraphics && this.interceptZaps.length > 0) {
+      for (let z = this.interceptZaps.length - 1; z >= 0; z--) {
+        const zap = this.interceptZaps[z];
+        zap.life -= seconds;
+        if (zap.life <= 0) {
+          this.interceptZaps.splice(z, 1);
+          continue;
+        }
+        this.thrusterGraphics.lineStyle(2, 0x38bdf8, Math.min(1, zap.life / 0.14) * 0.95);
+        this.thrusterGraphics.lineBetween(zap.x1, zap.y1, zap.x2, zap.y2);
+        this.hasThrusterFxDrawn = true;
+      }
+    }
+    let thrusterCursor = 0;
     const view = this.scene.cameras.main?.worldView;
     const vLeft = view ? view.x - 80 : 0;
     const vRight = view ? view.right + 80 : MAP_WIDTH;
@@ -678,9 +736,8 @@ export class EnemyManager {
       const baseRotation = enemy.isBoss ? (facingAngle + Math.PI / 2) : (facingAngle - Math.PI / 2);
       enemy.sprite.rotation = baseRotation + flySway;
 
-      // Отрисовка пламени дюз и полосок прочности элитных кораблей (только в кадре)
+      // Отрисовка пламени дюз (из пула спрайтов) и полосок прочности элитных кораблей (только в кадре)
       if (
-        this.thrusterGraphics &&
         enemy.sprite.x >= vLeft &&
         enemy.sprite.x <= vRight &&
         enemy.sprite.y >= vTop &&
@@ -694,20 +751,23 @@ export class EnemyManager {
         const flameLen = (enemy.isBoss ? 22 : enemy.type === 'destroyer' ? 14 : 9) * flicker;
         const flameR = enemy.isBoss ? 7.5 : enemy.type === 'destroyer' ? 4.8 : 3.2;
 
-        this.thrusterGraphics.fillStyle(enemy.isBoss ? 0xf97316 : 0xef4444, 0.35);
-        this.thrusterGraphics.fillCircle(tx, ty, flameR * 1.45);
-        this.thrusterGraphics.lineStyle(flameR * 1.2, 0xfb923c, 0.72);
-        this.thrusterGraphics.lineBetween(
-          tx,
-          ty,
-          tx + Math.cos(rearAngle) * flameLen,
-          ty + Math.sin(rearAngle) * flameLen,
-        );
-        this.thrusterGraphics.fillStyle(0xfef08a, 0.9);
-        this.thrusterGraphics.fillCircle(tx, ty, flameR * 0.55);
+        let flameSprite = this.activeEnemyThrusters[thrusterCursor];
+        if (!flameSprite || !flameSprite.scene) {
+          flameSprite = this.acquireEnemyThrusterSprite();
+          this.activeEnemyThrusters[thrusterCursor] = flameSprite;
+        }
+        flameSprite.setPosition(tx, ty);
+        flameSprite.setRotation(rearAngle);
+        flameSprite.setScale(flameLen / 26, (flameR * 1.1) / 4.5);
+        thrusterCursor += 1;
 
         // Полоска HP над повреждёнными фрегатами и эсминцами
-        if (!enemy.isBoss && (enemy.type === 'frigate' || enemy.type === 'destroyer') && enemy.hp < enemy.maxHp) {
+        if (
+          this.thrusterGraphics &&
+          !enemy.isBoss &&
+          (enemy.type === 'frigate' || enemy.type === 'destroyer') &&
+          enemy.hp < enemy.maxHp
+        ) {
           const bw = enemy.type === 'destroyer' ? 40 : 32;
           const bh = 4;
           const bx = enemy.sprite.x - bw / 2;
@@ -717,6 +777,7 @@ export class EnemyManager {
           this.thrusterGraphics.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
           this.thrusterGraphics.fillStyle(0xef4444, 0.92);
           this.thrusterGraphics.fillRect(bx, by, Math.max(1, bw * hpPct), bh);
+          this.hasThrusterFxDrawn = true;
         }
       }
 
@@ -754,6 +815,8 @@ export class EnemyManager {
         }
       }
     }
+
+    this.releaseUnusedEnemyThrusters(thrusterCursor);
 
     // 1.5 Многофазный ИИ и особые атаки активного босса
     if (playerShip) {
@@ -896,12 +959,14 @@ export class EnemyManager {
 
     for (let l = lasers.length - 1; l >= 0; l--) {
       const laser = lasers[l];
+      if (!laser || !laser.sprite?.active) continue;
       const lx = laser.sprite.x;
       const ly = laser.sprite.y;
       const projectileRadius = (laser.damage && laser.damage > BLASTER_DAMAGE) ? 14 : 10;
 
       for (let e = this.enemies.length - 1; e >= 0; e--) {
         const enemy = this.enemies[e];
+        if (!enemy || !enemy.sprite?.active || enemy.hp <= 0) continue;
 
         if (laser.hitEnemies && laser.hitEnemies.has(enemy)) {
           continue;
@@ -1015,7 +1080,7 @@ export class EnemyManager {
             }
           } else if (missileCode === '005' && !laser.isSubProjectile) {
             // 005: Ракета-взрыватель — дополнительный небольшой взрыв вокруг точки попадания
-            this.spawnMissileExplosionRing(hitX, hitY, 85, 0xf97316);
+            this.spawnMissileExplosionRing(hitX, hitY, 85, 0xf97316, particleManager);
             this.applyAreaDamage(
               hitX,
               hitY,
@@ -1028,7 +1093,7 @@ export class EnemyManager {
             );
           } else if (missileCode === '006' && !laser.isSubProjectile) {
             // 006: Импульсная ракета — ударная волна, слегка отталкивающая ближайших врагов
-            this.spawnMissileExplosionRing(hitX, hitY, 125, 0x38bdf8);
+            this.spawnMissileExplosionRing(hitX, hitY, 125, 0x38bdf8, particleManager);
             for (const target of this.enemies) {
               if (!target.sprite?.active || target.hp <= 0) continue;
               const dx = target.sprite.x - hitX;
@@ -1174,7 +1239,17 @@ export class EnemyManager {
     return nearest;
   }
 
-  private spawnMissileExplosionRing(x: number, y: number, radius: number, color: number): void {
+  private spawnMissileExplosionRing(
+    x: number,
+    y: number,
+    radius: number,
+    color: number,
+    particleManager?: ParticleManager,
+  ): void {
+    if (particleManager) {
+      particleManager.spawnRingEffect(x, y, radius, color);
+      return;
+    }
     const ring = this.scene.add.circle(x, y, Math.max(12, radius * 0.25), color, 0.22);
     ring.setStrokeStyle(2.5, color, 0.9);
     ring.setDepth(13);
@@ -1216,16 +1291,9 @@ export class EnemyManager {
     this.enemyBullets.splice(bestIdx, 1);
 
     particleManager.spawnHitSparks(bx, by);
-    const zap = this.scene.add.graphics();
-    zap.setDepth(14);
-    zap.lineStyle(2, 0x38bdf8, 0.95);
-    zap.lineBetween(x, y, bx, by);
-    this.scene.tweens.add({
-      targets: zap,
-      alpha: 0,
-      duration: 140,
-      onComplete: () => zap.destroy(),
-    });
+    if (this.interceptZaps.length < 24) {
+      this.interceptZaps.push({ x1: x, y1: y, x2: bx, y2: by, life: 0.14 });
+    }
   }
 
   /**
@@ -1248,7 +1316,7 @@ export class EnemyManager {
 
     for (let e = this.enemies.length - 1; e >= 0; e--) {
       const enemy = this.enemies[e];
-      if (!enemy.sprite?.active || enemy.hp <= 0 || enemy.isInvulnerable) continue;
+      if (!enemy || !enemy.sprite?.active || enemy.hp <= 0 || enemy.isInvulnerable) continue;
 
       for (const seg of trails) {
         if ((seg.hitTickMap.get(enemy) ?? 0) > 0) continue;
@@ -1290,7 +1358,7 @@ export class EnemyManager {
   ): void {
     for (let e = this.enemies.length - 1; e >= 0; e--) {
       const enemy = this.enemies[e];
-      if (enemy.isInvulnerable) continue;
+      if (!enemy || !enemy.sprite?.active || enemy.hp <= 0 || enemy.isInvulnerable) continue;
       const dx = enemy.sprite.x - x;
       const dy = enemy.sprite.y - y;
       const maxR = radius + enemy.radius;
@@ -1433,7 +1501,7 @@ export class EnemyManager {
             : Math.atan2(-bullet.vy, -bullet.vx);
           onReflectBullet?.(bx, by, reflectAngle, Math.max(8, bullet.damage));
           particleManager.spawnHitSparks(bx, by);
-          this.spawnMissileExplosionRing(bx, by, 26, 0xbae6fd);
+          this.spawnMissileExplosionRing(bx, by, 26, 0xbae6fd, particleManager);
           this.releaseEnemyBulletSprite(bullet.sprite);
           const idx = this.enemyBullets.indexOf(bullet);
           if (idx !== -1) this.enemyBullets.splice(idx, 1);
@@ -1466,6 +1534,7 @@ export class EnemyManager {
       const ramRadiusBonus = player.isRamming ? 28 : 20;
       for (let e = this.enemies.length - 1; e >= 0; e--) {
         const enemy = this.enemies[e];
+        if (!enemy || !enemy.sprite?.active || enemy.hp <= 0) continue;
         const dx = enemy.sprite.x - player.x;
         const dy = enemy.sprite.y - player.y;
         const maxR = enemy.radius + ramRadiusBonus;
@@ -1534,8 +1603,8 @@ export class EnemyManager {
     const pulseRadius = 250;
     const pulseDamage = 1.5;
 
-    this.spawnMissileExplosionRing(px, py, pulseRadius, 0x22d3ee);
-    this.spawnMissileExplosionRing(px, py, pulseRadius * 0.6, 0xa5f3fc);
+    this.spawnMissileExplosionRing(px, py, pulseRadius, 0x22d3ee, particleManager);
+    this.spawnMissileExplosionRing(px, py, pulseRadius * 0.6, 0xa5f3fc, particleManager);
 
     for (let b = this.enemyBullets.length - 1; b >= 0; b--) {
       const bullet = this.enemyBullets[b];
@@ -1546,14 +1615,14 @@ export class EnemyManager {
       const dist = Phaser.Math.Distance.Between(px, py, bullet.sprite.x, bullet.sprite.y);
       if (dist <= pulseRadius) {
         particleManager.spawnHitSparks(bullet.sprite.x, bullet.sprite.y);
-        bullet.sprite.destroy();
+        this.releaseEnemyBulletSprite(bullet.sprite);
         this.enemyBullets.splice(b, 1);
       }
     }
 
     for (let e = this.enemies.length - 1; e >= 0; e--) {
       const enemy = this.enemies[e];
-      if (!enemy.sprite?.active || enemy.hp <= 0) continue;
+      if (!enemy || !enemy.sprite?.active || enemy.hp <= 0) continue;
 
       const dx = enemy.sprite.x - px;
       const dy = enemy.sprite.y - py;
@@ -1592,8 +1661,8 @@ export class EnemyManager {
       isBossSummon?: boolean,
     ) => void,
   ): void {
-    this.spawnMissileExplosionRing(px, py, radius, 0x818cf8);
-    this.spawnMissileExplosionRing(px, py, radius * 0.65, 0xc7d2fe);
+    this.spawnMissileExplosionRing(px, py, radius, 0x818cf8, particleManager);
+    this.spawnMissileExplosionRing(px, py, radius * 0.65, 0xc7d2fe, particleManager);
 
     for (let b = this.enemyBullets.length - 1; b >= 0; b--) {
       const bullet = this.enemyBullets[b];
@@ -1603,14 +1672,14 @@ export class EnemyManager {
       }
       if (Phaser.Math.Distance.Between(px, py, bullet.sprite.x, bullet.sprite.y) <= radius) {
         particleManager.spawnHitSparks(bullet.sprite.x, bullet.sprite.y);
-        bullet.sprite.destroy();
+        this.releaseEnemyBulletSprite(bullet.sprite);
         this.enemyBullets.splice(b, 1);
       }
     }
 
     for (let e = this.enemies.length - 1; e >= 0; e--) {
       const enemy = this.enemies[e];
-      if (!enemy.sprite?.active || enemy.hp <= 0) continue;
+      if (!enemy || !enemy.sprite?.active || enemy.hp <= 0) continue;
       if (Phaser.Math.Distance.Between(px, py, enemy.sprite.x, enemy.sprite.y) <= radius + enemy.radius) {
         enemy.slowTimer = Math.max(enemy.slowTimer ?? 0, slowDuration);
         enemy.slowMultiplier = 0.25;
@@ -1641,7 +1710,7 @@ export class EnemyManager {
       isBossSummon?: boolean,
     ) => void,
   ): void {
-    this.spawnMissileExplosionRing(px, py, radius, 0xa78bfa);
+    this.spawnMissileExplosionRing(px, py, radius, 0xa78bfa, particleManager);
     for (let b = this.enemyBullets.length - 1; b >= 0; b--) {
       const bullet = this.enemyBullets[b];
       if (!bullet.sprite?.active) {
@@ -1649,7 +1718,7 @@ export class EnemyManager {
         continue;
       }
       if (Phaser.Math.Distance.Between(px, py, bullet.sprite.x, bullet.sprite.y) <= radius) {
-        bullet.sprite.destroy();
+        this.releaseEnemyBulletSprite(bullet.sprite);
         this.enemyBullets.splice(b, 1);
       }
     }
@@ -1673,10 +1742,10 @@ export class EnemyManager {
     pushForce = 300,
     tint = 0xe879f9,
   ): void {
-    this.spawnMissileExplosionRing(px, py, radius, tint);
+    this.spawnMissileExplosionRing(px, py, radius, tint, particleManager);
     for (let e = this.enemies.length - 1; e >= 0; e--) {
       const enemy = this.enemies[e];
-      if (!enemy.sprite?.active || enemy.hp <= 0) continue;
+      if (!enemy || !enemy.sprite?.active || enemy.hp <= 0) continue;
       const dx = enemy.sprite.x - px;
       const dy = enemy.sprite.y - py;
       const dist = Math.hypot(dx, dy);
@@ -1721,7 +1790,7 @@ export class EnemyManager {
 
     for (let e = this.enemies.length - 1; e >= 0; e--) {
       const enemy = this.enemies[e];
-      if (!enemy.sprite?.active || enemy.hp <= 0) continue;
+      if (!enemy || !enemy.sprite?.active || enemy.hp <= 0) continue;
       const t = Phaser.Math.Clamp(
         ((enemy.sprite.x - x1) * segDx + (enemy.sprite.y - y1) * segDy) / segLenSq,
         0,
@@ -1784,6 +1853,11 @@ export class EnemyManager {
       s.destroy();
     }
     this.enemyBulletPool = [];
+    this.releaseUnusedEnemyThrusters(0);
+    for (const s of this.enemyThrusterPool) {
+      s.destroy();
+    }
+    this.enemyThrusterPool = [];
     if (this.gravityGraphics) {
       this.gravityGraphics.destroy();
       this.gravityGraphics = null;

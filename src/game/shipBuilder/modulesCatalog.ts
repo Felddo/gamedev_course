@@ -367,10 +367,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 70,
-    statsLines: ['+15% поворот', '+10% скорость'],
+    statsLines: ['+15% поворот', '+5% скорость'],
     stats: {
       turnSpeedMultiplier: 1.15,
-      speedMultiplier: 1.1,
+      speedMultiplier: 1.05,
     },
   },
   {
@@ -381,10 +381,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 70,
-    statsLines: ['+20% поворот', '+15% скорость'],
+    statsLines: ['+20% поворот', '+7.5% скорость'],
     stats: {
       turnSpeedMultiplier: 1.2,
-      speedMultiplier: 1.15,
+      speedMultiplier: 1.075,
     },
   },
   {
@@ -395,10 +395,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 80,
-    statsLines: ['+25% поворот', '+5% скорость'],
+    statsLines: ['+25% поворот', '+2.5% скорость'],
     stats: {
       turnSpeedMultiplier: 1.25,
-      speedMultiplier: 1.05,
+      speedMultiplier: 1.025,
     },
   },
   {
@@ -409,9 +409,9 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 80,
-    statsLines: ['+15% скорость', '+15% поворот'],
+    statsLines: ['+7.5% скорость', '+15% поворот'],
     stats: {
-      speedMultiplier: 1.15,
+      speedMultiplier: 1.075,
       turnSpeedMultiplier: 1.15,
     },
   },
@@ -423,9 +423,9 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 90,
-    statsLines: ['+20% скорость', '+20% поворот'],
+    statsLines: ['+10% скорость', '+20% поворот'],
     stats: {
-      speedMultiplier: 1.2,
+      speedMultiplier: 1.1,
       turnSpeedMultiplier: 1.2,
     },
   },
@@ -437,10 +437,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 90,
-    statsLines: ['+30% поворот', '+10% скорость'],
+    statsLines: ['+30% поворот', '+5% скорость'],
     stats: {
       turnSpeedMultiplier: 1.3,
-      speedMultiplier: 1.1,
+      speedMultiplier: 1.05,
     },
   },
   {
@@ -451,10 +451,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 95,
-    statsLines: ['+15% поворот', '+15% скорость'],
+    statsLines: ['+15% поворот', '+7.5% скорость'],
     stats: {
       turnSpeedMultiplier: 1.15,
-      speedMultiplier: 1.15,
+      speedMultiplier: 1.075,
     },
   },
   {
@@ -465,10 +465,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 100,
-    statsLines: ['+25% поворот', '+10% скорость'],
+    statsLines: ['+25% поворот', '+5% скорость'],
     stats: {
       turnSpeedMultiplier: 1.25,
-      speedMultiplier: 1.1,
+      speedMultiplier: 1.05,
     },
   },
   // --- РЕДКИЕ (6 зеленых деталей) ---
@@ -480,10 +480,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'rare',
     tier: 2,
     price: 220,
-    statsLines: ['+45% поворот', '+20% скорость'],
+    statsLines: ['+45% поворот', '+10% скорость'],
     stats: {
       turnSpeedMultiplier: 1.45,
-      speedMultiplier: 1.2,
+      speedMultiplier: 1.1,
     },
   },
   {
@@ -494,10 +494,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'rare',
     tier: 2,
     price: 230,
-    statsLines: ['+50% поворот', '+25% скорость'],
+    statsLines: ['+50% поворот', '+12.5% скорость'],
     stats: {
       turnSpeedMultiplier: 1.5,
-      speedMultiplier: 1.25,
+      speedMultiplier: 1.125,
     },
   },
   {
@@ -508,10 +508,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'rare',
     tier: 2,
     price: 240,
-    statsLines: ['+55% поворот', '+15% скорость'],
+    statsLines: ['+55% поворот', '+7.5% скорость'],
     stats: {
       turnSpeedMultiplier: 1.55,
-      speedMultiplier: 1.15,
+      speedMultiplier: 1.075,
     },
   },
   {
@@ -522,10 +522,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'rare',
     tier: 2,
     price: 250,
-    statsLines: ['+60% поворот', '+30% скорость'],
+    statsLines: ['+60% поворот', '+15% скорость'],
     stats: {
       turnSpeedMultiplier: 1.6,
-      speedMultiplier: 1.3,
+      speedMultiplier: 1.15,
     },
   },
   {
@@ -536,10 +536,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'rare',
     tier: 2,
     price: 260,
-    statsLines: ['+55% поворот', '+25% скорость'],
+    statsLines: ['+55% поворот', '+12.5% скорость'],
     stats: {
       turnSpeedMultiplier: 1.55,
-      speedMultiplier: 1.25,
+      speedMultiplier: 1.125,
     },
   },
   {
@@ -550,10 +550,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'rare',
     tier: 2,
     price: 270,
-    statsLines: ['+65% поворот', '+20% скорость'],
+    statsLines: ['+65% поворот', '+10% скорость'],
     stats: {
       turnSpeedMultiplier: 1.65,
-      speedMultiplier: 1.2,
+      speedMultiplier: 1.1,
     },
   },
   // --- ЛЕГЕНДАРНЫЕ (4 красные детали) ---
@@ -565,10 +565,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'legendary',
     tier: 3,
     price: 560,
-    statsLines: ['+90% поворот', '+40% скорость'],
+    statsLines: ['+90% поворот', '+20% скорость'],
     stats: {
       turnSpeedMultiplier: 1.9,
-      speedMultiplier: 1.4,
+      speedMultiplier: 1.2,
     },
   },
   {
@@ -579,10 +579,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'legendary',
     tier: 3,
     price: 600,
-    statsLines: ['+100% поворот', '+50% скорость'],
+    statsLines: ['+100% поворот', '+25% скорость'],
     stats: {
       turnSpeedMultiplier: 2.0,
-      speedMultiplier: 1.5,
+      speedMultiplier: 1.25,
     },
   },
   {
@@ -593,10 +593,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'legendary',
     tier: 3,
     price: 620,
-    statsLines: ['+95% поворот', '+45% скорость'],
+    statsLines: ['+95% поворот', '+22.5% скорость'],
     stats: {
       turnSpeedMultiplier: 1.95,
-      speedMultiplier: 1.45,
+      speedMultiplier: 1.225,
     },
   },
   {
@@ -607,10 +607,10 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'legendary',
     tier: 3,
     price: 650,
-    statsLines: ['+110% поворот', '+55% скорость'],
+    statsLines: ['+110% поворот', '+27.5% скорость'],
     stats: {
       turnSpeedMultiplier: 2.1,
-      speedMultiplier: 1.55,
+      speedMultiplier: 1.275,
     },
   },
 
@@ -626,9 +626,9 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 90,
-    statsLines: ['+15% скорость', '-15% КД рывка'],
+    statsLines: ['+7.5% скорость', '-15% КД рывка'],
     stats: {
-      speedMultiplier: 1.15,
+      speedMultiplier: 1.075,
       dashCooldownMultiplier: 0.85,
     },
   },
@@ -640,9 +640,9 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 110,
-    statsLines: ['+20% скорость', '-10% КД рывка'],
+    statsLines: ['+10% скорость', '-10% КД рывка'],
     stats: {
-      speedMultiplier: 1.2,
+      speedMultiplier: 1.1,
       dashCooldownMultiplier: 0.9,
     },
   },
@@ -654,9 +654,9 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'common',
     tier: 0,
     price: 115,
-    statsLines: ['+12% скорость', '-20% КД рывка'],
+    statsLines: ['+6% скорость', '-20% КД рывка'],
     stats: {
-      speedMultiplier: 1.12,
+      speedMultiplier: 1.06,
       dashCooldownMultiplier: 0.8,
     },
   },
@@ -669,9 +669,9 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'rare',
     tier: 2,
     price: 240,
-    statsLines: ['+30% скорость', '-25% КД рывка'],
+    statsLines: ['+15% скорость', '-25% КД рывка'],
     stats: {
-      speedMultiplier: 1.3,
+      speedMultiplier: 1.15,
       dashCooldownMultiplier: 0.75,
     },
   },
@@ -683,9 +683,9 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'rare',
     tier: 2,
     price: 260,
-    statsLines: ['+35% скорость', '-30% КД рывка'],
+    statsLines: ['+17.5% скорость', '-30% КД рывка'],
     stats: {
-      speedMultiplier: 1.35,
+      speedMultiplier: 1.175,
       dashCooldownMultiplier: 0.7,
     },
   },
@@ -698,9 +698,9 @@ export const SHIP_MODULES_CATALOG: ShipModule[] = [
     rarity: 'legendary',
     tier: 3,
     price: 640,
-    statsLines: ['+60% скорость', '-50% КД рывка'],
+    statsLines: ['+30% скорость', '-50% КД рывка'],
     stats: {
-      speedMultiplier: 1.6,
+      speedMultiplier: 1.3,
       dashCooldownMultiplier: 0.5,
     },
   },
@@ -873,9 +873,9 @@ export function getModuleStatsLines(mod?: ShipModule | null, category?: string):
     case 'body':
       return ['+15% HP', 'Неуязв. 0.2с'];
     case 'engines':
-      return ['+15% скорость', '-15% КД рывка'];
+      return ['+7.5% скорость', '-15% КД рывка'];
     case 'wings':
-      return ['+15% поворот', '+10% скорость'];
+      return ['+15% поворот', '+5% скорость'];
     case 'pilot':
       return ['+15% овердрайв', '+10% урон ум.'];
     default:

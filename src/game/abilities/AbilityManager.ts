@@ -11,6 +11,7 @@ import { ParticleManager } from '../ParticleManager';
 import { EnemyShip } from '../types';
 import { campaignManager } from '../campaign/CampaignManager';
 import { AbilityId, ShipAbility, getAbilityById } from './abilitiesData';
+import { track } from '../../analytics';
 
 export interface AbilitySlotRuntime {
   slotIndex: 0 | 1 | 2;
@@ -141,6 +142,11 @@ export class AbilityManager {
     if (ctx.playerShip.isInStasis && slot.ability.id !== 'stasis_cocoon') return;
 
     this.activateAbility(slot, ctx);
+    const goalNames = ['ability_shift_used', 'ability_q_used', 'ability_e_used'] as const;
+    track(goalNames[slotIndex], {
+      run_id: campaignManager.getRunId(),
+      ability_id: slot.ability.id,
+    });
     this.emitHudState();
   }
 

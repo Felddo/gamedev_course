@@ -16,8 +16,13 @@ import {
   MAX_PLAYER_MODIFICATIONS,
   getXpRequiredForLevel,
 } from './xpConfig';
+import { isVkEmbedded, vkStorageGet, vkStorageSet } from '../vkBridge';
 
 const STORAGE_KEY = 'iron_resolve_campaign_save';
+const LEVEL_SNAPSHOT_STORAGE_KEY = 'iron_resolve_level_snapshot_v1';
+const VK_STORAGE_CAMPAIGN_KEY = 'iron_resolve_campaign_v1';
+const VK_STORAGE_ASSEMBLY_KEY = 'iron_resolve_assembly_v1';
+const VK_SYNC_DEBOUNCE_MS = 300;
 
 /**
  * Менеджер сохранения и управления кампанией (15 миссий, 3 сектора).
@@ -30,6 +35,8 @@ const STORAGE_KEY = 'iron_resolve_campaign_save';
 export class CampaignManager {
   private static instance: CampaignManager | null = null;
   private saveData: CampaignSaveData;
+  private hasLocalSaveOnBoot = false;
+  private vkSyncTimer: ReturnType<typeof setTimeout> | null = null;
   private missionStartLevelSnapshot: {
     playerLevel: number;
     playerXp: number;
@@ -121,11 +128,8 @@ export class CampaignManager {
     return CampaignManager.instance;
   }
 
-  /**
-   * Загрузка сохраненного состояния из localStorage
-   */
-  private loadFromStorage(): CampaignSaveData {
-    const defaultData: CampaignSaveData = {
+  private createDefaultSaveData(): CampaignSaveData {
+    return {
       currentSector: 1,
       currentMission: 1,
       completedMissions: [],
@@ -153,130 +157,287 @@ export class CampaignManager {
       trackedMission21: false,
       trackedCampaignCompleted: false,
       pendingReplayStart: false,
-      updatedAt: Date.now(),
+      updatedAt: 0,
     };
+  }
+
+  private normalizeParsedSaveData(parsed: Partial<CampaignSaveData>): CampaignSaveData {
+    const sector = typeof parsed.currentSector === 'number' ? Math.max(1, Math.min(3, parsed.currentSector)) : 1;
+    const mission = typeof parsed.currentMission === 'number' ? Math.max(1, Math.min(5, parsed.currentMission)) : 1;
+    const completed = Array.isArray(parsed.completedMissions) ? parsed.completedMissions : [];
+    const state = parsed.state === 'completed' ? 'completed' : 'in_progress';
+    const totalScore = typeof parsed.totalScore === 'number' ? parsed.totalScore : 0;
+    const missionScores = (parsed.missionScores && typeof parsed.missionScores === 'object') ? parsed.missionScores : {};
+    const scrapBalance = typeof parsed.scrapBalance === 'number' && parsed.scrapBalance >= 0 ? Math.floor(parsed.scrapBalance) : 0;
+    const rewardedMissions = Array.isArray(parsed.rewardedMissions) ? parsed.rewardedMissions : [];
+
+    // Гарантируем, что базовые модули всегда включены в список открытых
+    const unlockedRaw = Array.isArray(parsed.unlockedModuleIds) ? parsed.unlockedModuleIds : [];
+    const unlockedSet = new Set<string>([...DEFAULT_UNLOCKED_MODULES, ...unlockedRaw]);
+    const unlockedModuleIds = Array.from(unlockedSet);
+
+    const rewardedModuleMissions = Array.isArray(parsed.rewardedModuleMissions) ? parsed.rewardedModuleMissions : [];
+    const appliedUpgradeIds = Array.isArray(parsed.appliedUpgradeIds) ? parsed.appliedUpgradeIds : [];
+    const modificationLevels: Record<string, number> = {};
+    if (parsed.modificationLevels && typeof parsed.modificationLevels === 'object') {
+      for (const [k, v] of Object.entries(parsed.modificationLevels)) {
+        if (typeof v === 'number' && v >= 1) {
+          modificationLevels[k] = Math.min(MAX_MODIFICATION_LEVEL, Math.floor(v));
+        }
+      }
+    }
+    for (const id of appliedUpgradeIds) {
+      if (!modificationLevels[id]) {
+        modificationLevels[id] = 1;
+      }
+    }
+    const modSelectSectorsUsed = Array.isArray(parsed.modSelectSectorsUsed)
+      ? parsed.modSelectSectorsUsed.filter((s): s is number => typeof s === 'number')
+      : [];
+    const unlockedAbilityIds = Array.isArray(parsed.unlockedAbilityIds)
+      ? parsed.unlockedAbilityIds.filter((id): id is string => typeof id === 'string').slice(0, MAX_PLAYER_ABILITIES)
+      : [];
+    const abilitySelectSectorsUsed = Array.isArray(parsed.abilitySelectSectorsUsed)
+      ? parsed.abilitySelectSectorsUsed.filter((s): s is number => typeof s === 'number')
+      : [];
+    const playerLevel =
+      typeof parsed.playerLevel === 'number' && parsed.playerLevel >= 0
+        ? Math.floor(parsed.playerLevel)
+        : 0;
+    const playerXp =
+      typeof parsed.playerXp === 'number' && parsed.playerXp >= 0
+        ? Math.floor(parsed.playerXp)
+        : 0;
+    const rewardedTacticalMissions = Array.isArray(parsed.rewardedTacticalMissions) ? parsed.rewardedTacticalMissions : [];
+    const savedShipAssembly = Array.isArray(parsed.savedShipAssembly) && parsed.savedShipAssembly.length > 0
+      ? parsed.savedShipAssembly
+      : undefined;
+    const equippedMissileId =
+      typeof parsed.equippedMissileId === 'string' && parsed.equippedMissileId.length > 0
+        ? parsed.equippedMissileId
+        : undefined;
+    const upgradedShipPartCategories = Array.isArray(parsed.upgradedShipPartCategories)
+      ? parsed.upgradedShipPartCategories.filter((c): c is string => typeof c === 'string')
+      : [];
+    const shopMissionsBySector = this.normalizeShopMissionsBySector(
+      parsed.shopMissionsBySector,
+      parsed.shopMissionBySector,
+      sector,
+      mission,
+    );
+    const runId = typeof parsed.runId === 'string' && parsed.runId.length > 0 ? parsed.runId : undefined;
+    const totalShipBuilderTime =
+      typeof parsed.totalShipBuilderTime === 'number' && parsed.totalShipBuilderTime >= 0
+        ? parsed.totalShipBuilderTime
+        : 0;
+
+    return {
+      currentSector: sector,
+      currentMission: mission,
+      completedMissions: completed,
+      state,
+      totalScore,
+      missionScores,
+      scrapBalance,
+      rewardedMissions,
+      unlockedModuleIds,
+      rewardedModuleMissions,
+      appliedUpgradeIds,
+      modificationLevels,
+      modSelectSectorsUsed,
+      unlockedAbilityIds,
+      abilitySelectSectorsUsed,
+      playerLevel,
+      playerXp,
+      rewardedTacticalMissions,
+      savedShipAssembly,
+      equippedMissileId,
+      upgradedShipPartCategories,
+      shopMissionsBySector,
+      runId,
+      totalShipBuilderTime,
+      trackedFirstModification: Boolean(parsed.trackedFirstModification),
+      trackedMission21: Boolean(parsed.trackedMission21),
+      trackedCampaignCompleted: Boolean(parsed.trackedCampaignCompleted),
+      pendingReplayStart: Boolean(parsed.pendingReplayStart),
+      updatedAt: typeof parsed.updatedAt === 'number' && parsed.updatedAt > 0 ? parsed.updatedAt : Date.now(),
+    };
+  }
+
+  /**
+   * Загрузка сохраненного состояния из localStorage
+   */
+  private loadFromStorage(): CampaignSaveData {
+    const defaultData = this.createDefaultSaveData();
 
     try {
       if (typeof localStorage === 'undefined') return defaultData;
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultData;
 
+      this.hasLocalSaveOnBoot = true;
       const parsed = JSON.parse(raw) as Partial<CampaignSaveData>;
-      const sector = typeof parsed.currentSector === 'number' ? Math.max(1, Math.min(3, parsed.currentSector)) : 1;
-      const mission = typeof parsed.currentMission === 'number' ? Math.max(1, Math.min(5, parsed.currentMission)) : 1;
-      const completed = Array.isArray(parsed.completedMissions) ? parsed.completedMissions : [];
-      const state = parsed.state === 'completed' ? 'completed' : 'in_progress';
-      const totalScore = typeof parsed.totalScore === 'number' ? parsed.totalScore : 0;
-      const missionScores = (parsed.missionScores && typeof parsed.missionScores === 'object') ? parsed.missionScores : {};
-      const scrapBalance = typeof parsed.scrapBalance === 'number' && parsed.scrapBalance >= 0 ? Math.floor(parsed.scrapBalance) : 0;
-      const rewardedMissions = Array.isArray(parsed.rewardedMissions) ? parsed.rewardedMissions : [];
+      const data = this.normalizeParsedSaveData(parsed);
 
-      // Гарантируем, что базовые модули всегда включены в список открытых
-      const unlockedRaw = Array.isArray(parsed.unlockedModuleIds) ? parsed.unlockedModuleIds : [];
-      const unlockedSet = new Set<string>([...DEFAULT_UNLOCKED_MODULES, ...unlockedRaw]);
-      const unlockedModuleIds = Array.from(unlockedSet);
-
-      const rewardedModuleMissions = Array.isArray(parsed.rewardedModuleMissions) ? parsed.rewardedModuleMissions : [];
-      const appliedUpgradeIds = Array.isArray(parsed.appliedUpgradeIds) ? parsed.appliedUpgradeIds : [];
-      const modificationLevels: Record<string, number> = {};
-      if (parsed.modificationLevels && typeof parsed.modificationLevels === 'object') {
-        for (const [k, v] of Object.entries(parsed.modificationLevels)) {
-          if (typeof v === 'number' && v >= 1) {
-            modificationLevels[k] = Math.min(MAX_MODIFICATION_LEVEL, Math.floor(v));
+      const snapshotRaw = localStorage.getItem(LEVEL_SNAPSHOT_STORAGE_KEY);
+      if (snapshotRaw) {
+        try {
+          const snap = JSON.parse(snapshotRaw) as {
+            playerLevel?: unknown;
+            playerXp?: unknown;
+            appliedUpgradeIds?: unknown;
+            modificationLevels?: unknown;
+            modSelectSectorsUsed?: unknown;
+            unlockedAbilityIds?: unknown;
+            abilitySelectSectorsUsed?: unknown;
+          };
+          if (typeof snap.playerLevel === 'number' && snap.playerLevel >= 0) {
+            data.playerLevel = Math.floor(snap.playerLevel);
           }
+          if (typeof snap.playerXp === 'number' && snap.playerXp >= 0) {
+            data.playerXp = Math.floor(snap.playerXp);
+          }
+          if (Array.isArray(snap.appliedUpgradeIds)) {
+            data.appliedUpgradeIds = snap.appliedUpgradeIds.filter((id): id is string => typeof id === 'string');
+          }
+          if (snap.modificationLevels && typeof snap.modificationLevels === 'object') {
+            const restoredLevels: Record<string, number> = {};
+            for (const [k, v] of Object.entries(snap.modificationLevels)) {
+              if (typeof v === 'number' && v >= 1) {
+                restoredLevels[k] = Math.min(MAX_MODIFICATION_LEVEL, Math.floor(v));
+              }
+            }
+            data.modificationLevels = restoredLevels;
+          }
+          if (Array.isArray(snap.modSelectSectorsUsed)) {
+            data.modSelectSectorsUsed = snap.modSelectSectorsUsed.filter((s): s is number => typeof s === 'number');
+          }
+          if (Array.isArray(snap.unlockedAbilityIds)) {
+            data.unlockedAbilityIds = snap.unlockedAbilityIds
+              .filter((id): id is string => typeof id === 'string')
+              .slice(0, MAX_PLAYER_ABILITIES);
+          }
+          if (Array.isArray(snap.abilitySelectSectorsUsed)) {
+            data.abilitySelectSectorsUsed = snap.abilitySelectSectorsUsed.filter((s): s is number => typeof s === 'number');
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch {
+          // ignore corrupted snapshot
         }
+        localStorage.removeItem(LEVEL_SNAPSHOT_STORAGE_KEY);
       }
-      for (const id of appliedUpgradeIds) {
-        if (!modificationLevels[id]) {
-          modificationLevels[id] = 1;
-        }
-      }
-      const modSelectSectorsUsed = Array.isArray(parsed.modSelectSectorsUsed)
-        ? parsed.modSelectSectorsUsed.filter((s): s is number => typeof s === 'number')
-        : [];
-      const unlockedAbilityIds = Array.isArray(parsed.unlockedAbilityIds)
-        ? parsed.unlockedAbilityIds.filter((id): id is string => typeof id === 'string').slice(0, MAX_PLAYER_ABILITIES)
-        : [];
-      const abilitySelectSectorsUsed = Array.isArray(parsed.abilitySelectSectorsUsed)
-        ? parsed.abilitySelectSectorsUsed.filter((s): s is number => typeof s === 'number')
-        : [];
-      const playerLevel =
-        typeof parsed.playerLevel === 'number' && parsed.playerLevel >= 0
-          ? Math.floor(parsed.playerLevel)
-          : 0;
-      const playerXp =
-        typeof parsed.playerXp === 'number' && parsed.playerXp >= 0
-          ? Math.floor(parsed.playerXp)
-          : 0;
-      const rewardedTacticalMissions = Array.isArray(parsed.rewardedTacticalMissions) ? parsed.rewardedTacticalMissions : [];
-      const savedShipAssembly = Array.isArray(parsed.savedShipAssembly) ? parsed.savedShipAssembly : undefined;
-      const equippedMissileId =
-        typeof parsed.equippedMissileId === 'string' && parsed.equippedMissileId.length > 0
-          ? parsed.equippedMissileId
-          : undefined;
-      const upgradedShipPartCategories = Array.isArray(parsed.upgradedShipPartCategories)
-        ? parsed.upgradedShipPartCategories.filter((c): c is string => typeof c === 'string')
-        : [];
-      const shopMissionsBySector = this.normalizeShopMissionsBySector(
-        parsed.shopMissionsBySector,
-        parsed.shopMissionBySector,
-        sector,
-        mission,
-      );
-      const runId = typeof parsed.runId === 'string' && parsed.runId.length > 0 ? parsed.runId : undefined;
-      const totalShipBuilderTime =
-        typeof parsed.totalShipBuilderTime === 'number' && parsed.totalShipBuilderTime >= 0
-          ? parsed.totalShipBuilderTime
-          : 0;
 
-      return {
-        currentSector: sector,
-        currentMission: mission,
-        completedMissions: completed,
-        state,
-        totalScore,
-        missionScores,
-        scrapBalance,
-        rewardedMissions,
-        unlockedModuleIds,
-        rewardedModuleMissions,
-        appliedUpgradeIds,
-        modificationLevels,
-        modSelectSectorsUsed,
-        unlockedAbilityIds,
-        abilitySelectSectorsUsed,
-        playerLevel,
-        playerXp,
-        rewardedTacticalMissions,
-        savedShipAssembly,
-        equippedMissileId,
-        upgradedShipPartCategories,
-        shopMissionsBySector,
-        runId,
-        totalShipBuilderTime,
-        trackedFirstModification: Boolean(parsed.trackedFirstModification),
-        trackedMission21: Boolean(parsed.trackedMission21),
-        trackedCampaignCompleted: Boolean(parsed.trackedCampaignCompleted),
-        pendingReplayStart: Boolean(parsed.pendingReplayStart),
-        updatedAt: parsed.updatedAt || Date.now(),
-      };
+      return data;
     } catch (e) {
       console.warn('[CampaignManager] Failed to read save from localStorage:', e);
       return defaultData;
     }
   }
 
-  /**
-   * Запись состояния кампании в localStorage
-   */
-  public saveToStorage(): void {
+  private writeLocalStorageOnly(): void {
     try {
       if (typeof localStorage === 'undefined') return;
-      this.saveData.updatedAt = Date.now();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.saveData));
     } catch (e) {
       console.warn('[CampaignManager] Failed to write save to localStorage:', e);
     }
+  }
+
+  /**
+   * Запись состояния кампании в localStorage и отложенная синхронизация с VK Storage
+   */
+  public saveToStorage(): void {
+    this.saveData.updatedAt = Date.now();
+    this.hasLocalSaveOnBoot = true;
+    this.writeLocalStorageOnly();
+    this.scheduleVkStorageSync();
+  }
+
+  private scheduleVkStorageSync(): void {
+    if (!isVkEmbedded()) return;
+    if (this.vkSyncTimer !== null) {
+      clearTimeout(this.vkSyncTimer);
+    }
+    this.vkSyncTimer = setTimeout(() => {
+      this.vkSyncTimer = null;
+      void this.flushVkStorageSync();
+    }, VK_SYNC_DEBOUNCE_MS);
+  }
+
+  /**
+   * Немедленная запись прогресса и сборки корабля в облачное хранилище VKWebAppStorage.
+   */
+  public async flushVkStorageSync(): Promise<void> {
+    if (this.vkSyncTimer !== null) {
+      clearTimeout(this.vkSyncTimer);
+      this.vkSyncTimer = null;
+    }
+    if (!isVkEmbedded()) return;
+
+    const { savedShipAssembly, ...campaignWithoutAssembly } = this.saveData;
+    const campaignJson = JSON.stringify(campaignWithoutAssembly);
+    const assemblyJson = JSON.stringify(savedShipAssembly ?? []);
+
+    await Promise.all([
+      vkStorageSet(VK_STORAGE_CAMPAIGN_KEY, campaignJson),
+      vkStorageSet(VK_STORAGE_ASSEMBLY_KEY, assemblyJson),
+    ]);
+  }
+
+  /**
+   * Синхронизация прогресса с облаком VKWebAppStorage при запуске игры (кросс-платформа ПК <-> телефон).
+   */
+  public async syncFromVkStorage(): Promise<boolean> {
+    if (!isVkEmbedded()) return false;
+
+    const preSyncUpdatedAt = this.saveData.updatedAt;
+    const cloudValues = await vkStorageGet([VK_STORAGE_CAMPAIGN_KEY, VK_STORAGE_ASSEMBLY_KEY]);
+    if (!cloudValues) return false;
+
+    const rawCampaign = cloudValues[VK_STORAGE_CAMPAIGN_KEY];
+    const rawAssembly = cloudValues[VK_STORAGE_ASSEMBLY_KEY];
+
+    let cloudData: CampaignSaveData | null = null;
+    if (rawCampaign && rawCampaign.trim().length > 0) {
+      try {
+        const parsedCampaign = JSON.parse(rawCampaign) as Partial<CampaignSaveData>;
+        if (rawAssembly && rawAssembly.trim().length > 0) {
+          try {
+            const parsedAssembly = JSON.parse(rawAssembly) as unknown;
+            if (Array.isArray(parsedAssembly)) {
+              parsedCampaign.savedShipAssembly = parsedAssembly as SavedDroppedPart[];
+            }
+          } catch {
+            // Игнорируем поврежденную запись сборки в облаке
+          }
+        }
+        cloudData = this.normalizeParsedSaveData(parsedCampaign);
+      } catch (e) {
+        console.warn('[CampaignManager] Failed to parse VK Storage save:', e);
+      }
+    }
+
+    // Не перезаписываем состояние, если пользователь уже успел изменить прогресс в текущей сессии
+    if (this.saveData.updatedAt !== preSyncUpdatedAt) {
+      return false;
+    }
+
+    if (cloudData && (!this.hasLocalSaveOnBoot || cloudData.updatedAt > this.saveData.updatedAt)) {
+      this.saveData = cloudData;
+      this.hasLocalSaveOnBoot = true;
+      this.writeLocalStorageOnly();
+      this.notifyModificationsUpdated();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('campaign-synced'));
+      }
+      return true;
+    }
+
+    if (this.hasLocalSaveOnBoot && (!cloudData || this.saveData.updatedAt > cloudData.updatedAt)) {
+      await this.flushVkStorageSync();
+    }
+
+    return false;
   }
 
   /**
@@ -383,10 +544,24 @@ export class CampaignManager {
       unlockedAbilityIds: [...(this.saveData.unlockedAbilityIds ?? [])],
       abilitySelectSectorsUsed: [...(this.saveData.abilitySelectSectorsUsed ?? [])],
     };
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(LEVEL_SNAPSHOT_STORAGE_KEY, JSON.stringify(this.missionStartLevelSnapshot));
+      }
+    } catch (e) {
+      console.warn('[CampaignManager] Failed to persist level snapshot:', e);
+    }
   }
 
   public clearLevelSnapshot(): void {
     this.missionStartLevelSnapshot = null;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(LEVEL_SNAPSHOT_STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
   }
 
   public restoreLevelStateOnRetry(): void {
@@ -399,6 +574,7 @@ export class CampaignManager {
     this.saveData.unlockedAbilityIds = [...this.missionStartLevelSnapshot.unlockedAbilityIds];
     this.saveData.abilitySelectSectorsUsed = [...this.missionStartLevelSnapshot.abilitySelectSectorsUsed];
     this.saveToStorage();
+    void this.flushVkStorageSync();
     this.notifyModificationsUpdated();
   }
 
@@ -491,6 +667,7 @@ export class CampaignManager {
       this.saveData.modSelectSectorsUsed.push(sector);
     }
     this.saveToStorage();
+    void this.flushVkStorageSync();
     this.notifyModificationsUpdated();
   }
 
@@ -829,8 +1006,9 @@ export class CampaignManager {
     // а по завершении этапа 2-5 становятся доступны для покупки легендарные части корабля (tier 3).
     // Покупка осуществляется игроком в ангаре за накопленный металлолом.
 
-    // Мгновенная фиксация в localStorage
+    // Мгновенная фиксация в localStorage и VK Storage
     this.saveToStorage();
+    void this.flushVkStorageSync();
 
     return {
       completedSector: currentSector,
@@ -853,7 +1031,8 @@ export class CampaignManager {
    * Повтор текущей миссии (при поражении указатель прогресса не смещается)
    */
   public prepareRetry(): void {
-    // Сохранение остается на текущей миссии, ничего не меняем
+    this.restoreLevelStateOnRetry();
+    this.clearLevelSnapshot();
     this.saveToStorage();
   }
 
@@ -861,6 +1040,7 @@ export class CampaignManager {
    * Полный сброс кампании (для старта заново)
    */
   public resetCampaign(): void {
+    this.clearLevelSnapshot();
     const wasCompleted =
       this.saveData.state === 'completed' || Boolean(this.saveData.pendingReplayStart);
 
@@ -896,6 +1076,7 @@ export class CampaignManager {
       updatedAt: Date.now(),
     };
     this.saveToStorage();
+    void this.flushVkStorageSync();
     this.notifyModificationsUpdated();
   }
 

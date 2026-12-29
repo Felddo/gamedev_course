@@ -4,8 +4,8 @@ import { MAP_WIDTH, MAP_HEIGHT } from './constants';
 import { isMobileOrTabletDevice } from './deviceUtils';
 
 const STAR_TEXTURE_KEY = 'cosmic_star_tiny';
-const STAR_COUNT_DESKTOP = 130;
-const STAR_COUNT_MOBILE = 90;
+const STAR_COUNT_DESKTOP = 85;
+const STAR_COUNT_MOBILE = 55;
 const STAR_SPAN_X = MAP_WIDTH;
 const STAR_SPAN_Y = MAP_HEIGHT;
 const STAR_DEPTH = -4;
@@ -110,16 +110,16 @@ export class AtmosphereManager {
       g.destroy();
     }
 
-    // 3. Процедурные текстуры туманностей
+    // 3. Процедурные текстуры туманностей (компактный 128px атлас для мягких светящихся облаков с низким fill-rate)
     if (!this.scene.textures.exists('nebula_cyan_cloud')) {
-      const size = 512;
+      const size = 128;
       const canvas = this.scene.textures.createCanvas('nebula_cyan_cloud', size, size);
       if (canvas) {
         const ctx = canvas.context;
-        const grad = ctx.createRadialGradient(size / 2, size / 2, 10, size / 2, size / 2, size / 2);
-        grad.addColorStop(0, 'rgba(6, 182, 212, 0.32)');
-        grad.addColorStop(0.35, 'rgba(14, 116, 144, 0.22)');
-        grad.addColorStop(0.7, 'rgba(8, 51, 68, 0.12)');
+        const grad = ctx.createRadialGradient(size / 2, size / 2, 4, size / 2, size / 2, size / 2);
+        grad.addColorStop(0, 'rgba(34, 211, 238, 0.36)');
+        grad.addColorStop(0.35, 'rgba(6, 182, 212, 0.24)');
+        grad.addColorStop(0.7, 'rgba(14, 116, 144, 0.11)');
         grad.addColorStop(1, 'rgba(2, 6, 23, 0)');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, size, size);
@@ -128,14 +128,14 @@ export class AtmosphereManager {
     }
 
     if (!this.scene.textures.exists('nebula_purple_cloud')) {
-      const size = 512;
+      const size = 128;
       const canvas = this.scene.textures.createCanvas('nebula_purple_cloud', size, size);
       if (canvas) {
         const ctx = canvas.context;
-        const grad = ctx.createRadialGradient(size / 2, size / 2, 10, size / 2, size / 2, size / 2);
-        grad.addColorStop(0, 'rgba(168, 85, 247, 0.28)');
-        grad.addColorStop(0.35, 'rgba(109, 40, 217, 0.2)');
-        grad.addColorStop(0.7, 'rgba(59, 7, 100, 0.1)');
+        const grad = ctx.createRadialGradient(size / 2, size / 2, 4, size / 2, size / 2, size / 2);
+        grad.addColorStop(0, 'rgba(192, 132, 252, 0.34)');
+        grad.addColorStop(0.35, 'rgba(126, 34, 206, 0.22)');
+        grad.addColorStop(0.72, 'rgba(59, 7, 100, 0.1)');
         grad.addColorStop(1, 'rgba(2, 6, 23, 0)');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, size, size);
@@ -144,13 +144,13 @@ export class AtmosphereManager {
     }
 
     if (!this.scene.textures.exists('nebula_rose_cloud')) {
-      const size = 512;
+      const size = 128;
       const canvas = this.scene.textures.createCanvas('nebula_rose_cloud', size, size);
       if (canvas) {
         const ctx = canvas.context;
-        const grad = ctx.createRadialGradient(size / 2, size / 2, 10, size / 2, size / 2, size / 2);
-        grad.addColorStop(0, 'rgba(244, 63, 94, 0.22)');
-        grad.addColorStop(0.4, 'rgba(190, 18, 60, 0.14)');
+        const grad = ctx.createRadialGradient(size / 2, size / 2, 4, size / 2, size / 2, size / 2);
+        grad.addColorStop(0, 'rgba(251, 113, 133, 0.28)');
+        grad.addColorStop(0.4, 'rgba(190, 18, 60, 0.17)');
         grad.addColorStop(0.75, 'rgba(80, 7, 36, 0.08)');
         grad.addColorStop(1, 'rgba(2, 6, 23, 0)');
         ctx.fillStyle = grad;
@@ -161,19 +161,19 @@ export class AtmosphereManager {
   }
 
   /**
-   * Размещение процедурных туманностей по секторам космической карты
+   * Размещение процедурных туманностей по секторам космической карты (высокая яркость при низком overdraw)
    */
   private createProceduralNebulas(): void {
     const nebulaSpots = [
-      { x: 700, y: 550, texture: 'nebula_cyan_cloud', scale: 2.6, alpha: 0.35 },
-      { x: 1600, y: 1900, texture: 'nebula_purple_cloud', scale: 3.0, alpha: 0.32 },
-      { x: 3200, y: 800, texture: 'nebula_cyan_cloud', scale: 3.2, alpha: 0.3 },
-      { x: 3800, y: 2200, texture: 'nebula_rose_cloud', scale: 2.8, alpha: 0.28 },
-      { x: 2400, y: 1200, texture: 'nebula_purple_cloud', scale: 3.1, alpha: 0.25 },
-      { x: 500, y: 2400, texture: 'nebula_rose_cloud', scale: 2.6, alpha: 0.26 },
-      { x: 2800, y: 400, texture: 'nebula_purple_cloud', scale: 2.7, alpha: 0.24 },
-      { x: 1200, y: 2700, texture: 'nebula_cyan_cloud', scale: 2.9, alpha: 0.27 },
-      { x: 4100, y: 1200, texture: 'nebula_purple_cloud', scale: 2.8, alpha: 0.26 },
+      { x: 700, y: 550, texture: 'nebula_cyan_cloud', scale: 5.4, alpha: 0.42 },
+      { x: 1600, y: 1900, texture: 'nebula_purple_cloud', scale: 6.0, alpha: 0.38 },
+      { x: 3200, y: 800, texture: 'nebula_cyan_cloud', scale: 6.4, alpha: 0.36 },
+      { x: 3800, y: 2200, texture: 'nebula_rose_cloud', scale: 5.8, alpha: 0.34 },
+      { x: 2400, y: 1200, texture: 'nebula_purple_cloud', scale: 6.2, alpha: 0.32 },
+      { x: 500, y: 2400, texture: 'nebula_rose_cloud', scale: 5.5, alpha: 0.32 },
+      { x: 2800, y: 400, texture: 'nebula_purple_cloud', scale: 5.6, alpha: 0.3 },
+      { x: 1200, y: 2700, texture: 'nebula_cyan_cloud', scale: 5.9, alpha: 0.34 },
+      { x: 4100, y: 1200, texture: 'nebula_purple_cloud', scale: 5.8, alpha: 0.32 },
     ];
 
     for (const spot of nebulaSpots) {
@@ -269,7 +269,7 @@ export class AtmosphereManager {
   public updateStars(seconds: number, cam?: Phaser.Cameras.Scene2D.Camera): void {
     this.starAnimTimer += seconds;
     this.starTwinkleTimer += seconds;
-    const updateTwinkle = this.starTwinkleTimer >= 0.06;
+    const updateTwinkle = this.starTwinkleTimer >= 0.12;
     if (updateTwinkle) {
       this.starTwinkleTimer = 0;
     }
@@ -406,7 +406,7 @@ export class AtmosphereManager {
     }
     this.stardust = [];
 
-    const stardustCount = isMobileOrTabletDevice() ? 24 : 36;
+    const stardustCount = isMobileOrTabletDevice() ? 12 : 18;
     const cam = this.scene.cameras.main;
     const cx = cam.worldView ? cam.worldView.centerX : MAP_WIDTH / 2;
     const cy = cam.worldView ? cam.worldView.centerY : MAP_HEIGHT / 2;
@@ -490,12 +490,11 @@ export class AtmosphereManager {
     const viewRight = cam.worldView.right + 40;
     const viewBottom = cam.worldView.bottom + 40;
 
-    this.updateVisibilityCulledList(this.nebulas, viewLeft, viewTop, viewRight, viewBottom, 850);
+    this.updateVisibilityCulledList(this.nebulas, viewLeft, viewTop, viewRight, viewBottom, 520);
 
     for (const dust of this.stardust) {
       dust.sprite.x += dust.vx * seconds;
       dust.sprite.y += dust.vy * seconds;
-      dust.pulsePhase += seconds * 2.2;
 
       if (dust.sprite.x < viewLeft) {
         dust.sprite.x = viewRight;
@@ -510,8 +509,11 @@ export class AtmosphereManager {
         dust.sprite.y = viewBottom;
       }
 
-      const alphaPulse = dust.baseAlpha + Math.sin(dust.pulsePhase) * 0.18;
-      dust.sprite.setAlpha(Phaser.Math.Clamp(alphaPulse, 0.12, 0.8));
+      if (this.starTwinkleTimer === 0) {
+        dust.pulsePhase += 0.26;
+        const alphaPulse = dust.baseAlpha + Math.sin(dust.pulsePhase) * 0.18;
+        dust.sprite.setAlpha(Phaser.Math.Clamp(alphaPulse, 0.12, 0.8));
+      }
     }
   }
 

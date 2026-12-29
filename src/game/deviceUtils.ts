@@ -166,5 +166,5 @@ export function updateDeviceClasses(): void {
  */
 export function getGameDpr(): number {
   if (typeof window === 'undefined') return 1;
-  return Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
+  return Math.min(Math.max(window.devicePixelRatio || 1, 1), 1.5);
 }

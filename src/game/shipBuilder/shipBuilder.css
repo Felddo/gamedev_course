@@ -1183,11 +1183,14 @@
 .limit-chip {
   display: flex;
   flex-direction: row;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
+  gap: 6px;
   width: 100%;
-  flex: 1;
-  padding: 3px 7px;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 24px;
+  padding: 4px 8px;
   background: rgba(3, 24, 18, 0.75);
   border: 1px solid rgba(16, 185, 129, 0.35);
   border-radius: 4px;
@@ -1198,6 +1201,7 @@
   transition: all 0.2s ease;
   cursor: pointer;
   user-select: none;
+  overflow: hidden;
 }
 
 .limit-chip:hover:not(.selected) {
@@ -1212,13 +1216,17 @@
 .limit-chip-left {
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  flex: 1 1 0;
   min-width: 0;
+  min-height: 0;
+  container-type: size;
 }
 
 .limit-chip-right {
   display: flex;
   align-items: center;
+  align-self: center;
   gap: 3px;
   flex-shrink: 0;
 }
@@ -1247,9 +1255,11 @@
     inset 0 0 10px rgba(250, 204, 21, 0.22);
 }
 
-.hangar-limits-grid .limit-chip.selected .limit-label {
+.hangar-limits-grid .limit-chip.selected .limit-label,
+.hangar-limits-grid .limit-chip.selected .limit-icon {
   color: #fef08a;
   text-shadow: 0 0 8px rgba(250, 204, 21, 0.75);
+  filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.75));
 }
 
 .hangar-limits-grid .limit-chip.selected .limit-val {
@@ -1287,6 +1297,31 @@
   white-space: nowrap;
 }
 
+.limit-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(2px, 14cqmin, 7px);
+  box-sizing: border-box;
+  color: var(--holo-accent-light);
+}
+
+.limit-icon svg {
+  width: 78%;
+  height: 78%;
+  max-width: 78cqmin;
+  max-height: 78cqmin;
+  display: block;
+}
+
+.limit-chip.missing .limit-icon {
+  color: #fca5a5;
+}
+
 .limit-val {
   font-family: var(--font-mono);
   font-weight: 800;
@@ -1296,12 +1331,6 @@
 
 .limit-val.full-val {
   color: #34d399;
-}
-
-.limit-check {
-  color: #34d399;
-  font-weight: 800;
-  font-size: 11.5px;
 }
 
 /* КНОПКИ УПРАВЛЕНИЯ МОДУЛЯМИ (БЛОК 05) */
@@ -1961,10 +1990,17 @@
 
   .limit-chip {
     font-size: 9.5px !important;
+    padding: 3px 5px !important;
+    gap: 4px !important;
+    min-height: 20px !important;
   }
 
   .limit-label {
     font-size: 9.5px !important;
+  }
+
+  .limit-icon {
+    padding: clamp(2px, 12cqmin, 5px) !important;
   }
 
   .limit-val {
@@ -2565,9 +2601,10 @@ screen and (max-height: 500px) {
   }
 
   .limit-chip {
-    padding: 2px 2px !important;
+    padding: 2px 3px !important;
+    gap: 2px !important;
     font-size: 7px !important;
-    min-height: 0 !important;
+    min-height: 16px !important;
     border-radius: 2px !important;
     border-width: 1px !important;
   }
@@ -2576,12 +2613,12 @@ screen and (max-height: 500px) {
     font-size: 7px !important;
   }
 
-  .limit-val {
-    font-size: 7.2px !important;
+  .limit-icon {
+    padding: clamp(1px, 10cqmin, 3px) !important;
   }
 
-  .limit-check {
-    font-size: 7.5px !important;
+  .limit-val {
+    font-size: 7.2px !important;
   }
 
   .limit-missing-warn {

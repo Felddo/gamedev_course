@@ -1114,7 +1114,7 @@ export class ShipBuilderModal {
         y: cy,
         zIndex: 2,
         rotation: 0,
-        flipX: false,
+        flipX: true,
         width: 70,
         height: 70,
       });
@@ -1125,7 +1125,7 @@ export class ShipBuilderModal {
         y: cy,
         zIndex: 2,
         rotation: 0,
-        flipX: true,
+        flipX: false,
         width: 70,
         height: 70,
       });
@@ -1472,9 +1472,12 @@ export class ShipBuilderModal {
     isFullscreen: boolean;
     isStandalone: boolean;
     needsIosGuide: boolean;
+    hidden?: boolean;
   }): void {
     const btn = this.modalEl.querySelector('#shipyard-btn-fullscreen') as HTMLButtonElement | null;
     if (!btn) return;
+    btn.style.display = state.hidden ? 'none' : '';
+    if (state.hidden) return;
     const textEl = btn.querySelector('.btn-fs-text');
     btn.classList.toggle('active', state.isFullscreen);
     if (textEl) {
@@ -1527,9 +1530,11 @@ export class ShipBuilderModal {
       const current = this.getCategoryCount(catId);
       const isFull = current >= cfg.max;
       const isMissing = current < 1;
+      const catIconSvg = this.catalog.find((c) => c.id === catId)?.iconSvg ?? '';
       const badge = document.createElement('div');
       badge.className = `limit-chip ${isFull ? 'full' : isMissing ? 'missing' : 'available'}`;
       badge.setAttribute('data-category', catId);
+      badge.setAttribute('aria-label', `${cfg.title}: ${current} из ${cfg.max}`);
       badge.setAttribute(
         'title',
         `${cfg.title}: установлено ${current} из ${cfg.max}${isMissing ? ' (ОБЯЗАТЕЛЬНО: минимум 1 для вылета)' : ''}`
@@ -1537,11 +1542,11 @@ export class ShipBuilderModal {
 
       badge.innerHTML = `
         <div class="limit-chip-left">
-          <span class="limit-label">${cfg.title}</span>
+          <span class="limit-icon" aria-hidden="true">${catIconSvg}</span>
         </div>
         <div class="limit-chip-right">
           <span class="limit-val ${isFull ? 'full-val' : isMissing ? 'missing-val' : ''}">${current}/${cfg.max}</span>
-          ${isFull ? '<span class="limit-check">✓</span>' : isMissing ? '<span class="limit-missing-warn" title="Требуется минимум 1 деталь">!</span>' : ''}
+          ${isMissing ? '<span class="limit-missing-warn" title="Требуется минимум 1 деталь">!</span>' : ''}
         </div>
       `;
 

@@ -536,9 +536,10 @@ export class GameScene extends Phaser.Scene {
     }
     this.pendingSessionAction = null;
     if (this.game?.loop?.started && !this.game.loop.running) {
+      this.game.loop.resetDelta();
       this.game.loop.wake();
     }
-    this.scene.resume();
+    this.resumeSelfImmediately();
     this.isMenuMode = false;
     this.isGameOver = false;
     this.isLevelUpModalOpen = false;
@@ -635,8 +636,25 @@ export class GameScene extends Phaser.Scene {
     this.startCombatSession(customMission);
     this.playerShip?.setVisible(false);
     this.hudManager?.setVisible(false);
+    this.pauseSelfImmediately();
+    if (this.game?.loop?.running) {
+      this.game.events.once(Phaser.Core.Events.POST_RENDER, () => {
+        if (!this.isMenuMode && this.scene.isPaused() && this.game?.loop?.running) {
+          this.game.loop.sleep();
+        }
+      });
+    }
+  }
+
+  private pauseSelfImmediately(): void {
     if (this.scene.isActive() && !this.scene.isPaused()) {
-      this.scene.pause();
+      this.sys.pause();
+    }
+  }
+
+  private resumeSelfImmediately(): void {
+    if (this.scene.isPaused()) {
+      this.sys.resume();
     }
   }
 
@@ -688,7 +706,7 @@ export class GameScene extends Phaser.Scene {
     this.updateCameraZoom();
     this.meteorManager.clearMeteorsNear(this.playerShip.x, this.playerShip.y, 750);
     this.hudManager.setVisible(true);
-    this.scene.resume();
+    this.resumeSelfImmediately();
     return true;
   }
 
@@ -1207,9 +1225,7 @@ export class GameScene extends Phaser.Scene {
     this.isLevelUpModalOpen = true;
     this.input.keyboard?.resetKeys();
     this.playerShip.resetJoystick();
-    if (this.scene.isActive() && !this.scene.isPaused()) {
-      this.scene.pause();
-    }
+    this.pauseSelfImmediately();
     window.dispatchEvent(
       new CustomEvent('open-level-up-modal', {
         detail: {
@@ -1249,7 +1265,11 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (allowResume && !this.isShopModalOpen && this.scene.isPaused()) {
-      this.scene.resume();
+      this.resumeSelfImmediately();
+      if (this.game?.loop?.started && !this.game.loop.running) {
+        this.game.loop.resetDelta();
+        this.game.loop.wake();
+      }
     }
     this.checkMissionVictory();
   }
@@ -1261,7 +1281,11 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (allowResume && !this.isLevelUpModalOpen && this.scene.isPaused()) {
-      this.scene.resume();
+      this.resumeSelfImmediately();
+      if (this.game?.loop?.started && !this.game.loop.running) {
+        this.game.loop.resetDelta();
+        this.game.loop.wake();
+      }
     }
     this.checkMissionVictory();
   }
@@ -1279,9 +1303,7 @@ export class GameScene extends Phaser.Scene {
     this.isShopModalOpen = true;
     this.input.keyboard?.resetKeys();
     this.playerShip.resetJoystick();
-    if (this.scene.isActive() && !this.scene.isPaused()) {
-      this.scene.pause();
-    }
+    this.pauseSelfImmediately();
     window.dispatchEvent(
       new CustomEvent('open-flying-shop', {
         detail: {
@@ -1390,8 +1412,10 @@ export class GameScene extends Phaser.Scene {
     }
     if (nextPhase > this.currentPhase) {
       this.currentPhase = nextPhase;
-      this.enemyManager.setPhase(this.currentPhase);
-      this.meteorManager.setPhase(this.currentPhase);
+      if (!this.currentMission) {
+        this.enemyManager.setPhase(this.currentPhase);
+        this.meteorManager.setPhase(this.currentPhase);
+      }
       // Окошко фаз убрано
     }
   }
@@ -1400,7 +1424,9 @@ export class GameScene extends Phaser.Scene {
     if (this.isGameOver) return;
     this.isGameOver = true;
     this.playerShip.isGameOver = true;
+    this.pendingLevelUps = 0;
     campaignManager.restoreLevelStateOnRetry();
+    this.abilityManager?.syncFromCampaign();
 
     track('game_over', {
       run_id: campaignManager.getRunId(),

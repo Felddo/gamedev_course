@@ -3,6 +3,11 @@ import { soundFx } from './audio';
 import { ParticleManager } from './ParticleManager';
 import { getModificationValue } from './modifications/modificationsData';
 
+const MAX_ACTIVE_XP_ITEMS = 100;
+const MAX_XP_SPRITE_POOL = 120;
+const XP_MERGE_RADIUS_SQ = 130 * 130;
+const XP_MERGE_VALUE_CAP = 50;
+
 export interface XpPickup {
   sprite: Phaser.GameObjects.Sprite;
   x: number;
@@ -25,6 +30,7 @@ export interface XpPickup {
 export class XpManager {
   private scene: Phaser.Scene;
   private items: XpPickup[] = [];
+  private spritePool: Phaser.GameObjects.Sprite[] = [];
   private trailGraphics: Phaser.GameObjects.Graphics;
   private hasDrawnTrails = false;
   public magnetRadiusMultiplier = 1.0;
@@ -34,6 +40,38 @@ export class XpManager {
     this.scene = scene;
     this.trailGraphics = this.scene.add.graphics();
     this.trailGraphics.setDepth(14.5);
+  }
+
+  private acquireSprite(x: number, y: number): Phaser.GameObjects.Sprite {
+    const reused = this.spritePool.pop();
+    if (reused && reused.scene) {
+      reused.setPosition(x, y);
+      reused.setActive(true);
+      reused.setVisible(true);
+      reused.setRotation(0);
+      return reused;
+    }
+    const sprite = this.scene.add.sprite(x, y, 'xp_triangle_icon');
+    sprite.setOrigin(0.5, 0.5);
+    sprite.setDepth(15);
+    sprite.setBlendMode(Phaser.BlendModes.ADD);
+    return sprite;
+  }
+
+  private releaseSprite(sprite: Phaser.GameObjects.Sprite): void {
+    if (sprite && sprite.scene && this.spritePool.length < MAX_XP_SPRITE_POOL) {
+      sprite.setActive(false);
+      sprite.setVisible(false);
+      this.spritePool.push(sprite);
+      return;
+    }
+    sprite?.destroy();
+  }
+
+  private getScaleForValue(pieceValue: number): number {
+    if (pieceValue >= 16) return 1.2;
+    if (pieceValue >= 6) return 1.0;
+    return 0.82;
   }
 
   public applyModification(id: string, level = 1): void {
@@ -67,14 +105,8 @@ export class XpManager {
   public spawnXp(x: number, y: number, totalXp: number): void {
     if (totalXp <= 0) return;
 
-    let pieceCount = 1;
-    if (totalXp >= 30) {
-      pieceCount = 4;
-    } else if (totalXp >= 10) {
-      pieceCount = 3;
-    } else if (totalXp >= 5) {
-      pieceCount = 2;
-    }
+    // Уменьшаем количество кусочков опыта в 2 раза при сохранении суммарного опыта
+    const pieceCount = totalXp >= 30 ? 2 : 1;
 
     const baseValue = Math.floor(totalXp / pieceCount);
     let remainder = totalXp % pieceCount;
@@ -83,18 +115,31 @@ export class XpManager {
       const pieceValue = baseValue + (remainder > 0 ? 1 : 0);
       if (remainder > 0) remainder--;
 
+      // Объединяем близкие непритянутые кристаллы опыта для снижения нагрузки на устройство
+      let mergedTarget: XpPickup | null = null;
+      for (let j = this.items.length - 1; j >= 0; j--) {
+        const existing = this.items[j];
+        if (existing.isMagnetized || existing.value >= XP_MERGE_VALUE_CAP) continue;
+        const dx = existing.x - x;
+        const dy = existing.y - y;
+        if (dx * dx + dy * dy <= XP_MERGE_RADIUS_SQ) {
+          mergedTarget = existing;
+          break;
+        }
+      }
+
+      if (mergedTarget) {
+        mergedTarget.value += pieceValue;
+        mergedTarget.baseScale = this.getScaleForValue(mergedTarget.value);
+        mergedTarget.sprite.setScale(mergedTarget.baseScale);
+        continue;
+      }
+
       const offsetX = Phaser.Math.Between(-14, 14);
       const offsetY = Phaser.Math.Between(-14, 14);
 
-      const sprite = this.scene.add.sprite(x + offsetX, y + offsetY, 'xp_triangle_icon');
-      sprite.setOrigin(0.5, 0.5);
-      sprite.setDepth(15);
-      sprite.setBlendMode(Phaser.BlendModes.ADD);
-
-      let baseScale = 0.78;
-      if (pieceValue >= 10) baseScale = 1.15;
-      else if (pieceValue >= 4) baseScale = 0.95;
-
+      const sprite = this.acquireSprite(x + offsetX, y + offsetY);
+      const baseScale = this.getScaleForValue(pieceValue);
       sprite.setScale(baseScale);
 
       const burstAngle = Phaser.Math.FloatBetween(0, Math.PI * 2);
@@ -116,10 +161,16 @@ export class XpManager {
       });
     }
 
-    if (this.items.length > 220) {
-      const removed = this.items.splice(0, this.items.length - 220);
+    if (this.items.length > MAX_ACTIVE_XP_ITEMS) {
+      const excessCount = this.items.length - MAX_ACTIVE_XP_ITEMS;
+      const removed = this.items.splice(0, excessCount);
+      const sink = this.items[0];
       for (const oldItem of removed) {
-        oldItem.sprite.destroy();
+        if (sink) {
+          sink.value += oldItem.value;
+          sink.baseScale = this.getScaleForValue(sink.value);
+        }
+        this.releaseSprite(oldItem.sprite);
       }
     }
   }
@@ -140,6 +191,12 @@ export class XpManager {
       this.hasDrawnTrails = false;
     }
 
+    const view = this.scene.cameras.main?.worldView;
+    const vLeft = view ? view.x - 60 : -Infinity;
+    const vRight = view ? view.right + 60 : Infinity;
+    const vTop = view ? view.y - 60 : -Infinity;
+    const vBottom = view ? view.bottom + 60 : Infinity;
+
     for (let i = this.items.length - 1; i >= 0; i--) {
       const item = this.items[i];
       const prevX = item.x;
@@ -153,9 +210,13 @@ export class XpManager {
         item.y += item.vy * seconds;
       }
 
-      item.sprite.rotation += item.rotationSpeed * seconds;
-      item.pulseTimer += seconds * 4.8;
-      item.sprite.setScale(item.baseScale * (1 + Math.sin(item.pulseTimer) * 0.11));
+      const isVisible =
+        item.x >= vLeft && item.x <= vRight && item.y >= vTop && item.y <= vBottom;
+      if (isVisible) {
+        item.sprite.rotation += item.rotationSpeed * seconds;
+        item.pulseTimer += seconds * 4.8;
+        item.sprite.setScale(item.baseScale * (1 + Math.sin(item.pulseTimer) * 0.11));
+      }
 
       const dx = playerX - item.x;
       const dy = playerY - item.y;
@@ -175,13 +236,13 @@ export class XpManager {
           distSq = ndx * ndx + ndy * ndy;
         }
 
-        const tailX = item.x - (item.x - prevX) * 2.5;
-        const tailY = item.y - (item.y - prevY) * 2.5;
-        this.hasDrawnTrails = true;
-        this.trailGraphics.lineStyle(3.2 * item.baseScale, 0x38bdf8, 0.35);
-        this.trailGraphics.lineBetween(tailX, tailY, item.x, item.y);
-        this.trailGraphics.lineStyle(1.4 * item.baseScale, 0xe0f2fe, 0.85);
-        this.trailGraphics.lineBetween(prevX, prevY, item.x, item.y);
+        if (isVisible) {
+          const tailX = item.x - (item.x - prevX) * 2.2;
+          const tailY = item.y - (item.y - prevY) * 2.2;
+          this.hasDrawnTrails = true;
+          this.trailGraphics.lineStyle(2.4 * item.baseScale, 0x38bdf8, 0.52);
+          this.trailGraphics.lineBetween(tailX, tailY, item.x, item.y);
+        }
       }
 
       item.sprite.setPosition(item.x, item.y);
@@ -195,7 +256,7 @@ export class XpManager {
         if (particleManager) {
           particleManager.spawnXpPickup(item.x, item.y);
         }
-        item.sprite.destroy();
+        this.releaseSprite(item.sprite);
         this.items.splice(i, 1);
         onCollect(item.value);
       }
@@ -212,7 +273,7 @@ export class XpManager {
     let total = 0;
     for (const item of this.items) {
       total += item.value;
-      item.sprite.destroy();
+      this.releaseSprite(item.sprite);
     }
     this.items = [];
     if (total > 0) {
@@ -223,14 +284,19 @@ export class XpManager {
   public reset(): void {
     this.resetModifications();
     this.trailGraphics?.clear();
+    this.hasDrawnTrails = false;
     for (const item of this.items) {
-      item.sprite.destroy();
+      this.releaseSprite(item.sprite);
     }
     this.items = [];
   }
 
   public destroy(): void {
     this.reset();
+    for (const s of this.spritePool) {
+      s.destroy();
+    }
+    this.spritePool = [];
     this.trailGraphics?.destroy();
   }
 }

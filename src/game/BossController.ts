@@ -133,6 +133,10 @@ interface BossRuntimeState {
 }
 
 const MAX_ACTIVE_BOSS_SUMMONS = 8;
+const CRUISER_DASH_SPEED = 350;
+const CRUISER_DASH_DURATION = 1.95; // 3x длиннее исходного рывка (0.65с -> 1.95с)
+const CRUISER_DASH_MINE_INTERVAL = 0.22;
+const CRUISER_DASH_TELEGRAPH_LENGTH = 720;
 
 /**
  * Контроллер многофазного ИИ боссов:
@@ -245,10 +249,9 @@ export class BossController {
         return { dx: 0, dy: 0, facingAngleOverride: st.dashAngle };
       }
       if (st.dashState === 'dashing') {
-        const dashSpeed = 350;
         return {
-          dx: Math.cos(st.dashAngle) * dashSpeed * seconds,
-          dy: Math.sin(st.dashAngle) * dashSpeed * seconds,
+          dx: Math.cos(st.dashAngle) * CRUISER_DASH_SPEED * seconds,
+          dy: Math.sin(st.dashAngle) * CRUISER_DASH_SPEED * seconds,
           facingAngleOverride: st.dashAngle,
         };
       }
@@ -420,7 +423,7 @@ export class BossController {
         st.dashStateTimer -= seconds;
         if (st.dashStateTimer <= 0) {
           st.dashState = 'dashing';
-          st.dashStateTimer = 0.65;
+          st.dashStateTimer = CRUISER_DASH_DURATION;
           st.mineDropTimer = 0.08;
           soundFx.playRocketBoost();
         }
@@ -429,7 +432,7 @@ export class BossController {
         st.dashStateTimer -= seconds;
         st.mineDropTimer -= seconds;
         if (st.mineDropTimer <= 0) {
-          st.mineDropTimer = 0.19;
+          st.mineDropTimer = CRUISER_DASH_MINE_INTERVAL;
           this.mines.push({
             x: bx,
             y: by,
@@ -1060,8 +1063,8 @@ export class BossController {
       // Телеграф рывка Босса 1
       if (st.pattern === 'spread' && st.dashState === 'telegraph') {
         drew = true;
-        const tx = bx + Math.cos(st.dashAngle) * 260;
-        const ty = by + Math.sin(st.dashAngle) * 260;
+        const tx = bx + Math.cos(st.dashAngle) * CRUISER_DASH_TELEGRAPH_LENGTH;
+        const ty = by + Math.sin(st.dashAngle) * CRUISER_DASH_TELEGRAPH_LENGTH;
         g.lineStyle(18, 0xf97316, 0.18);
         g.lineBetween(bx, by, tx, ty);
         g.lineStyle(2.5, 0xfef08a, 0.85);

@@ -489,7 +489,7 @@ export class SpaceStationManager {
     const barHeight = Math.round(Phaser.Math.Linear(10, 14, sizeFactor));
     const speed = Phaser.Math.FloatBetween(18, 32);
     const xpReward = 0; // Опыт со станции не начисляется
-    const scrapReward = Math.round(Phaser.Math.Linear(50, 130, sizeFactor));
+    const scrapReward = Math.round(Phaser.Math.Linear(40, 105, sizeFactor));
     const explosionRadius = Math.round(Phaser.Math.Linear(180, 280, sizeFactor));
     const explosionDamage = Math.round(Phaser.Math.Linear(45, 75, sizeFactor));
 

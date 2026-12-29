@@ -654,6 +654,9 @@ export class WeaponSystem {
             color,
             hitTickMap: new Map(),
           });
+          if (this.energyTrails.length > 64) {
+            this.energyTrails.splice(0, this.energyTrails.length - 64);
+          }
         }
       }
 
@@ -688,15 +691,11 @@ export class WeaponSystem {
         });
         const ratio = seg.life / seg.maxLife;
         if (seg.prevX !== undefined && seg.prevY !== undefined) {
-          this.trailGraphics.lineStyle(8 * ratio, seg.color, 0.28 * ratio);
-          this.trailGraphics.lineBetween(seg.prevX, seg.prevY, seg.x, seg.y);
-          this.trailGraphics.lineStyle(2.5 * ratio, 0xffffff, 0.45 * ratio);
+          this.trailGraphics.lineStyle(6.5 * ratio, seg.color, 0.34 * ratio);
           this.trailGraphics.lineBetween(seg.prevX, seg.prevY, seg.x, seg.y);
         }
-        this.trailGraphics.fillStyle(seg.color, 0.22 * ratio);
-        this.trailGraphics.fillCircle(seg.x, seg.y, seg.radius * (0.65 + ratio * 0.35));
-        this.trailGraphics.fillStyle(0xffffff, 0.38 * ratio);
-        this.trailGraphics.fillCircle(seg.x, seg.y, seg.radius * 0.32 * ratio);
+        this.trailGraphics.fillStyle(seg.color, 0.24 * ratio);
+        this.trailGraphics.fillCircle(seg.x, seg.y, seg.radius * (0.6 + ratio * 0.3));
       }
     }
   }

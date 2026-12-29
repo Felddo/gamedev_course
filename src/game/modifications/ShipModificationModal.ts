@@ -110,12 +110,10 @@ export class ShipModificationModal {
       const unlockedIds = campaignManager.getUnlockedAbilityIds();
       this.currentAbilityOffers = getRandomAbilities(3, unlockedIds);
       this.cardsContainer.classList.remove('mod-cards-grid--4');
-      const slotKeys = ['SHIFT', 'Q', 'E'];
-      const slotKey = slotKeys[unlockedIds.length] ?? 'E';
 
       if (titleEl) titleEl.textContent = 'ВЫБЕРИТЕ СПОСОБНОСТЬ';
 
-      this.renderAbilityCards(slotKey);
+      this.renderAbilityCards();
     } else if (this.currentMode === 'select') {
       const appliedIds = campaignManager.getAppliedUpgradeIds();
       this.currentOffers = getRandomModifications(3, appliedIds);
@@ -427,7 +425,7 @@ export class ShipModificationModal {
     }, 380);
   }
 
-  private renderAbilityCards(slotKey: string): void {
+  private renderAbilityCards(): void {
     const container = this.cardsContainer;
     if (!container) return;
     container.innerHTML = '';
@@ -448,7 +446,7 @@ export class ShipModificationModal {
       card.innerHTML = `
         <div class="mod-card-top">
           <span class="mod-category-badge">${ability.categoryLabel}</span>
-          <span class="mod-card-index">[${slotKey}] · [${index + 1}]</span>
+          <span class="mod-card-index">[${index + 1}]</span>
         </div>
 
         <div class="mod-icon-wrapper is-triangle">
@@ -467,7 +465,7 @@ export class ShipModificationModal {
         <div class="mod-short-desc">${ability.shortDesc}</div>
 
         <button type="button" class="mod-select-btn" data-btn-index="${index}">
-          АКТИВИРОВАТЬ [${slotKey}] // [${index + 1}]
+          АКТИВИРОВАТЬ // [${index + 1}]
         </button>
       `;
 

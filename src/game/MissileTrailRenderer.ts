@@ -35,7 +35,7 @@ interface VisualTrailNode {
   alpha: number;
 }
 
-const MAX_TRAIL_NODES = 240;
+const MAX_TRAIL_NODES = 120;
 
 const RARITY_PRIMARY_COLOR: Record<MissileRarityRef, number> = {
   common: 0x38bdf8,
@@ -91,6 +91,18 @@ export class MissileTrailRenderer {
   }
 
   public emitForProjectile(laser: LaserProjectile, seconds: number): void {
+    const view = this.scene.cameras.main?.worldView;
+    if (
+      view &&
+      view.width > 0 &&
+      (laser.sprite.x < view.x - 80 ||
+        laser.sprite.x > view.right + 80 ||
+        laser.sprite.y < view.y - 80 ||
+        laser.sprite.y > view.bottom + 80)
+    ) {
+      return;
+    }
+
     const typeCode: MissileTypeCodeRef = laser.missileTypeCode ?? '010';
     const rarity: MissileRarityRef = laser.missileRarity ?? 'common';
     const isSub = !!laser.isSubProjectile;
@@ -156,29 +168,29 @@ export class MissileTrailRenderer {
   }
 
   private getEmitInterval(typeCode: MissileTypeCodeRef, isSub: boolean): number {
-    const mult = isSub ? 1.45 : 1.0;
+    const mult = isSub ? 1.55 : 1.0;
     switch (typeCode) {
       case '001':
-        return 0.03 * mult;
+        return 0.04 * mult;
       case '002':
-        return 0.024 * mult;
+        return 0.032 * mult;
       case '003':
-        return 0.026 * mult;
-      case '004':
-        return 0.018 * mult;
-      case '005':
-        return 0.02 * mult;
-      case '006':
-        return 0.042 * mult;
-      case '007':
-        return 0.02 * mult;
-      case '008':
         return 0.034 * mult;
+      case '004':
+        return 0.025 * mult;
+      case '005':
+        return 0.028 * mult;
+      case '006':
+        return 0.052 * mult;
+      case '007':
+        return 0.028 * mult;
+      case '008':
+        return 0.044 * mult;
       case '009':
-        return 0.018 * mult;
+        return 0.025 * mult;
       case '010':
       default:
-        return 0.018 * mult;
+        return 0.025 * mult;
     }
   }
 

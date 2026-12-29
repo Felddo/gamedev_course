@@ -154,9 +154,9 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     name: 'Переработчик обломков',
     category: 'resources',
     categoryLabel: 'РЕСУРСЫ',
-    bonusValue: '+10% МЕТАЛЛОЛОМА',
-    shortDesc: 'Увеличивает количество металлолома, выпадающего из врагов, на 10%',
-    levelValues: [0.10, 0.18, 0.26, 0.34, 0.42, 0.50],
+    bonusValue: '+5% МЕТАЛЛОЛОМА',
+    shortDesc: 'Увеличивает количество металлолома, выпадающего из врагов, на 5%',
+    levelValues: [0.05, 0.09, 0.13, 0.17, 0.21, 0.25],
     accentColor: '#eab308',
     secondaryColor: '#ca8a04',
     badgeBg: 'rgba(234, 179, 8, 0.16)',
@@ -211,9 +211,9 @@ export const SHIP_MODIFICATIONS: ShipModification[] = [
     name: 'Форсажные двигатели',
     category: 'mobility',
     categoryLabel: 'МОБИЛЬНОСТЬ',
-    bonusValue: '+10% СКОРОСТЬ ХОДА',
-    shortDesc: 'Увеличивает скорость передвижения корабля на 10%',
-    levelValues: [0.10, 0.17, 0.24, 0.31, 0.38, 0.45],
+    bonusValue: '+5% СКОРОСТЬ ХОДА',
+    shortDesc: 'Увеличивает скорость передвижения корабля на 5%',
+    levelValues: [0.05, 0.085, 0.12, 0.155, 0.19, 0.225],
     accentColor: '#0ea5e9',
     secondaryColor: '#0284c7',
     badgeBg: 'rgba(14, 165, 233, 0.16)',
@@ -342,7 +342,7 @@ export function getModificationValue(id: string, level = 1): number {
  */
 export function getModificationBonusLabel(id: string, level = 1): string {
   const val = getModificationValue(id, level);
-  const pct = Math.round(val * 100);
+  const pct = Number((val * 100).toFixed(1));
   switch (id) {
     case 'enhanced_targeting':
       return `+${pct}% ДАЛЬНОСТЬ НАВЕДЕНИЯ`;
@@ -384,8 +384,8 @@ export function getModificationUpgradeDeltaLabel(id: string, currentLevel: numbe
   if (id === 'self_defense_pulse') {
     return `ОТКАТ ${curVal} → ${nextVal} СЕК`;
   }
-  const curPct = Math.round(curVal * 100);
-  const nextPct = Math.round(nextVal * 100);
+  const curPct = Number((curVal * 100).toFixed(1));
+  const nextPct = Number((nextVal * 100).toFixed(1));
   const sign = id === 'reinforced_armor' ? '-' : '+';
   switch (id) {
     case 'enhanced_targeting':

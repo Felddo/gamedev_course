@@ -116,7 +116,142 @@
       </div>
     </div>
 
-    <!-- Кнопка тактической паузы [ESC] в верхнем левом углу экрана -->
+    <!-- Голографическая рамка визора шлема (мягкие боковые дуги со встроенным свечением без GPU-blur) -->
+    <div id="helmet-hud-overlay" class="helmet-hud-overlay hidden" aria-hidden="true">
+      <svg class="helmet-arc helmet-arc-left" viewBox="0 0 180 800" preserveAspectRatio="xMinYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="helmetArcFadeL" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#10b981" stop-opacity="0"/>
+            <stop offset="18%" stop-color="#34d399" stop-opacity="0.28"/>
+            <stop offset="50%" stop-color="#6ee7b7" stop-opacity="0.34"/>
+            <stop offset="82%" stop-color="#34d399" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path d="M108 38 C32 210 18 590 108 762" stroke="url(#helmetArcFadeL)" stroke-width="7" stroke-opacity="0.25" stroke-linecap="round"/>
+        <path d="M108 38 C32 210 18 590 108 762" stroke="url(#helmetArcFadeL)" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M126 74 C56 226 44 574 126 726" stroke="url(#helmetArcFadeL)" stroke-width="1" stroke-opacity="0.55" stroke-dasharray="10 8" stroke-linecap="round"/>
+        <path d="M84 175 C52 295 48 505 84 625" stroke="url(#helmetArcFadeL)" stroke-width="6" stroke-opacity="0.2" stroke-linecap="round"/>
+        <path d="M84 175 C52 295 48 505 84 625" stroke="url(#helmetArcFadeL)" stroke-width="1.8" stroke-opacity="0.7" stroke-linecap="round"/>
+        <line x1="24" y1="400" x2="46" y2="400" stroke="rgba(110, 231, 183, 0.28)" stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="32" y1="290" x2="46" y2="294" stroke="rgba(52, 211, 153, 0.2)" stroke-width="1" stroke-linecap="round"/>
+        <line x1="32" y1="510" x2="46" y2="506" stroke="rgba(52, 211, 153, 0.2)" stroke-width="1" stroke-linecap="round"/>
+      </svg>
+      <svg class="helmet-arc helmet-arc-right" viewBox="0 0 180 800" preserveAspectRatio="xMaxYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="helmetArcFadeR" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#10b981" stop-opacity="0"/>
+            <stop offset="18%" stop-color="#34d399" stop-opacity="0.28"/>
+            <stop offset="50%" stop-color="#6ee7b7" stop-opacity="0.34"/>
+            <stop offset="82%" stop-color="#34d399" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path d="M72 38 C148 210 162 590 72 762" stroke="url(#helmetArcFadeR)" stroke-width="7" stroke-opacity="0.25" stroke-linecap="round"/>
+        <path d="M72 38 C148 210 162 590 72 762" stroke="url(#helmetArcFadeR)" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M54 74 C124 226 136 574 54 726" stroke="url(#helmetArcFadeR)" stroke-width="1" stroke-opacity="0.55" stroke-dasharray="10 8" stroke-linecap="round"/>
+        <path d="M96 175 C128 295 132 505 96 625" stroke="url(#helmetArcFadeR)" stroke-width="6" stroke-opacity="0.2" stroke-linecap="round"/>
+        <path d="M96 175 C128 295 132 505 96 625" stroke="url(#helmetArcFadeR)" stroke-width="1.8" stroke-opacity="0.7" stroke-linecap="round"/>
+        <line x1="156" y1="400" x2="134" y2="400" stroke="rgba(110, 231, 183, 0.28)" stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="148" y1="290" x2="134" y2="294" stroke="rgba(52, 211, 153, 0.2)" stroke-width="1" stroke-linecap="round"/>
+        <line x1="148" y1="510" x2="134" y2="506" stroke="rgba(52, 211, 153, 0.2)" stroke-width="1" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <!-- Векторный голографический верхний HUD визора (статический фон кэшируется отдельно от прогресс-баров) -->
+    <header id="combat-visor-hud" class="combat-visor-hud hidden" aria-label="Боевой интерфейс корабля">
+      <svg id="visor-bg-svg" class="visor-svg visor-bg-svg" viewBox="0 0 1280 92" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="visorGlassGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#021912" stop-opacity="0.78"/>
+            <stop offset="65%" stop-color="#032117" stop-opacity="0.56"/>
+            <stop offset="100%" stop-color="#042b1e" stop-opacity="0.34"/>
+          </linearGradient>
+          <linearGradient id="visorRimGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#10b981" stop-opacity="0.25"/>
+            <stop offset="28%" stop-color="#34d399" stop-opacity="0.65"/>
+            <stop offset="50%" stop-color="#6ee7b7" stop-opacity="0.9"/>
+            <stop offset="72%" stop-color="#34d399" stop-opacity="0.65"/>
+            <stop offset="100%" stop-color="#10b981" stop-opacity="0.25"/>
+          </linearGradient>
+        </defs>
+        <path id="visor-glass-path" fill="url(#visorGlassGrad)"/>
+        <path id="visor-inner-arc" stroke="rgba(110, 231, 183, 0.2)" stroke-width="1" fill="none"/>
+        <path id="visor-rim-aura" stroke="rgba(16, 185, 129, 0.09)" stroke-width="12" stroke-linecap="round" fill="none"/>
+        <path id="visor-rim-glow" stroke="rgba(16, 185, 129, 0.2)" stroke-width="5" stroke-linecap="round" fill="none"/>
+        <path id="visor-rim-path" stroke="url(#visorRimGrad)" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+        <path id="visor-crest-arc" stroke="rgba(110, 231, 183, 0.22)" stroke-width="1" stroke-linecap="round" fill="none"/>
+        <path id="visor-trace-left" stroke="rgba(52, 211, 153, 0.34)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path id="visor-trace-right" stroke="rgba(52, 211, 153, 0.34)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path id="visor-xp-track" stroke="rgba(3, 10, 18, 0.72)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+        <path id="visor-hp-border" stroke="rgba(52, 211, 153, 0.38)" stroke-width="12" stroke-linecap="round" fill="none"/>
+        <path id="visor-hp-track" stroke="rgba(2, 20, 14, 0.86)" stroke-width="9" stroke-linecap="round" fill="none"/>
+      </svg>
+
+      <svg id="visor-svg" class="visor-svg visor-progress-svg" viewBox="0 0 1280 92" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="visorXpGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#1d4ed8"/>
+            <stop offset="50%" stop-color="#3b82f6"/>
+            <stop offset="100%" stop-color="#60a5fa"/>
+          </linearGradient>
+        </defs>
+        <path id="visor-xp-fill" stroke="url(#visorXpGrad)" stroke-width="3.5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" fill="none"/>
+        <path id="visor-hp-ghost" stroke="rgba(254, 240, 138, 0.72)" stroke-width="7.5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0" fill="none"/>
+        <path id="visor-hp-fill" stroke="#10b981" stroke-width="7.5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0" fill="none"/>
+        <path id="visor-hp-segments" stroke="rgba(2, 20, 14, 0.45)" stroke-width="9" stroke-dasharray="2 14" fill="none"/>
+      </svg>
+
+      <!-- Левое крыло: Цели -->
+      <div id="visor-kills-wing" class="visor-wing visor-wing--kills">
+        <div class="visor-wing-icon visor-wing-icon--kills" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3.2" stroke-opacity="0.18"/>
+            <circle cx="12" cy="12" r="7.5" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.88"/>
+            <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+            <path d="M12 2V6M12 18V22M2 12H6M18 12H22" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="visor-wing-text">
+          <span id="visor-kills-label" class="visor-wing-label">ЦЕЛИ</span>
+          <span id="visor-kills-value" class="visor-wing-value">0 / 20</span>
+        </div>
+      </div>
+
+      <!-- Центральный блок: Номер уровня + Полоса прочности + слово ПРОЧНОСТЬ -->
+      <div id="visor-center-core" class="visor-center-core">
+        <span id="visor-level-text" class="visor-level-text">УРОВЕНЬ 1-1</span>
+        <span id="visor-hp-percent" class="visor-hp-percent">100%</span>
+        <span id="visor-hp-label" class="visor-hp-label">ПРОЧНОСТЬ</span>
+      </div>
+
+      <!-- Правое крыло: Металлолом -->
+      <div id="visor-scrap-wing" class="visor-wing visor-wing--scrap">
+        <div class="visor-wing-icon visor-wing-icon--scrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <polygon points="12,2.5 20,7.2 20,16.8 12,21.5 4,16.8 4,7.2" stroke="currentColor" stroke-width="3.4" stroke-opacity="0.18" stroke-linejoin="round"/>
+            <polygon points="12,2.5 20,7.2 20,16.8 12,21.5 4,16.8 4,7.2" fill="rgba(251, 191, 36, 0.16)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <polygon points="12,7 16,9.4 16,14.6 12,17 8,14.6 8,9.4" fill="currentColor" fill-opacity="0.78"/>
+          </svg>
+        </div>
+        <div class="visor-wing-text">
+          <span id="visor-scrap-label" class="visor-wing-label">МЕТАЛЛОЛОМ</span>
+          <span id="visor-scrap-value" class="visor-wing-value">0</span>
+        </div>
+      </div>
+
+      <!-- Уровень опыта игрока -->
+      <span id="visor-xp-level" class="visor-xp-level">УР. 0</span>
+
+      <!-- Полоса здоровья босса -->
+      <div id="visor-boss-bar" class="visor-boss-bar hidden" role="status" aria-live="polite">
+        <div id="visor-boss-ghost" class="visor-boss-ghost"></div>
+        <div id="visor-boss-fill" class="visor-boss-fill"></div>
+        <span id="visor-boss-text" class="visor-boss-text"></span>
+      </div>
+    </header>
+
+    <!-- Кнопка тактической паузы [ESC] в крайнем верхнем левом углу экрана -->
     <button id="btn-top-esc" class="top-esc-btn hidden" type="button" aria-label="Пауза игры [ESC]"
       title="Пауза игры [ESC]">
       <kbd class="top-esc-keycap">
@@ -611,6 +746,57 @@
           </button>
           <button id="modal-exit-confirm-btn" class="modal-action-btn btn-danger" type="button">
             ЗАВЕРШИТЬ
+          </button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Голографическое модальное окно: Подтверждение сброса прогресса -->
+    <div id="modal-reset" class="holo-modal-backdrop hidden" role="dialog" aria-modal="true"
+      aria-label="Сброс прогресса кампании">
+      <div class="holo-modal-window modal-sm">
+        <div class="modal-card-scanlines"></div>
+        <header class="modal-card-header">
+          <div class="modal-card-title-wrap">
+            <span class="modal-badge alert-badge">RST</span>
+            <h2>СБРОСИТЬ ПРОГРЕСС?</h2>
+          </div>
+        </header>
+
+        <div class="modal-card-body text-center">
+          <p class="modal-desc-text">Все пройденные миссии, баланс металлолома и улучшения будут сброшены к миссии 1-1.</p>
+        </div>
+
+        <footer class="modal-card-footer row-buttons">
+          <button id="modal-reset-cancel-btn" class="modal-action-btn btn-secondary" type="button">
+            ОТМЕНА
+          </button>
+          <button id="modal-reset-confirm-btn" class="modal-action-btn btn-danger" type="button">
+            СБРОСИТЬ
+          </button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Голографическое модальное окно: Сессия завершена -->
+    <div id="modal-session-ended" class="holo-modal-backdrop hidden" role="dialog" aria-modal="true"
+      aria-label="Сессия завершена">
+      <div class="holo-modal-window modal-sm">
+        <div class="modal-card-scanlines"></div>
+        <header class="modal-card-header">
+          <div class="modal-card-title-wrap">
+            <span class="modal-badge">SYS</span>
+            <h2>СЕССИЯ ЗАВЕРШЕНА</h2>
+          </div>
+        </header>
+
+        <div class="modal-card-body text-center">
+          <p class="modal-desc-text">Боевой протокол остановлен. Вы можете вернуться в главное меню в любой момент.</p>
+        </div>
+
+        <footer class="modal-card-footer">
+          <button id="modal-session-return-btn" class="modal-action-btn" type="button">
+            В ГЛАВНОЕ МЕНЮ
           </button>
         </footer>
       </div>

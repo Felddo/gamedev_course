@@ -127,6 +127,7 @@ canvas {
 }
 
 .main-menu.hidden {
+  display: none;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -2162,92 +2163,161 @@ canvas {
   text-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
 }
 
-/* Плашка боевой задачи уровня (чуть выше середины экрана) */
+/* Плашка боевой задачи уровня (компактная, строго ниже верхней дуги визора на всех экранах) */
 .mission-objective-banner {
-  top: 32%;
+  top: max(104px, 16dvh);
+  transform: translateX(-50%);
+}
+
+.mission-objective-banner.hidden {
+  transform: translateX(-50%) scale(0.92);
 }
 
 .mission-objective-card {
-  min-width: 340px;
-  max-width: min(560px, 88vw);
-  padding: 16px 32px;
-  gap: 8px;
-  background: rgba(2, 26, 18, 0.62);
+  min-width: 240px;
+  max-width: min(390px, 84vw);
+  padding: 10px 22px;
+  gap: 5px;
+  background: rgba(2, 26, 18, 0.66);
   border: 1.5px solid rgba(52, 211, 153, 0.85);
   box-shadow:
-    0 0 32px rgba(16, 185, 129, 0.45),
-    0 0 12px rgba(52, 211, 153, 0.25),
-    inset 0 0 24px rgba(16, 185, 129, 0.22);
+    0 0 24px rgba(16, 185, 129, 0.38),
+    0 0 10px rgba(52, 211, 153, 0.2),
+    inset 0 0 18px rgba(16, 185, 129, 0.18);
+}
+
+.mission-objective-card .phase-header-badge {
+  padding: 2px 10px;
+  gap: 6px;
+}
+
+.mission-objective-card .phase-header-code {
+  font-size: 9.5px;
+  letter-spacing: 1.6px;
 }
 
 .mission-obj-title {
-  font-size: clamp(18px, 2.6vw, 28px);
-  letter-spacing: 4px;
+  font-size: clamp(14px, 1.9vw, 20px);
+  letter-spacing: 2.5px;
 }
 
 .mission-obj-subtitle {
-  font-size: clamp(12px, 1.5vw, 15px);
-  letter-spacing: 1.8px;
+  font-size: clamp(11px, 1.3vw, 13px);
+  letter-spacing: 1.5px;
   color: #6ee7b7;
 }
 
 .mission-obj-count {
   color: #ecfdf5;
   font-weight: 900;
-  text-shadow: 0 0 12px rgba(52, 211, 153, 0.95);
+  text-shadow: 0 0 10px rgba(52, 211, 153, 0.9);
 }
 
-@media (max-width: 768px), (max-height: 520px) {
+/* Планшеты и компактные экраны */
+body.is-tablet .mission-objective-banner {
+  top: max(96px, 14dvh);
+}
+
+body.is-tablet .mission-objective-card {
+  min-width: 210px;
+  max-width: min(320px, 78vw);
+  padding: 8px 16px;
+  gap: 4px;
+}
+
+body.is-tablet .mission-objective-card .mission-obj-title {
+  font-size: 15px;
+  letter-spacing: 1.8px;
+}
+
+body.is-tablet .mission-objective-card .mission-obj-subtitle {
+  font-size: 11.5px;
+  letter-spacing: 1.2px;
+}
+
+@media (max-width: 1024px) {
   .mission-objective-banner {
-    top: 23%;
+    top: max(96px, 14dvh);
   }
   .mission-objective-card {
-    min-width: 190px;
-    max-width: 280px;
-    padding: 8px 14px;
-    gap: 3px;
-  }
-  .mission-objective-card .phase-header-code {
-    font-size: 9px;
-    letter-spacing: 1.5px;
+    min-width: 210px;
+    max-width: min(320px, 78vw);
+    padding: 8px 16px;
+    gap: 4px;
   }
   .mission-objective-card .mission-obj-title {
-    font-size: 13px;
-    letter-spacing: 1.5px;
-  }
-  .mission-objective-card .phase-divider {
-    margin: 1px 0;
+    font-size: 15px;
+    letter-spacing: 1.8px;
   }
   .mission-objective-card .mission-obj-subtitle {
-    font-size: 11px;
+    font-size: 11.5px;
+    letter-spacing: 1.2px;
+  }
+}
+
+@media (max-width: 768px), (max-height: 560px) {
+  .mission-objective-banner {
+    top: max(84px, 21dvh);
+  }
+  .mission-objective-card {
+    min-width: 175px;
+    max-width: min(260px, 74vw);
+    padding: 6px 14px;
+    gap: 3px;
+  }
+  .mission-objective-card .phase-header-badge {
+    padding: 2px 8px;
+    gap: 5px;
+  }
+  .mission-objective-card .phase-pulse-dot {
+    width: 5px;
+    height: 5px;
+  }
+  .mission-objective-card .phase-header-code {
+    font-size: 8.5px;
+    letter-spacing: 1.2px;
+  }
+  .mission-objective-card .mission-obj-title {
+    font-size: 12px;
+    letter-spacing: 1.2px;
+  }
+  .mission-objective-card .phase-divider {
+    margin: 0;
+    gap: 8px;
+  }
+  .mission-objective-card .phase-divider-notch {
+    font-size: 8px;
+  }
+  .mission-objective-card .mission-obj-subtitle {
+    font-size: 10.5px;
     letter-spacing: 1px;
   }
 }
 
 body.is-phone .mission-objective-banner {
-  top: 22%;
+  top: max(82px, 22dvh);
 }
 
 body.is-phone .mission-objective-card {
-  min-width: 175px;
-  max-width: 250px;
-  padding: 6px 12px;
+  min-width: 164px;
+  max-width: min(230px, 68vw);
+  padding: 5px 12px;
   gap: 2px;
 }
 
 body.is-phone .mission-objective-card .phase-header-code {
-  font-size: 8.5px;
-  letter-spacing: 1.2px;
+  font-size: 8px;
+  letter-spacing: 1px;
 }
 
 body.is-phone .mission-objective-card .mission-obj-title {
-  font-size: 12px;
-  letter-spacing: 1.2px;
+  font-size: 11px;
+  letter-spacing: 1px;
 }
 
 body.is-phone .mission-objective-card .mission-obj-subtitle {
-  font-size: 10.5px;
-  letter-spacing: 0.8px;
+  font-size: 9.5px;
+  letter-spacing: 0.7px;
 }
 
 /* --- СНИЗУ: 3 БЛОКА УЛУЧШЕНИЙ (БАШНЯ И ГУСЕНИЦЫ) --- */
@@ -2618,27 +2688,22 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
   touch-action: manipulation;
   overflow: visible;
   box-sizing: border-box;
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.7))
-          drop-shadow(0 0 12px var(--ability-glow, rgba(16, 185, 129, 0.35)));
-  transition: transform 0.14s ease, filter 0.18s ease, opacity 0.2s ease;
+  transition: transform 0.14s ease, opacity 0.2s ease;
 }
 
 .ability-circle-btn:hover:not(.is-locked) {
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.78))
-          drop-shadow(0 0 18px var(--ability-glow, rgba(52, 211, 153, 0.65)));
   transform: translateY(-2px);
 }
 
 .ability-circle-btn:active:not(.is-locked) {
   transform: scale(0.94);
-  filter: brightness(1.18) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
+  opacity: 0.92;
 }
 
 /* Заблокированный (ещё не открытый) слот способности */
 .ability-circle-btn.is-locked {
   cursor: default;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
-  opacity: 0.78;
+  opacity: 0.72;
 }
 
 .ability-circle-btn.is-locked .ability-ring-bg {
@@ -2693,7 +2758,7 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
 }
 
 .ability-ring-bg {
-  fill: rgba(3, 24, 18, 0.92);
+  fill: rgba(3, 24, 18, 0.88);
   stroke: none;
 }
 
@@ -2712,7 +2777,6 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
   stroke-linecap: round;
   stroke-dasharray: 100;
   stroke-dashoffset: calc(100 - var(--ability-fill, 100));
-  filter: drop-shadow(0 0 6px var(--ability-glow, rgba(52, 211, 153, 0.8)));
   transition: stroke 0.2s ease;
 }
 
@@ -2749,12 +2813,10 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 0 8px var(--ability-glow, rgba(16, 185, 129, 0.5)));
-  transition: transform 0.2s ease, filter 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
 .ability-circle-btn.is-locked .ability-icon-wrap svg {
-  filter: none;
   opacity: 0.65;
 }
 
@@ -2804,7 +2866,6 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
   background: transparent;
   border: none;
   box-shadow: none;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
 }
 
 .ability-circle-btn.cooling .ability-ring-bg {
@@ -2827,13 +2888,12 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
 
 .ability-circle-btn.cooling .ability-ring-progress {
   stroke: #34d399;
-  filter: drop-shadow(0 0 5px rgba(52, 211, 153, 0.75));
 }
 
 .ability-circle-btn.cooling .ability-icon-wrap svg,
 .ability-circle-btn.cooling .dash-engine-svg,
 .ability-circle-btn.cooling .super-tank-svg {
-  filter: grayscale(0.75) opacity(0.35);
+  opacity: 0.32;
 }
 
 .ability-circle-btn.cooling .dash-flame-group,
@@ -2860,18 +2920,16 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
   background: transparent;
   border: none;
   box-shadow: none;
-  filter: drop-shadow(0 0 16px rgba(249, 115, 22, 0.85));
   transform: scale(1.04);
 }
 
 .ability-circle-btn.dashing .ability-ring-progress {
   stroke: #f97316;
-  filter: drop-shadow(0 0 8px rgba(249, 115, 22, 0.9));
+  stroke-width: 5;
 }
 
 .ability-circle-btn.dashing .dash-engine-svg {
   transform: scale(1.16);
-  filter: drop-shadow(0 0 12px rgba(249, 115, 22, 0.95));
 }
 
 .ability-circle-btn.dashing .dash-flame-group {
@@ -3006,13 +3064,13 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
 }
 
 /* ==========================================================
-   MODIFICATIONS HUD GRID (3 квадрата в правом верхнем углу)
+   MODIFICATIONS HUD GRID (3 вертикальных слота вдоль правой дуги визора)
    Поверх паузы (z-index: 105 > 100), чтобы не замыливалась
    ========================================================== */
 .mods-hud {
   position: fixed;
-  top: 88px;
-  right: max(20px, env(safe-area-inset-right, 20px));
+  top: 78px;
+  right: max(18px, env(safe-area-inset-right, 18px));
   z-index: 105;
   pointer-events: auto;
   user-select: none;
@@ -3024,23 +3082,43 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translateY(-10px);
+  transform: translateX(12px);
 }
 
 .mods-hud-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 50px);
-  gap: 8px;
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  align-items: flex-end;
 }
 
 .mods-hud-slot {
   --mod-accent: #10b981;
+  --slot-shift-x: 0px;
   position: relative;
+  display: flex;
+  align-items: center;
+  transform: translateX(var(--slot-shift-x));
+  transition: transform 0.2s ease;
+}
+
+.mods-hud-slot[data-slot="0"] {
+  --slot-shift-x: -20px;
+}
+
+.mods-hud-slot[data-slot="1"] {
+  --slot-shift-x: -7px;
+}
+
+.mods-hud-slot[data-slot="2"] {
+  --slot-shift-x: 0px;
+}
+
+.mods-hud-body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .mods-hud-card {
@@ -3048,7 +3126,7 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
   height: 50px;
   padding: 6px;
   border-radius: 6px;
-  background: rgba(2, 14, 10, 0.88);
+  background: rgba(2, 18, 12, 0.78);
   border: 1.5px solid color-mix(in srgb, var(--mod-accent) 72%, transparent);
   box-shadow:
     0 4px 14px rgba(0, 0, 0, 0.65),
@@ -3080,9 +3158,9 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
 }
 
 .mods-hud-slot.is-empty .mods-hud-card {
-  border-color: rgba(16, 185, 129, 0.24);
-  background: rgba(2, 12, 8, 0.58);
-  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.55);
+  border-color: rgba(16, 185, 129, 0.28);
+  background: rgba(2, 14, 10, 0.54);
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.5);
   cursor: default;
 }
 
@@ -3102,7 +3180,7 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
 }
 
 .mods-hud-empty-svg {
-  color: rgba(52, 211, 153, 0.35);
+  color: rgba(52, 211, 153, 0.4);
 }
 
 /* Толстенькие наклонные черты уровня под каждой иконкой */
@@ -3126,17 +3204,18 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
   box-shadow: 0 0 6px color-mix(in srgb, var(--mod-accent) 70%, transparent);
 }
 
-/* Всплывающее описание под указанной иконкой */
+/* Всплывающее описание слева от вертикальной колонки модификаторов */
 .mods-hud-tooltip {
-  --tooltip-shift-x: 0px;
-  --arrow-left: 50%;
+  --tooltip-shift-y: 0px;
+  --arrow-top: 50%;
   position: absolute;
-  top: calc(100% + 9px);
-  left: 50%;
-  transform: translateX(calc(-50% + var(--tooltip-shift-x)));
+  top: 50%;
+  right: calc(100% + 14px);
+  left: auto;
+  transform: translateY(calc(-50% + var(--tooltip-shift-y)));
   width: max-content;
   min-width: 190px;
-  max-width: min(260px, calc(100vw - 20px));
+  max-width: min(260px, calc(100vw - 95px));
   padding: 10px 12px;
   border-radius: 6px;
   background: rgba(2, 14, 10, 0.96);
@@ -3152,14 +3231,15 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
 .mods-hud-tooltip::before {
   content: '';
   position: absolute;
-  top: -6px;
-  left: var(--arrow-left);
+  top: var(--arrow-top);
+  right: -6px;
+  left: auto;
   width: 10px;
   height: 10px;
   background: rgba(2, 14, 10, 0.96);
   border-top: 1.5px solid color-mix(in srgb, var(--mod-accent) 80%, transparent);
-  border-left: 1.5px solid color-mix(in srgb, var(--mod-accent) 80%, transparent);
-  transform: translateX(-50%) rotate(45deg);
+  border-right: 1.5px solid color-mix(in srgb, var(--mod-accent) 80%, transparent);
+  transform: translateY(-50%) rotate(45deg);
 }
 
 .mods-hud-tooltip.hidden {
@@ -3215,22 +3295,39 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
 
 /* Адаптивность для телефонов и компактных экранов */
 .is-phone .mods-hud {
-  top: 70px;
-  right: max(12px, env(safe-area-inset-right, 12px));
+  top: 52px;
+  right: max(10px, env(safe-area-inset-right, 10px));
 }
 
 .is-phone .mods-hud-grid,
 .is-mobile .mods-hud-grid,
 .touch-device .mods-hud-grid {
-  grid-template-columns: repeat(3, 40px);
   gap: 6px;
+}
+
+.is-phone .mods-hud-slot[data-slot="0"],
+.is-mobile .mods-hud-slot[data-slot="0"],
+.touch-device .mods-hud-slot[data-slot="0"] {
+  --slot-shift-x: -14px;
+}
+
+.is-phone .mods-hud-slot[data-slot="1"],
+.is-mobile .mods-hud-slot[data-slot="1"],
+.touch-device .mods-hud-slot[data-slot="1"] {
+  --slot-shift-x: -5px;
+}
+
+.is-phone .mods-hud-slot[data-slot="2"],
+.is-mobile .mods-hud-slot[data-slot="2"],
+.touch-device .mods-hud-slot[data-slot="2"] {
+  --slot-shift-x: 0px;
 }
 
 .is-phone .mods-hud-card,
 .is-mobile .mods-hud-card,
 .touch-device .mods-hud-card {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   padding: 5px;
   border-radius: 5px;
 }
@@ -3239,41 +3336,40 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
 .is-mobile .mods-hud-slash,
 .touch-device .mods-hud-slash {
   width: 4px;
-  height: 8px;
+  height: 7px;
 }
 
 .is-phone .mods-hud-levels,
 .is-mobile .mods-hud-levels,
 .touch-device .mods-hud-levels {
-  min-height: 9px;
+  min-height: 8px;
   gap: 2.5px;
 }
 
 @media (max-width: 850px), (max-height: 520px) {
   .mods-hud {
-    top: 82px;
+    top: 56px;
     right: max(10px, env(safe-area-inset-right, 10px));
   }
   .is-phone .mods-hud {
-    top: 70px;
-    right: max(12px, env(safe-area-inset-right, 12px));
+    top: 50px;
+    right: max(10px, env(safe-area-inset-right, 10px));
   }
   .mods-hud-grid {
-    grid-template-columns: repeat(3, 40px);
-    gap: 6px;
+    gap: 5px;
   }
   .mods-hud-card {
-    width: 40px;
-    height: 40px;
-    padding: 5px;
+    width: 36px;
+    height: 36px;
+    padding: 4px;
   }
   .mods-hud-slash {
     width: 4px;
-    height: 8px;
+    height: 7px;
   }
   .mods-hud-tooltip {
     min-width: 175px;
-    max-width: min(230px, calc(100vw - 20px));
+    max-width: min(230px, calc(100vw - 85px));
     padding: 8px 10px;
   }
   .mods-hud-tooltip-name {
@@ -3286,35 +3382,446 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
 
 @media (max-height: 390px) {
   .is-phone .mods-hud {
-    top: 66px;
+    top: 44px;
   }
   .is-phone .mods-hud-grid {
-    grid-template-columns: repeat(3, 36px);
-    gap: 5px;
+    gap: 4px;
   }
   .is-phone .mods-hud-card {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     padding: 4px;
   }
   .is-phone .mods-hud-slash {
     width: 3.5px;
-    height: 7px;
+    height: 6.5px;
   }
 }
 
-/* Кнопка тактической паузы [ESC] в верхнем левом углу */
+/* Голографическая рамка визора шлема Железного человека (боковые дуги) */
+.helmet-hud-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 0.3s ease, filter 0.3s ease;
+}
+
+.helmet-hud-overlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.helmet-arc {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: min(16vw, 180px);
+}
+
+.helmet-arc-left {
+  left: 0;
+}
+
+.helmet-arc-right {
+  right: 0;
+}
+
+.helmet-hud-overlay.low-hp .helmet-arc {
+  animation: helmetLowHpPulse 1.15s ease-in-out infinite alternate;
+}
+
+@keyframes helmetLowHpPulse {
+  0% { opacity: 0.45; }
+  100% { opacity: 0.95; }
+}
+
+.is-phone .helmet-arc {
+  width: min(12vw, 96px);
+  opacity: 0.8;
+}
+
+/* ==========================================================
+   COMBAT VISOR HUD (Чёткий векторный SVG+HTML интерфейс без пикселизации)
+   ========================================================== */
+.combat-visor-hud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 116px;
+  z-index: 25;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  contain: layout style;
+  opacity: 1;
+  transition: opacity 0.22s ease, visibility 0.22s ease;
+}
+
+.combat-visor-hud.hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.visor-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 92px;
+  display: block;
+  overflow: hidden;
+}
+
+.visor-bg-svg {
+  z-index: 1;
+}
+
+.visor-progress-svg {
+  z-index: 2;
+}
+
+.combat-visor-hud.low-hp #visor-hp-border {
+  stroke: rgba(239, 68, 68, 0.72);
+}
+
+.visor-center-core {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 420px;
+  height: 76px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.visor-level-text {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  color: #a7f3d0;
+  text-shadow: 0 0 10px rgba(16, 185, 129, 0.55), 0 1px 3px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+}
+
+.visor-level-text.is-boss {
+  color: #fecaca;
+  text-shadow: 0 0 12px rgba(239, 68, 68, 0.65), 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+.visor-hp-percent {
+  position: absolute;
+  top: 39px;
+  left: calc(50% + 136px);
+  transform: translateY(-50%);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ecfdf5;
+  text-shadow: 0 0 8px rgba(16, 185, 129, 0.45), 0 1px 2px rgba(0, 0, 0, 0.85);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.visor-hp-label {
+  position: absolute;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-ui, 'Rajdhani', sans-serif);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 2.4px;
+  color: #6ee7b7;
+  text-shadow: 0 0 8px rgba(16, 185, 129, 0.45), 0 1px 2px rgba(0, 0, 0, 0.85);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Красивое мягкое голографическое выделение показателей «ЦЕЛИ» и «МЕТАЛЛОЛОМ» без коробок */
+.visor-wing {
+  position: absolute;
+  top: 8px;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 16px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.visor-wing::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.visor-wing::after {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.visor-wing--kills::before {
+  background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.18) 0%, rgba(16, 185, 129, 0.05) 60%, transparent 85%);
+}
+
+.visor-wing--kills::after {
+  background: linear-gradient(90deg, transparent, rgba(52, 211, 153, 0.8), transparent);
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.45);
+}
+
+.visor-wing--scrap::before {
+  background: radial-gradient(ellipse at center, rgba(251, 191, 36, 0.16) 0%, rgba(16, 185, 129, 0.04) 60%, transparent 85%);
+}
+
+.visor-wing--scrap::after {
+  background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.85), transparent);
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.45);
+}
+
+.visor-wing-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.visor-wing-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.visor-wing-icon--kills {
+  color: #34d399;
+}
+
+.visor-wing-icon--scrap {
+  color: #fbbf24;
+}
+
+.visor-wing-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.05;
+}
+
+.visor-wing-label {
+  font-family: var(--font-ui, 'Rajdhani', sans-serif);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+}
+
+.visor-wing--kills .visor-wing-label {
+  color: #6ee7b7;
+}
+
+.visor-wing--scrap .visor-wing-label {
+  color: #fde68a;
+}
+
+.visor-wing-value {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.visor-wing--kills .visor-wing-value {
+  color: #ecfdf5;
+  text-shadow: 0 0 8px rgba(52, 211, 153, 0.45), 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.visor-wing--kills.is-complete .visor-wing-value {
+  color: #34d399;
+  text-shadow: 0 0 10px rgba(52, 211, 153, 0.75);
+}
+
+.visor-wing--scrap .visor-wing-value {
+  color: #fbbf24;
+  text-shadow: 0 0 9px rgba(251, 191, 36, 0.5), 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+@keyframes visorStatPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+.visor-wing-value.pop {
+  animation: visorStatPop 0.2s ease-out;
+}
+
+.visor-xp-level {
+  position: absolute;
+  z-index: 3;
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #e0f2fe;
+  text-shadow: 0 0 8px rgba(59, 130, 246, 0.65), 0 1px 3px rgba(0, 0, 0, 0.9);
+  transform: translate(-100%, -50%);
+  white-space: nowrap;
+}
+
+.visor-xp-level.pop {
+  animation: visorStatPop 0.3s ease-out;
+}
+
+.visor-boss-bar {
+  position: absolute;
+  top: 86px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  width: min(440px, calc(100vw - 48px));
+  height: 18px;
+  background: rgba(26, 6, 6, 0.84);
+  border: 1px solid rgba(239, 68, 68, 0.85);
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.32), 0 3px 10px rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.visor-boss-bar.hidden {
+  display: none;
+}
+
+.visor-boss-bar.is-shielded {
+  background: rgba(8, 47, 73, 0.88);
+  border-color: rgba(56, 189, 248, 0.9);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.38), 0 3px 10px rgba(0, 0, 0, 0.65);
+}
+
+.visor-boss-ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  background: rgba(254, 240, 138, 0.58);
+}
+
+.visor-boss-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  background: linear-gradient(180deg, #f87171 0%, #dc2626 55%, #991b1b 100%);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+}
+
+.visor-boss-bar.is-shielded .visor-boss-fill {
+  background: linear-gradient(180deg, #7dd3fc 0%, #0284c7 65%, #075985 100%);
+}
+
+.visor-boss-text {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 11px;
+  font-weight: 700;
+  color: #fef2f2;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
+  white-space: nowrap;
+}
+
+.is-phone .visor-svg {
+  height: 76px;
+}
+
+.is-phone .visor-level-text {
+  top: 6px;
+  font-size: 11px;
+  letter-spacing: 1.2px;
+}
+
+.is-phone .visor-hp-percent {
+  top: 34px;
+  font-size: 11px;
+}
+
+.is-phone .visor-hp-label {
+  top: 45px;
+  font-size: 9px;
+  letter-spacing: 1.8px;
+}
+
+.is-phone .visor-wing {
+  top: 5px;
+  gap: 5px;
+  padding: 3px 10px;
+}
+
+.is-phone .visor-wing-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.is-phone .visor-wing-label {
+  font-size: 8.5px;
+  letter-spacing: 1px;
+}
+
+.is-phone .visor-wing-value {
+  font-size: 12.5px;
+}
+
+.is-phone .visor-xp-level {
+  font-size: 10.5px;
+}
+
+.is-phone .visor-boss-bar {
+  top: 72px;
+  width: min(320px, calc(100vw - 24px));
+  height: 15px;
+}
+
+.is-phone .visor-boss-text {
+  font-size: 10px;
+}
+
+/* Кнопка тактической паузы [ESC] в крайнем верхнем левом углу */
 .top-esc-btn {
   position: fixed;
-  top: max(7px, env(safe-area-inset-top, 7px));
+  top: max(6px, env(safe-area-inset-top, 6px));
   left: max(10px, env(safe-area-inset-left, 10px));
   z-index: 50;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 6px;
+  padding: 4px;
   min-width: 44px;
-  min-height: 44px;
+  min-height: 34px;
   background: transparent;
   border: none;
   cursor: pointer;
@@ -3337,20 +3844,20 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 30px;
-  padding: 0 9px;
-  background: linear-gradient(180deg, #064e3b 0%, #022c22 100%);
+  height: 28px;
+  padding: 0 10px;
+  background: linear-gradient(180deg, rgba(6, 78, 59, 0.9) 0%, rgba(2, 44, 34, 0.96) 100%);
   border: 1.5px solid #10b981;
-  border-bottom: 3.5px solid #047857;
+  border-bottom: 3px solid #047857;
   border-radius: 5px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(110, 231, 183, 0.35);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(110, 231, 183, 0.35);
   transition: all 0.12s ease;
 }
 
 .top-esc-btn:hover .top-esc-keycap {
   border-color: #34d399;
   border-bottom-color: #10b981;
-  background: linear-gradient(180deg, #047857 0%, #064e3b 100%);
+  background: linear-gradient(180deg, rgba(4, 120, 87, 0.94) 0%, rgba(6, 78, 59, 0.98) 100%);
   box-shadow: 0 0 14px rgba(52, 211, 153, 0.65), 0 2px 6px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
@@ -3366,7 +3873,7 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
   font-weight: 800;
   color: #ecfdf5;
   letter-spacing: 1.5px;
-  text-shadow: 0 0 6px rgba(52, 211, 153, 0.8);
+  text-shadow: 0 0 6px rgba(52, 211, 153, 0.85);
 }
 
 .top-esc-pause-bars {
@@ -3381,7 +3888,7 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
   height: 11px;
   background: #34d399;
   border-radius: 1px;
-  box-shadow: 0 0 4px #34d399;
+  box-shadow: 0 0 5px #10b981;
   transition: background 0.2s;
 }
 
@@ -3390,18 +3897,18 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
   box-shadow: 0 0 8px #6ee7b7;
 }
 
-/* Компактный размер кнопки тактической паузы [||] для смартфонов (НЕ ПЛАНШЕТОВ) */
+/* Компактный размер кнопки тактической паузы [||] в крайнем верхнем левом углу для смартфонов */
 .is-phone .top-esc-btn {
   top: max(4px, env(safe-area-inset-top, 4px));
   left: max(6px, env(safe-area-inset-left, 6px));
   min-width: 36px;
-  min-height: 36px;
+  min-height: 30px;
   padding: 2px;
 }
 
 .is-phone .top-esc-keycap {
   width: 32px;
-  height: 28px;
+  height: 26px;
   padding: 0;
   gap: 0;
   border-radius: 4px;
@@ -3436,10 +3943,12 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
 
 @keyframes super-active-glow {
   0% {
-    filter: drop-shadow(0 0 8px rgba(249, 115, 22, 0.55));
+    transform: scale(1);
+    opacity: 0.9;
   }
   100% {
-    filter: drop-shadow(0 0 16px rgba(251, 146, 60, 0.95));
+    transform: scale(1.04);
+    opacity: 1;
   }
 }
 
@@ -3455,11 +3964,10 @@ body.is-phone .mission-objective-card .mission-obj-subtitle {
 
 .ability-circle-btn.active .ability-ring-progress {
   stroke: #f97316;
-  filter: drop-shadow(0 0 8px rgba(249, 115, 22, 0.95));
+  stroke-width: 5;
 }
 
 .ability-circle-btn.active .super-tank-svg {
-  filter: drop-shadow(0 0 10px rgba(249, 115, 22, 0.85));
   transform: scale(1.08);
 }
 
@@ -4598,15 +5106,15 @@ body:not(.touch-device) .virtual-joystick {
 @keyframes abilityReadyPop {
   0% {
     transform: scale(1);
-    filter: drop-shadow(0 0 8px #34d399);
+    opacity: 0.9;
   }
   40% {
     transform: scale(1.18);
-    filter: drop-shadow(0 0 24px #fef08a);
+    opacity: 1;
   }
   100% {
     transform: scale(1);
-    filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.45));
+    opacity: 1;
   }
 }
 
@@ -4647,7 +5155,7 @@ body:not(.touch-device) .virtual-joystick {
    ========================================================== */
 .boss-alert-banner {
   position: fixed;
-  top: 112px;
+  top: 120px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 65;

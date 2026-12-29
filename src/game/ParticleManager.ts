@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { DebrisParticle } from './types';
 import { CustomShipAssembly } from './shipBuilder/ShipBuilderModal';
 
-const MAX_ACTIVE_PARTICLES = 240;
+const MAX_ACTIVE_PARTICLES = 150;
+const MAX_SOFT_PARTICLES = 95;
 const MAX_POOL_PER_TEXTURE = 180;
 
 /**
@@ -15,9 +16,22 @@ export class ParticleManager {
   private spritePools = new Map<string, Phaser.GameObjects.Sprite[]>();
   private lastScrapPickupFxAt = 0;
   private lastXpPickupFxAt = 0;
+  private lastHitSparkFxAt = 0;
+  private lastEnemyMuzzleFxAt = 0;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
+  }
+
+  private isNearCamera(x: number, y: number, margin = 120): boolean {
+    const view = this.scene.cameras.main?.worldView;
+    if (!view || view.width <= 0) return true;
+    return (
+      x >= view.x - margin &&
+      x <= view.right + margin &&
+      y >= view.y - margin &&
+      y <= view.bottom + margin
+    );
   }
 
   private acquirePooledSprite(textureKey: string, x: number, y: number): Phaser.GameObjects.Sprite {
@@ -260,7 +274,7 @@ export class ParticleManager {
    * Вспышка носового орудия корабля
    */
   public spawnMuzzleFlash(x: number, y: number, angle: number): void {
-    if (this.particles.length >= MAX_ACTIVE_PARTICLES) return;
+    if (this.particles.length >= MAX_ACTIVE_PARTICLES - 15) return;
     const flashKey = this.scene.textures.exists('explosion_flash_circle')
       ? 'explosion_flash_circle'
       : 'spark_particle';
@@ -280,7 +294,8 @@ export class ParticleManager {
       pooledKey: flashKey,
     });
 
-    for (let i = 0; i < 3; i++) {
+    const smokeCount = this.particles.length >= MAX_SOFT_PARTICLES ? 0 : 2;
+    for (let i = 0; i < smokeCount; i++) {
       const smoke = this.acquirePooledSprite('spark_particle', x, y);
       smoke.setScale(Phaser.Math.FloatBetween(0.8, 1.3));
       smoke.setTint(0x94a3b8);
@@ -304,8 +319,12 @@ export class ParticleManager {
    * Искры при кинетическом и плазменном попадании
    */
   public spawnHitSparks(x: number, y: number): void {
-    if (this.particles.length >= MAX_ACTIVE_PARTICLES) return;
-    const count = this.particles.length >= 160 ? 2 : 4;
+    if (this.particles.length >= MAX_ACTIVE_PARTICLES - 10 || !this.isNearCamera(x, y)) return;
+    const now = this.scene.time?.now ?? performance.now();
+    if (now - this.lastHitSparkFxAt < 22 && this.particles.length >= 60) return;
+    this.lastHitSparkFxAt = now;
+
+    const count = this.particles.length >= MAX_SOFT_PARTICLES ? 1 : 2;
     for (let i = 0; i < count; i++) {
       const sprite = this.acquirePooledSprite('spark_particle', x, y);
       sprite.setScale(0.7);
@@ -330,7 +349,7 @@ export class ParticleManager {
    * Пылевой шлейф позади метеорита (без создания Circle + Tween)
    */
   public spawnMeteorTrailDust(x: number, y: number, radius: number, color: number): void {
-    if (this.particles.length >= MAX_ACTIVE_PARTICLES - 20) return;
+    if (this.particles.length >= MAX_SOFT_PARTICLES || !this.isNearCamera(x, y, 80)) return;
     const dust = this.acquirePooledSprite('spark_particle', x, y);
     dust.setScale(Math.max(0.45, radius * 0.25));
     dust.setTint(color);
@@ -352,10 +371,11 @@ export class ParticleManager {
    * Каменные сколы при ударе о метеорит (без создания Rectangle + Tween)
    */
   public spawnRockChips(x: number, y: number, count = 4): void {
-    if (this.particles.length >= MAX_ACTIVE_PARTICLES) return;
+    if (this.particles.length >= MAX_ACTIVE_PARTICLES - 15 || !this.isNearCamera(x, y)) return;
     const texKey = this.scene.textures.exists('rock_chip_particle') ? 'rock_chip_particle' : 'spark_particle';
     const chipColor = 0xd97706;
-    for (let i = 0; i < count; i++) {
+    const cappedCount = Math.min(count, this.particles.length >= MAX_SOFT_PARTICLES ? 2 : 3);
+    for (let i = 0; i < cappedCount; i++) {
       const chip = this.acquirePooledSprite(texKey, x, y);
       chip.setScale(Phaser.Math.FloatBetween(0.4, 0.75));
       chip.setTint(chipColor);
@@ -378,10 +398,11 @@ export class ParticleManager {
    * Обломки породы при разрушении метеорита (без создания Rectangle + Tween)
    */
   public spawnMeteorShards(x: number, y: number, scale: number): void {
+    if (this.particles.length >= MAX_ACTIVE_PARTICLES || !this.isNearCamera(x, y)) return;
     const texKey = this.scene.textures.exists('rock_chip_particle') ? 'rock_chip_particle' : 'spark_particle';
-    const chipCount = Math.min(20, Math.floor(8 + scale * 10));
+    const chipCount = Math.min(12, Math.floor(5 + scale * 6));
     for (let i = 0; i < chipCount; i++) {
-      if (this.particles.length >= MAX_ACTIVE_PARTICLES + 20) break;
+      if (this.particles.length >= MAX_ACTIVE_PARTICLES) break;
       const shard = this.acquirePooledSprite(texKey, x, y);
       shard.setScale(Phaser.Math.FloatBetween(0.55, 1.2) * scale);
       shard.setTint(i % 2 === 0 ? 0x92400e : 0x78716c);
@@ -412,6 +433,7 @@ export class ParticleManager {
    * Взрыв при уничтожении вражеского корабля
    */
   public spawnExplosion(x: number, y: number): void {
+    if (!this.isNearCamera(x, y) || this.particles.length >= MAX_ACTIVE_PARTICLES) return;
     const flashKey = this.scene.textures.exists('explosion_flash_circle')
       ? 'explosion_flash_circle'
       : 'spark_particle';
@@ -430,8 +452,9 @@ export class ParticleManager {
       pooledKey: flashKey,
     });
 
-    const sparkCount = this.particles.length >= MAX_ACTIVE_PARTICLES ? 6 : 14;
+    const sparkCount = this.particles.length >= MAX_SOFT_PARTICLES ? 3 : 7;
     for (let i = 0; i < sparkCount; i++) {
+      if (this.particles.length >= MAX_ACTIVE_PARTICLES) break;
       const sprite = this.acquirePooledSprite('spark_particle', x, y);
       sprite.setScale(Phaser.Math.FloatBetween(0.8, 1.4));
       sprite.setTint(Math.random() < 0.5 ? 0xef4444 : 0xf97316);
@@ -449,6 +472,32 @@ export class ParticleManager {
         pooledKey: 'spark_particle',
       });
     }
+  }
+
+  /**
+   * Пулированная ударная волна-кольцо (вместо add.circle + Tween при каждом попадании)
+   */
+  public spawnRingEffect(x: number, y: number, radius: number, color: number, decay = 4.4): void {
+    if (!this.isNearCamera(x, y) || this.particles.length >= MAX_ACTIVE_PARTICLES) return;
+    const ringKey = this.scene.textures.exists('explosion_ring_circle')
+      ? 'explosion_ring_circle'
+      : 'spark_particle';
+    const ring = this.acquirePooledSprite(ringKey, x, y);
+    const startScale = ringKey === 'explosion_ring_circle' ? Math.max(0.4, radius / 95) : 3.5;
+    ring.setScale(startScale);
+    ring.setTint(color);
+    ring.setDepth(13);
+    ring.setAlpha(0.85);
+    ring.setBlendMode(Phaser.BlendModes.ADD);
+    this.particles.push({
+      sprite: ring,
+      vx: 0,
+      vy: 0,
+      alpha: 0.85,
+      decay,
+      scaleVel: ringKey === 'explosion_ring_circle' ? (radius / 32) * decay * 0.75 : 22,
+      pooledKey: ringKey,
+    });
   }
 
   /**
@@ -586,7 +635,11 @@ export class ParticleManager {
    * Красная дульная вспышка выстрела вражеского крейсера
    */
   public spawnEnemyMuzzleFlash(x: number, y: number, angle: number): void {
-    if (this.particles.length >= MAX_ACTIVE_PARTICLES) return;
+    if (this.particles.length >= MAX_SOFT_PARTICLES || !this.isNearCamera(x, y)) return;
+    const now = this.scene.time?.now ?? performance.now();
+    if (now - this.lastEnemyMuzzleFxAt < 32 && this.particles.length >= 50) return;
+    this.lastEnemyMuzzleFxAt = now;
+
     const flashKey = this.scene.textures.exists('explosion_flash_circle')
       ? 'explosion_flash_circle'
       : 'spark_particle';
@@ -605,7 +658,7 @@ export class ParticleManager {
       pooledKey: flashKey,
     });
 
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 2; i++) {
       const spark = this.acquirePooledSprite('spark_particle', x, y);
       spark.setScale(Phaser.Math.FloatBetween(0.6, 1.2));
       spark.setTint(i % 2 === 0 ? 0xef4444 : 0xffffff);
@@ -628,6 +681,7 @@ export class ParticleManager {
    * Мощный взрыв при ликвидации тяжелого крейсера
    */
   public spawnBigExplosion(x: number, y: number): void {
+    if (!this.isNearCamera(x, y)) return;
     const ringKey = this.scene.textures.exists('explosion_ring_circle')
       ? 'explosion_ring_circle'
       : 'spark_particle';
@@ -665,7 +719,11 @@ export class ParticleManager {
       pooledKey: flashKey,
     });
 
-    const sparkCount = this.particles.length >= MAX_ACTIVE_PARTICLES ? 12 : 28;
+    const sparkCount = this.particles.length >= MAX_ACTIVE_PARTICLES
+      ? 0
+      : this.particles.length >= MAX_SOFT_PARTICLES
+        ? 5
+        : 12;
     for (let i = 0; i < sparkCount; i++) {
       const sprite = this.acquirePooledSprite('spark_particle', x, y);
       sprite.setScale(Phaser.Math.FloatBetween(1.0, 2.0));
@@ -728,8 +786,8 @@ export class ParticleManager {
     });
 
     // 4. Осколки обшивки, искры и плазменные сгустки
-    for (let i = 0; i < 48; i++) {
-      const spark = this.scene.add.sprite(x, y, 'spark_particle');
+    for (let i = 0; i < 28; i++) {
+      const spark = this.acquirePooledSprite('spark_particle', x, y);
       spark.setScale(Phaser.Math.FloatBetween(1.2, 2.6));
       const colors = [0xffffff, 0x38bdf8, 0x06b6d4, 0xfacc15, 0xf97316, 0xef4444];
       spark.setTint(colors[i % colors.length]);
@@ -744,6 +802,7 @@ export class ParticleManager {
         vy: Math.sin(angle) * speed,
         alpha: 1.0,
         decay: Phaser.Math.FloatBetween(0.8, 1.8),
+        pooledKey: 'spark_particle',
       });
     }
 
@@ -1180,7 +1239,11 @@ export class ParticleManager {
       });
     }
 
-    const shardCount = this.particles.length >= MAX_ACTIVE_PARTICLES ? 3 : (isLarge ? 9 : 5);
+    const shardCount = this.particles.length >= MAX_ACTIVE_PARTICLES
+      ? 0
+      : this.particles.length >= MAX_SOFT_PARTICLES
+        ? 2
+        : (isLarge ? 5 : 3);
     const shardColors = [0x94a3b8, 0xef4444, 0xf97316, 0xfbbf24];
     for (let i = 0; i < shardCount; i++) {
       const spark = this.acquirePooledSprite('spark_particle', x, y);

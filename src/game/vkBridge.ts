@@ -56,3 +56,38 @@ export function closeVkApp(): void {
     // На десктопе или вне мобильного клиента метод может не поддерживаться
   });
 }
+
+/**
+ * Читает ключи из облачного хранилища VK Storage.
+ * Вне контейнера ВКонтакте или при ошибке возвращает null.
+ */
+export async function vkStorageGet(keys: string[]): Promise<Record<string, string> | null> {
+  if (!isVkEmbedded() || keys.length === 0) return null;
+  try {
+    const res = await bridge.send('VKWebAppStorageGet', { keys });
+    const result: Record<string, string> = {};
+    if (Array.isArray(res?.keys)) {
+      for (const entry of res.keys) {
+        if (entry && typeof entry.key === 'string') {
+          result[entry.key] = typeof entry.value === 'string' ? entry.value : '';
+        }
+      }
+    }
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Записывает значение по ключу в облачное хранилище VK Storage (лимит 4096 байт на ключ).
+ */
+export async function vkStorageSet(key: string, value: string): Promise<boolean> {
+  if (!isVkEmbedded()) return false;
+  try {
+    const res = await bridge.send('VKWebAppStorageSet', { key, value });
+    return Boolean(res?.result);
+  } catch {
+    return false;
+  }
+}

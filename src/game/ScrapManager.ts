@@ -4,6 +4,11 @@ import { ParticleManager } from './ParticleManager';
 import { ScrapPickup } from './types';
 import { getModificationValue } from './modifications/modificationsData';
 
+const MAX_ACTIVE_SCRAP_ITEMS = 100;
+const MAX_SCRAP_SPRITE_POOL = 120;
+const SCRAP_MERGE_RADIUS_SQ = 65 * 65;
+const SCRAP_MERGE_VALUE_CAP = 50;
+
 /**
  * Менеджер единственной валюты «Металлолом» (Scrap Metal):
  * - Выпадение янтарных металлических фрагментов металлолома из уничтоженных врагов
@@ -14,6 +19,7 @@ import { getModificationValue } from './modifications/modificationsData';
 export class ScrapManager {
   private scene: Phaser.Scene;
   private items: ScrapPickup[] = [];
+  private spritePool: Phaser.GameObjects.Sprite[] = [];
   private trailGraphics: Phaser.GameObjects.Graphics;
   private hasDrawnTrails = false;
   public magnetRadiusMultiplier = 1.0;
@@ -23,6 +29,38 @@ export class ScrapManager {
     this.scene = scene;
     this.trailGraphics = this.scene.add.graphics();
     this.trailGraphics.setDepth(14.5);
+  }
+
+  private acquireSprite(x: number, y: number): Phaser.GameObjects.Sprite {
+    const reused = this.spritePool.pop();
+    if (reused && reused.scene) {
+      reused.setPosition(x, y);
+      reused.setActive(true);
+      reused.setVisible(true);
+      reused.setRotation(0);
+      return reused;
+    }
+    const sprite = this.scene.add.sprite(x, y, 'scrap_metal_icon');
+    sprite.setOrigin(0.5, 0.5);
+    sprite.setDepth(15);
+    sprite.setBlendMode(Phaser.BlendModes.ADD);
+    return sprite;
+  }
+
+  private releaseSprite(sprite: Phaser.GameObjects.Sprite): void {
+    if (sprite && sprite.scene && this.spritePool.length < MAX_SCRAP_SPRITE_POOL) {
+      sprite.setActive(false);
+      sprite.setVisible(false);
+      this.spritePool.push(sprite);
+      return;
+    }
+    sprite?.destroy();
+  }
+
+  private getScaleForValue(pieceValue: number): number {
+    if (pieceValue >= 20) return 1.25;
+    if (pieceValue >= 7) return 1.05;
+    return 0.85;
   }
 
   public applyModification(id: string, level = 1): void {
@@ -59,13 +97,11 @@ export class ScrapManager {
   public spawnScrap(x: number, y: number, totalAmount: number): void {
     if (totalAmount <= 0) return;
 
-    // Разбиваем общее количество на 1-4 визуальных фрагмента для динамики боя
+    // Разбиваем общее количество на 1-2 (или до 3 для босса) визуальных фрагмента без лишнего спама спрайтов
     let pieceCount = 1;
     if (totalAmount >= 30) {
-      pieceCount = 4;
-    } else if (totalAmount >= 10) {
       pieceCount = 3;
-    } else if (totalAmount >= 5) {
+    } else if (totalAmount >= 10) {
       pieceCount = 2;
     }
 
@@ -76,19 +112,32 @@ export class ScrapManager {
       const pieceValue = basePieceValue + (remainder > 0 ? 1 : 0);
       if (remainder > 0) remainder--;
 
+      // При скоплении предметов на карте объединяем ближайшие непритянутые фрагменты без потери лома
+      if (this.items.length >= 20) {
+        let mergedTarget: ScrapPickup | null = null;
+        for (let j = this.items.length - 1; j >= 0; j--) {
+          const existing = this.items[j];
+          if (existing.isMagnetized || existing.value >= SCRAP_MERGE_VALUE_CAP) continue;
+          const dx = existing.x - x;
+          const dy = existing.y - y;
+          if (dx * dx + dy * dy <= SCRAP_MERGE_RADIUS_SQ) {
+            mergedTarget = existing;
+            break;
+          }
+        }
+        if (mergedTarget) {
+          mergedTarget.value += pieceValue;
+          mergedTarget.baseScale = this.getScaleForValue(mergedTarget.value);
+          mergedTarget.sprite.setScale(mergedTarget.baseScale);
+          continue;
+        }
+      }
+
       const offsetX = Phaser.Math.Between(-12, 12);
       const offsetY = Phaser.Math.Between(-12, 12);
 
-      const sprite = this.scene.add.sprite(x + offsetX, y + offsetY, 'scrap_metal_icon');
-      sprite.setOrigin(0.5, 0.5);
-      sprite.setDepth(15);
-      sprite.setBlendMode(Phaser.BlendModes.ADD);
-
-      // Масштаб зависит от номинала фрагмента
-      let baseScale = 0.85;
-      if (pieceValue >= 20) baseScale = 1.25;
-      else if (pieceValue >= 7) baseScale = 1.05;
-
+      const sprite = this.acquireSprite(x + offsetX, y + offsetY);
+      const baseScale = this.getScaleForValue(pieceValue);
       sprite.setScale(baseScale);
 
       // Стартовый импульс разлета металлолома при взрыве
@@ -113,11 +162,16 @@ export class ScrapManager {
       });
     }
 
-    // Защита от переполнения пула объектов на карте
-    if (this.items.length > 200) {
-      const removed = this.items.splice(0, this.items.length - 200);
+    // Защита от переполнения без потери накопленного металлолома
+    if (this.items.length > MAX_ACTIVE_SCRAP_ITEMS) {
+      const removed = this.items.splice(0, this.items.length - MAX_ACTIVE_SCRAP_ITEMS);
+      const sink = this.items[0];
       for (const oldItem of removed) {
-        oldItem.sprite.destroy();
+        if (sink) {
+          sink.value += oldItem.value;
+          sink.baseScale = this.getScaleForValue(sink.value);
+        }
+        this.releaseSprite(oldItem.sprite);
       }
     }
   }
@@ -141,6 +195,12 @@ export class ScrapManager {
       this.hasDrawnTrails = false;
     }
 
+    const view = this.scene.cameras.main?.worldView;
+    const vLeft = view ? view.x - 60 : -Infinity;
+    const vRight = view ? view.right + 60 : Infinity;
+    const vTop = view ? view.y - 60 : -Infinity;
+    const vBottom = view ? view.bottom + 60 : Infinity;
+
     for (let i = this.items.length - 1; i >= 0; i--) {
       const item = this.items[i];
       const prevX = item.x;
@@ -155,10 +215,14 @@ export class ScrapManager {
         item.y += item.vy * seconds;
       }
 
-      // 2. Вращение и лёгкая пульсация фрагмента
-      item.sprite.rotation += item.rotationSpeed * seconds;
-      item.pulseTimer += seconds * 4.2;
-      item.sprite.setScale(item.baseScale * (1 + Math.sin(item.pulseTimer) * 0.1));
+      // 2. Вращение и лёгкая пульсация фрагмента (только для видимых на экране)
+      const isVisible =
+        item.x >= vLeft && item.x <= vRight && item.y >= vTop && item.y <= vBottom;
+      if (isVisible) {
+        item.sprite.rotation += item.rotationSpeed * seconds;
+        item.pulseTimer += seconds * 4.2;
+        item.sprite.setScale(item.baseScale * (1 + Math.sin(item.pulseTimer) * 0.1));
+      }
 
       // 3. Дистанция до корабля игрока
       const dx = playerX - item.x;
@@ -181,13 +245,13 @@ export class ScrapManager {
           distSq = ndx * ndx + ndy * ndy;
         }
 
-        const tailX = item.x - (item.x - prevX) * 2.4;
-        const tailY = item.y - (item.y - prevY) * 2.4;
-        this.hasDrawnTrails = true;
-        this.trailGraphics.lineStyle(3.2 * item.baseScale, 0xf59e0b, 0.35);
-        this.trailGraphics.lineBetween(tailX, tailY, item.x, item.y);
-        this.trailGraphics.lineStyle(1.4 * item.baseScale, 0xfef08a, 0.8);
-        this.trailGraphics.lineBetween(prevX, prevY, item.x, item.y);
+        if (isVisible) {
+          const tailX = item.x - (item.x - prevX) * 2.2;
+          const tailY = item.y - (item.y - prevY) * 2.2;
+          this.hasDrawnTrails = true;
+          this.trailGraphics.lineStyle(2.4 * item.baseScale, 0xf59e0b, 0.52);
+          this.trailGraphics.lineBetween(tailX, tailY, item.x, item.y);
+        }
       }
 
       item.prevX = prevX;
@@ -206,7 +270,7 @@ export class ScrapManager {
         }
         onCollect(item.value);
 
-        item.sprite.destroy();
+        this.releaseSprite(item.sprite);
         this.items.splice(i, 1);
       }
     }
@@ -225,7 +289,7 @@ export class ScrapManager {
   public collectAll(_playerX: number, _playerY: number, onCollect: (value: number) => void): void {
     for (const item of this.items) {
       onCollect(item.value);
-      item.sprite.destroy();
+      this.releaseSprite(item.sprite);
     }
     this.items = [];
   }
@@ -233,14 +297,19 @@ export class ScrapManager {
   public reset(): void {
     this.resetModifications();
     this.trailGraphics?.clear();
+    this.hasDrawnTrails = false;
     for (const item of this.items) {
-      item.sprite.destroy();
+      this.releaseSprite(item.sprite);
     }
     this.items = [];
   }
 
   public destroy(): void {
     this.reset();
+    for (const s of this.spritePool) {
+      s.destroy();
+    }
+    this.spritePool = [];
     this.trailGraphics?.destroy();
   }
 }

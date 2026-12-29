@@ -37,18 +37,18 @@ export interface ScrapRewardConfig {
  */
 export const SCRAP_CONFIG: ScrapRewardConfig = {
   enemyDrops: {
-    scout: { min: 2, max: 4 },
-    interceptor: { min: 3, max: 5 },
-    assault: { min: 4, max: 7 },
-    frigate: { min: 6, max: 10 },
-    destroyer: { min: 12, max: 18 },
-    boss: { min: 30, max: 50 },
-    defaultRegular: { min: 2, max: 4 },
+    scout: { min: 2, max: 3 },
+    interceptor: { min: 2, max: 4 },
+    assault: { min: 3, max: 6 },
+    frigate: { min: 5, max: 8 },
+    destroyer: { min: 9, max: 15 },
+    boss: { min: 24, max: 40 },
+    defaultRegular: { min: 2, max: 3 },
   },
   missionRewards: {
-    regular: { min: 15, max: 25 },
-    bossMission: { min: 40, max: 60 },
-    bossKillBonus: 50,
+    regular: { min: 12, max: 20 },
+    bossMission: { min: 32, max: 48 },
+    bossKillBonus: 40,
   },
 };
 

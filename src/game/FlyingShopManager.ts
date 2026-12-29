@@ -147,7 +147,7 @@ export class FlyingShopManager {
           fill: true,
           stroke: true,
         },
-        resolution: 2,
+        resolution: 1.5,
       })
       .setOrigin(0.5, 0.5)
       .setDepth(15.2);

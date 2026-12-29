@@ -15,6 +15,7 @@ export function ensureGameTextures(scene: Phaser.Scene): void {
   createFireTrailPatchTexture(scene);
   createShieldAuraTexture(scene);
   createEnemyBulletTexture(scene);
+  createEnemyThrusterTexture(scene);
   createScrapMetalTexture(scene);
 }
 
@@ -228,4 +229,44 @@ function createScrapMetalTexture(scene: Phaser.Scene): void {
   xpG.strokeTriangle(14, 3, 24, 21, 4, 21);
   xpG.generateTexture('xp_triangle_icon', 28, 26);
   xpG.destroy();
+}
+
+/**
+ * Процедурная текстура реактивной струи дюз вражеских кораблей для пула спрайтов.
+ */
+function createEnemyThrusterTexture(scene: Phaser.Scene): void {
+  if (scene.textures.exists('enemy_thruster_flame')) return;
+
+  const w = 32;
+  const h = 14;
+  const canvasTex = scene.textures.createCanvas('enemy_thruster_flame', w, h);
+  if (!canvasTex) return;
+
+  const ctx = canvasTex.context;
+  const cy = h / 2;
+
+  // Внешнее оранжевое пламя (тянущийся шлейф вдоль +X)
+  const outerGrad = ctx.createLinearGradient(2, cy, w - 1, cy);
+  outerGrad.addColorStop(0, 'rgba(251, 146, 60, 0.92)');
+  outerGrad.addColorStop(0.45, 'rgba(249, 115, 22, 0.72)');
+  outerGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+  ctx.fillStyle = outerGrad;
+  ctx.beginPath();
+  ctx.moveTo(3, cy - 4.5);
+  ctx.quadraticCurveTo(w * 0.55, cy - 3.6, w - 1, cy);
+  ctx.quadraticCurveTo(w * 0.55, cy + 3.6, 3, cy + 4.5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Яркое бело-жёлтое ядро у сопла
+  const coreGrad = ctx.createRadialGradient(4.5, cy, 0.5, 4.5, cy, 5);
+  coreGrad.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+  coreGrad.addColorStop(0.55, 'rgba(254, 240, 138, 0.88)');
+  coreGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+  ctx.fillStyle = coreGrad;
+  ctx.beginPath();
+  ctx.arc(4.5, cy, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  canvasTex.refresh();
 }
