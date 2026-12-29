@@ -1051,6 +1051,7 @@ export class GameScene extends Phaser.Scene {
     // 6. Спавн и поведение кораблей противника
     this.enemyManager.handleSpawning(seconds, this.survivalTime, this.cameras.main, this.killsCount);
     this.enemyManager.update(seconds, this.playerShip.x, this.playerShip.y, this.particleManager, this.playerShip);
+    this.enemyManager.checkBulletMeteorCollisions(this.meteorManager.getMeteors(), this.particleManager);
 
     // 7. Попадания снарядов по вражеским кораблям (выпадение металлолома)
     this.enemyManager.checkLaserCollisions(

@@ -62,6 +62,7 @@ export interface EnemyBullet {
   vy: number;
   lifetime: number;
   damage: number;
+  isBossBullet?: boolean;
 }
 
 export type EnemyType =

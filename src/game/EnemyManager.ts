@@ -15,7 +15,7 @@ import {
 } from './constants';
 export type { RegularEnemyDef };
 export { REGULAR_ENEMY_DEFS };
-import { EnemyShip, EnemyBullet } from './types';
+import { EnemyShip, EnemyBullet, Meteor } from './types';
 import { PlayerShip } from './PlayerShip';
 import { WeaponSystem } from './WeaponSystem';
 import { ParticleManager } from './ParticleManager';
@@ -571,7 +571,7 @@ export class EnemyManager {
         this.fireCompactSalvo(enemy, angle, count, spacing, speed, damage, particleManager);
       },
       fireEnemyBullet: (x, y, angle, speed, damage, particleManager) => {
-        this.fireEnemyBulletWithParams(x, y, angle, speed, damage, particleManager);
+        this.fireEnemyBulletWithParams(x, y, angle, speed, damage, particleManager, true);
       },
       spawnBossSummon: (type, x, y, impulseVx, impulseVy, shieldTag) => {
         this.spawnEnemyByType(type, x, y, {
@@ -841,6 +841,34 @@ export class EnemyManager {
     }
   }
 
+  /**
+   * Разрушение снарядов боссов при столкновении с метеоритами без урона и раскола самих метеоритов
+   */
+  public checkBulletMeteorCollisions(meteors: Meteor[], particleManager?: ParticleManager): void {
+    if (!meteors.length || !this.enemyBullets.length) return;
+
+    for (let b = this.enemyBullets.length - 1; b >= 0; b--) {
+      const bullet = this.enemyBullets[b];
+      if (!bullet || !bullet.sprite?.active || !bullet.isBossBullet) continue;
+      const bx = bullet.sprite.x;
+      const by = bullet.sprite.y;
+
+      for (let m = meteors.length - 1; m >= 0; m--) {
+        const meteor = meteors[m];
+        if (!meteor.sprite?.active) continue;
+        const dx = bx - meteor.sprite.x;
+        const dy = by - meteor.sprite.y;
+        const hitDist = meteor.radius + 8;
+        if (dx * dx + dy * dy <= hitDist * hitDist) {
+          particleManager?.spawnHitSparks(bx, by);
+          this.releaseEnemyBulletSprite(bullet.sprite);
+          this.enemyBullets.splice(b, 1);
+          break;
+        }
+      }
+    }
+  }
+
   private fireSingleShot(
     enemy: EnemyShip,
     angle: number,
@@ -856,7 +884,7 @@ export class EnemyManager {
     const muzzleDist = enemy.radius * 0.7;
     const muzzleX = enemy.sprite.x + Math.cos(angle) * muzzleDist;
     const muzzleY = enemy.sprite.y + Math.sin(angle) * muzzleDist;
-    this.fireEnemyBulletWithParams(muzzleX, muzzleY, angle, speed, damage, particleManager);
+    this.fireEnemyBulletWithParams(muzzleX, muzzleY, angle, speed, damage, particleManager, Boolean(enemy.isBoss));
   }
 
   private fireSpreadSalvo(
@@ -881,7 +909,7 @@ export class EnemyManager {
       const shotAngle = startAngle + s * spreadStep;
       const muzzleX = enemy.sprite.x + Math.cos(shotAngle) * muzzleDist;
       const muzzleY = enemy.sprite.y + Math.sin(shotAngle) * muzzleDist;
-      this.fireEnemyBulletWithParams(muzzleX, muzzleY, shotAngle, speed, damage, particleManager);
+      this.fireEnemyBulletWithParams(muzzleX, muzzleY, shotAngle, speed, damage, particleManager, Boolean(enemy.isBoss));
     }
   }
 
@@ -912,7 +940,7 @@ export class EnemyManager {
       const muzzleX = baseX + perpX * offset;
       const muzzleY = baseY + perpY * offset;
       // Все снаряды летят строго параллельно под одним углом к игроку
-      this.fireEnemyBulletWithParams(muzzleX, muzzleY, angle, speed, damage, particleManager);
+      this.fireEnemyBulletWithParams(muzzleX, muzzleY, angle, speed, damage, particleManager, Boolean(enemy.isBoss));
     }
   }
 
@@ -923,6 +951,7 @@ export class EnemyManager {
     speed: number,
     damage: number,
     particleManager?: ParticleManager,
+    isBossBullet = false,
   ): void {
     const bulletSprite = this.acquireEnemyBulletSprite(x, y);
     bulletSprite.setDepth(11);
@@ -936,6 +965,7 @@ export class EnemyManager {
       vy,
       lifetime: ENEMY_BULLET_LIFETIME,
       damage,
+      isBossBullet,
     });
 
     if (particleManager) {

@@ -861,9 +861,8 @@ export class HudManager {
       this.dom.bossGhost.style.width = ghostPct;
     }
 
-    const remainingHp = Math.max(0, Math.ceil(boss.hp));
     const percent = Math.max(0, Math.min(100, Math.ceil(bossRatio * 100)));
-    this.setDomTextCached(this.dom.bossText, `${remainingHp} (${percent}%)`);
+    this.setDomTextCached(this.dom.bossText, `${boss.bossName || 'БОСС'} (${percent}%)`);
   }
 
   private renderBossOffscreenIndicator(
