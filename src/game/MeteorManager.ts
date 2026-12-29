@@ -387,7 +387,7 @@ export class MeteorManager {
           );
         }
 
-        const meteorDamage = Math.max(1, Math.ceil(player.maxHp * 0.5));
+        const meteorDamage = Math.max(1, Math.ceil(player.maxHp * 0.2));
         player.hp = Math.max(0, player.hp - meteorDamage);
 
         if (player.hp <= 0) {

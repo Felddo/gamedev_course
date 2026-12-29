@@ -396,7 +396,7 @@ export class EnemyManager {
       speed: bossConfig.speed,
       scoreValue: 3000,
       radius: Math.round(54 * (bossConfig.scale / 0.95)),
-      collisionDamage: 35,
+      collisionDamage: 22,
       isHitFlash: 0,
       isInvulnerable: false,
       isBoss: true,

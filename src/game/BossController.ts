@@ -192,17 +192,17 @@ export class BossController {
       playerVx: 0,
       playerVy: 0,
 
-      clusterTimer: 3.5,
+      clusterTimer: 5.0,
       clusterChargeTimer: 0,
-      dashCooldownTimer: 3.5,
+      dashCooldownTimer: 5.5,
       dashState: 'idle',
       dashStateTimer: 0,
       dashAngle: 0,
       mineDropTimer: 0,
 
       compactFollowupTimer: -1,
-      summonTimer: pattern === 'compact' ? 2.4 : 4.0,
-      shieldCooldownTimer: 1.5,
+      summonTimer: pattern === 'compact' ? 4.2 : 5.5,
+      shieldCooldownTimer: 3.0,
       shieldActiveTimer: 0,
       shieldTag: 'boss2_shield_escort',
 
@@ -212,13 +212,13 @@ export class BossController {
       spiralAngle: 0,
       rapidBurstLeft: 0,
       rapidBurstTimer: 0,
-      beamCooldownTimer: 4.5,
+      beamCooldownTimer: 6.5,
       beamState: 'idle',
       beamStateTimer: 0,
       beamAngle: 0,
       beamReflectCooldown: 0,
-      gravityCooldownTimer: 5.5,
-      ringCooldownTimer: 3.5,
+      gravityCooldownTimer: 7.5,
+      ringCooldownTimer: 5.5,
       ringFollowupTimer: -1,
     };
   }
@@ -440,12 +440,12 @@ export class BossController {
             life: 2.4,
             maxLife: 2.4,
             radius: 40,
-            damage: 18,
+            damage: 11,
           });
         }
         if (st.dashStateTimer <= 0) {
           st.dashState = 'idle';
-          st.dashCooldownTimer = 7.2;
+          st.dashCooldownTimer = 10.5;
         }
         return;
       }
@@ -492,7 +492,7 @@ export class BossController {
     } else {
       st.clusterTimer -= seconds;
       if (st.clusterTimer <= 0) {
-        st.clusterTimer = st.phase >= 2 ? 5.0 : 6.2;
+        st.clusterTimer = st.phase >= 2 ? 7.5 : 9.2;
         st.clusterChargeTimer = 0.45;
         this.spawnRing(bx, by, boss.radius * 1.4, 0xfb923c);
       }
@@ -525,7 +525,7 @@ export class BossController {
         if (st.shieldActiveTimer <= 0 || !escortsAlive) {
           boss.isInvulnerable = false;
           st.shieldActiveTimer = 0;
-          st.shieldCooldownTimer = 13.0;
+          st.shieldCooldownTimer = 16.0;
           soundFx.playExplosion();
           this.spawnRing(bx, by, boss.radius * 2.0, 0x38bdf8);
         }
@@ -533,7 +533,7 @@ export class BossController {
         st.shieldCooldownTimer -= seconds;
         if (st.shieldCooldownTimer <= 0) {
           boss.isInvulnerable = true;
-          st.shieldActiveTimer = 7.5;
+          st.shieldActiveTimer = 5.5;
           soundFx.playPhaseNotification(1);
           this.spawnRing(bx, by, boss.radius * 1.8, 0x60a5fa);
           // Выпуск 2 щитовых эскортов по бокам
@@ -548,10 +548,10 @@ export class BossController {
       }
     }
 
-    // 2. Частый выпуск эскадрильи (каждые 6.2 с в Ф1, 5.0 с в Ф2)
+    // 2. Выпуск эскадрильи (каждые 9.5 с в Ф1, 7.8 с в Ф2)
     st.summonTimer -= seconds;
     if (st.summonTimer <= 0) {
-      st.summonTimer = st.phase >= 2 ? 5.0 : 6.2;
+      st.summonTimer = st.phase >= 2 ? 7.8 : 9.5;
       const types: BossSummonType[] =
         st.phase >= 2
           ? ['interceptor', 'interceptor', 'scout']
@@ -564,10 +564,10 @@ export class BossController {
     // 3. Сдвоенный параллельный залп с упреждением
     const cooldownMult = st.phase >= 2 ? 0.86 : 1.0;
     boss.shootTimer = (boss.shootTimer ?? 0) + seconds;
-    if (boss.shootTimer >= (boss.shootCooldown ?? 1.65) * cooldownMult) {
+    if (boss.shootTimer >= (boss.shootCooldown ?? 2.45) * cooldownMult) {
       boss.shootTimer = 0;
       bridge.fireCompactSalvo(boss, angle, boss.spreadCount ?? 4, 16, bSpd, bDmg, particleManager);
-      st.compactFollowupTimer = 0.28;
+      st.compactFollowupTimer = 0.38;
     }
 
     if (st.compactFollowupTimer >= 0) {
@@ -599,14 +599,14 @@ export class BossController {
     const by = boss.sprite.y;
     const angle = Phaser.Math.Angle.Between(bx, by, player.x, player.y);
     const distSq = (player.x - bx) ** 2 + (player.y - by) ** 2;
-    const bDmg = boss.bulletDamage ?? 24;
+    const bDmg = boss.bulletDamage ?? 15;
     const bSpd = boss.bulletSpeed ?? 440;
-    const rateMult = st.phase === 3 ? 0.75 : st.phase === 2 ? 0.9 : 1.0;
+    const rateMult = st.phase === 3 ? 0.85 : st.phase === 2 ? 0.95 : 1.0;
 
-    // 1. Частый выпуск эскадрильи (Ф1: 8.0с, Ф2: 6.8с, Ф3: 5.5с)
+    // 1. Выпуск эскадрильи (Ф1: 11.0с, Ф2: 9.5с, Ф3: 8.0с)
     st.summonTimer -= seconds;
     if (st.summonTimer <= 0) {
-      st.summonTimer = st.phase === 3 ? 5.5 : st.phase === 2 ? 6.8 : 8.0;
+      st.summonTimer = st.phase === 3 ? 8.0 : st.phase === 2 ? 9.5 : 11.0;
       const types: BossSummonType[] =
         st.phase === 3
           ? ['interceptor', 'frigate', 'interceptor']
@@ -647,14 +647,14 @@ export class BossController {
         }
         if (st.beamStateTimer <= 0) {
           st.beamState = 'idle';
-          st.beamCooldownTimer = st.phase === 3 ? 6.8 : 8.5;
+          st.beamCooldownTimer = st.phase === 3 ? 9.5 : 11.5;
         }
       }
 
       // 3. Гравитационная воронка (Фаза 2 и 3)
       st.gravityCooldownTimer -= seconds;
       if (st.gravityCooldownTimer <= 0 && distSq <= 900 * 900) {
-        st.gravityCooldownTimer = st.phase === 3 ? 7.8 : 9.5;
+        st.gravityCooldownTimer = st.phase === 3 ? 10.5 : 12.5;
         const gx = Phaser.Math.Clamp(player.x + st.playerVx * 0.45, 180, MAP_WIDTH - 180);
         const gy = Phaser.Math.Clamp(player.y + st.playerVy * 0.45, 180, MAP_HEIGHT - 180);
         this.gravityWells.push({
@@ -673,7 +673,7 @@ export class BossController {
     if (st.phase >= 3) {
       st.ringCooldownTimer -= seconds;
       if (st.ringCooldownTimer <= 0) {
-        st.ringCooldownTimer = 5.6;
+        st.ringCooldownTimer = 8.0;
         this.fireVoidRing(boss, 12, this.animTimeRefOffset(), 345, bDmg * 0.85, bridge, particleManager);
         st.ringFollowupTimer = 0.45;
       }
