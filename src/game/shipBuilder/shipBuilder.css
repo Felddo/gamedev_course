@@ -24,6 +24,19 @@
   pointer-events: none;
 }
 
+.shipyard-backdrop.is-launching-out {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.19s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+}
+
+.shipyard-backdrop.is-launching-out .shipyard-window {
+  transform: scale(0.975);
+  opacity: 0;
+  transition: transform 0.21s cubic-bezier(0.22, 1, 0.36, 1) 0.06s,
+              opacity 0.19s cubic-bezier(0.22, 1, 0.36, 1) 0.06s;
+}
+
 /* Расширенное окно конструктора */
 .shipyard-window {
   width: min(92vw, 1460px);
@@ -694,8 +707,6 @@
   image-rendering: auto;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
-  outline: 1px solid transparent;
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.9));
   pointer-events: none;
   transition: transform 0.18s ease;
 }
@@ -1593,8 +1604,6 @@
   image-rendering: auto;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
-  outline: 1px solid transparent;
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.85));
   pointer-events: none;
 }
 
@@ -2897,26 +2906,26 @@ body.is-phone .part-remove-btn {
 /* Анимация запуска реакторов при нажатии «В БОЙ // ЗАПУСК» */
 .shipyard-center-bay.is-launching {
   border-color: #34d399 !important;
-  box-shadow: inset 0 0 65px rgba(52, 211, 153, 0.7), 0 0 48px rgba(52, 211, 153, 0.9) !important;
+  box-shadow: inset 0 0 42px rgba(52, 211, 153, 0.45), 0 0 28px rgba(52, 211, 153, 0.55) !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .shipyard-center-bay.is-launching .hangar-drop-surface {
-  animation: shipyardLaunchPulse 0.28s ease-in forwards;
+  animation: shipyardLaunchPulse 0.25s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 @keyframes shipyardLaunchPulse {
   0% {
-    transform: scale(1);
-    filter: brightness(1);
+    transform: translateY(0) scale(1);
+    opacity: 1;
   }
-  50% {
-    transform: scale(1.06);
-    filter: brightness(1.5);
+  28% {
+    transform: translateY(4px) scale(0.985);
+    opacity: 1;
   }
   100% {
-    transform: scale(0.75) translateY(-28px);
+    transform: translateY(-64px) scale(1.04);
     opacity: 0;
-    filter: brightness(2);
   }
 }
 

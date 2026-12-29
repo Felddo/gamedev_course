@@ -7,7 +7,7 @@ import { getModificationValue } from './modifications/modificationsData';
 const MAX_ACTIVE_SCRAP_ITEMS = 100;
 const MAX_SCRAP_SPRITE_POOL = 120;
 const SCRAP_MERGE_RADIUS_SQ = 65 * 65;
-const SCRAP_MERGE_VALUE_CAP = 50;
+const SCRAP_MERGE_VALUE_CAP = 250;
 
 /**
  * Менеджер единственной валюты «Металлолом» (Scrap Metal):
@@ -58,9 +58,10 @@ export class ScrapManager {
   }
 
   private getScaleForValue(pieceValue: number): number {
-    if (pieceValue >= 20) return 1.25;
-    if (pieceValue >= 7) return 1.05;
-    return 0.85;
+    if (pieceValue >= 30) return 1.32;
+    if (pieceValue >= 12) return 1.14;
+    if (pieceValue >= 5) return 0.98;
+    return 0.86;
   }
 
   public applyModification(id: string, level = 1): void {
@@ -94,7 +95,7 @@ export class ScrapManager {
   /**
    * Спавн металлических фрагментов металлолома в координатах гибели вражеского судна
    */
-  public spawnScrap(x: number, y: number, totalAmount: number): void {
+  public spawnScrap(x: number, y: number, totalAmount: number, maxPieces = 3): void {
     if (totalAmount <= 0) return;
 
     // Разбиваем общее количество на 1-2 (или до 3 для босса) визуальных фрагмента без лишнего спама спрайтов
@@ -104,6 +105,7 @@ export class ScrapManager {
     } else if (totalAmount >= 10) {
       pieceCount = 2;
     }
+    pieceCount = Math.max(1, Math.min(maxPieces, pieceCount));
 
     const basePieceValue = Math.floor(totalAmount / pieceCount);
     let remainder = totalAmount % pieceCount;
@@ -186,9 +188,9 @@ export class ScrapManager {
     onCollect: (value: number) => void,
     particleManager?: ParticleManager,
   ): void {
-    const MAGNET_RADIUS = 160 * this.magnetRadiusMultiplier;
+    const MAGNET_RADIUS = 135 * this.magnetRadiusMultiplier;
     const MAGNET_RADIUS_SQ = MAGNET_RADIUS * MAGNET_RADIUS;
-    const COLLECT_RADIUS = 30;
+    const COLLECT_RADIUS = 28;
     const COLLECT_RADIUS_SQ = COLLECT_RADIUS * COLLECT_RADIUS;
     if (this.hasDrawnTrails) {
       this.trailGraphics.clear();

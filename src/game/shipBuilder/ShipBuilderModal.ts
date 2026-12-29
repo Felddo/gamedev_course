@@ -175,7 +175,7 @@ function getDroppedPartDimensions(part: PartItem): { w: number; h: number } {
 const smoothPartSpriteCache = new Map<string, { dataUrl: string; w: number; h: number }>();
 
 /**
- * Сглаживает растровые спрайты модулей (2x high-quality canvas) для устранения пикселизации в конструкторе,
+ * Сглаживает растровые спрайты модулей (прогрессивный 4x high-quality canvas) для устранения пикселизации на 2x/3x экранах,
  * сохраняя исходные CSS-размеры на экране.
  */
 function applySmoothPartSprite(imgEl: HTMLImageElement | null, url: string, maxDisplayPx?: number): void {
@@ -205,15 +205,25 @@ function applySmoothPartSprite(imgEl: HTMLImageElement | null, url: string, maxD
     const h = probe.naturalHeight;
     if (w <= 0 || h <= 0) return;
 
+    // Прогрессивное 2x -> 4x сглаживание убирает лесенку пикселей даже на 3x Retina-экранах смартфонов
+    const midCanvas = document.createElement('canvas');
+    midCanvas.width = w * 2;
+    midCanvas.height = h * 2;
+    const midCtx = midCanvas.getContext('2d');
+    if (!midCtx) return;
+    midCtx.imageSmoothingEnabled = true;
+    midCtx.imageSmoothingQuality = 'high';
+    midCtx.drawImage(probe, 0, 0, midCanvas.width, midCanvas.height);
+
     const canvas = document.createElement('canvas');
-    canvas.width = w * 2;
-    canvas.height = h * 2;
+    canvas.width = w * 4;
+    canvas.height = h * 4;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(probe, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(midCanvas, 0, 0, canvas.width, canvas.height);
 
     const entry = { dataUrl: canvas.toDataURL('image/png'), w, h };
     smoothPartSpriteCache.set(url, entry);
@@ -1413,14 +1423,13 @@ export class ShipBuilderModal {
 
     this.isLaunching = true;
     this.centerBayEl?.classList.add('is-launching');
+    this.modalEl.classList.add('is-launching-out');
     window.setTimeout(() => {
-      this.isLaunching = false;
-      this.centerBayEl?.classList.remove('is-launching');
       this.close();
       if (this.onLaunch) {
         this.onLaunch(assembly);
       }
-    }, 260);
+    }, 270);
     return true;
   }
 
@@ -1430,6 +1439,7 @@ export class ShipBuilderModal {
   public open(): void {
     this.isLaunching = false;
     this.centerBayEl?.classList.remove('is-launching');
+    this.modalEl.classList.remove('is-launching-out');
     if (this.shipBuilderStartTime === null) {
       this.shipBuilderStartTime = Date.now();
     }
@@ -1506,7 +1516,6 @@ export class ShipBuilderModal {
    */
   public close(): void {
     this.isLaunching = false;
-    this.centerBayEl?.classList.remove('is-launching');
     this.finishShipBuilderSession();
     this.modalEl.classList.add('hidden');
     this.cleanupTouchGhost();
@@ -1871,7 +1880,12 @@ export class ShipBuilderModal {
       });
     }
 
-    applySmoothPartSprite(card.querySelector<HTMLImageElement>('.part-preview-img'), part.url, 58);
+    const previewMaxPx = window.matchMedia(
+      '(max-width: 768px), (max-width: 950px) and (max-height: 540px), (max-height: 500px)',
+    ).matches
+      ? 38
+      : 58;
+    applySmoothPartSprite(card.querySelector<HTMLImageElement>('.part-preview-img'), part.url, previewMaxPx);
 
     return card;
   }

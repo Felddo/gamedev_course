@@ -6,7 +6,7 @@ import { getModificationValue } from './modifications/modificationsData';
 const MAX_ACTIVE_XP_ITEMS = 100;
 const MAX_XP_SPRITE_POOL = 120;
 const XP_MERGE_RADIUS_SQ = 130 * 130;
-const XP_MERGE_VALUE_CAP = 50;
+const XP_MERGE_VALUE_CAP = 250;
 
 export interface XpPickup {
   sprite: Phaser.GameObjects.Sprite;
@@ -69,9 +69,10 @@ export class XpManager {
   }
 
   private getScaleForValue(pieceValue: number): number {
-    if (pieceValue >= 16) return 1.2;
+    if (pieceValue >= 30) return 1.3;
+    if (pieceValue >= 14) return 1.15;
     if (pieceValue >= 6) return 1.0;
-    return 0.82;
+    return 0.84;
   }
 
   public applyModification(id: string, level = 1): void {
@@ -102,11 +103,12 @@ export class XpManager {
     }
   }
 
-  public spawnXp(x: number, y: number, totalXp: number): void {
+  public spawnXp(x: number, y: number, totalXp: number, maxPieces = 2): void {
     if (totalXp <= 0) return;
 
-    // Уменьшаем количество кусочков опыта в 2 раза при сохранении суммарного опыта
-    const pieceCount = totalXp >= 30 ? 2 : 1;
+    // По умолчанию 1 концентрированный кристалл; дробление допускается только если разрешено maxPieces > 1
+    const rawCount = totalXp >= 30 ? 2 : 1;
+    const pieceCount = Math.max(1, Math.min(maxPieces, rawCount));
 
     const baseValue = Math.floor(totalXp / pieceCount);
     let remainder = totalXp % pieceCount;
@@ -182,9 +184,9 @@ export class XpManager {
     onCollect: (value: number) => void,
     particleManager?: ParticleManager,
   ): void {
-    const MAGNET_RADIUS = 175 * this.magnetRadiusMultiplier;
+    const MAGNET_RADIUS = 145 * this.magnetRadiusMultiplier;
     const MAGNET_RADIUS_SQ = MAGNET_RADIUS * MAGNET_RADIUS;
-    const COLLECT_RADIUS = 32;
+    const COLLECT_RADIUS = 30;
     const COLLECT_RADIUS_SQ = COLLECT_RADIUS * COLLECT_RADIUS;
     if (this.hasDrawnTrails) {
       this.trailGraphics.clear();

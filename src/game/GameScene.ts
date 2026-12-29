@@ -98,6 +98,9 @@ export class GameScene extends Phaser.Scene {
   private nanoRepairKillCounter = 0;
   private score = 0;
   private inMissionScrapCollected = 0;
+  private pendingScrapDrop = 0;
+  private pendingXpDrop = 0;
+  private lootDropAccumulator = 0;
   private wasBossKilled = false;
   private currentPhase = 1;
   private isGameOver = false;
@@ -203,6 +206,9 @@ export class GameScene extends Phaser.Scene {
     this.nanoRepairKillCounter = 0;
     this.score = 0;
     this.inMissionScrapCollected = 0;
+    this.pendingScrapDrop = 0;
+    this.pendingXpDrop = 0;
+    this.lootDropAccumulator = 0;
     this.wasBossKilled = false;
     this.currentPhase = 1;
     this.fireHazards = [];
@@ -453,6 +459,9 @@ export class GameScene extends Phaser.Scene {
     this.isLevelUpModalOpen = false;
     this.isShopModalOpen = false;
     this.inMissionScrapCollected = 0;
+    this.pendingScrapDrop = 0;
+    this.pendingXpDrop = 0;
+    this.lootDropAccumulator = 0;
     this.wasBossKilled = false;
     this.cameras.main.setZoom(getGameDpr());
     this.cameras.main.setFollowOffset(0, 0);
@@ -493,6 +502,9 @@ export class GameScene extends Phaser.Scene {
     this.isLevelUpModalOpen = false;
     this.isShopModalOpen = false;
     this.inMissionScrapCollected = 0;
+    this.pendingScrapDrop = 0;
+    this.pendingXpDrop = 0;
+    this.lootDropAccumulator = 0;
     this.wasBossKilled = false;
     if (this.game?.loop?.running) {
       this.game.loop.sleep();
@@ -554,6 +566,9 @@ export class GameScene extends Phaser.Scene {
     this.nanoRepairKillCounter = 0;
     this.score = 0;
     this.inMissionScrapCollected = 0;
+    this.pendingScrapDrop = 0;
+    this.pendingXpDrop = 0;
+    this.lootDropAccumulator = 0;
     this.wasBossKilled = false;
     this.currentPhase = 1;
     this.fireHazards = [];
@@ -765,16 +780,35 @@ export class GameScene extends Phaser.Scene {
     this.checkPhaseProgression();
     if (!isBossSummon) {
       let scrapDrop = getEnemyScrapDrop(enemyType, isBoss);
-      if (scrapDrop > 0) {
-        if (campaignManager.getAppliedUpgradeIds().includes('scrap_recycler')) {
-          const recyclerLvl = campaignManager.getModificationLevel('scrap_recycler') || 1;
-          scrapDrop = Math.max(1, Math.round(scrapDrop * (1 + getModificationValue('scrap_recycler', recyclerLvl))));
-        }
-        this.scrapManager.spawnScrap(ex, ey, scrapDrop);
+      if (scrapDrop > 0 && campaignManager.getAppliedUpgradeIds().includes('scrap_recycler')) {
+        const recyclerLvl = campaignManager.getModificationLevel('scrap_recycler') || 1;
+        scrapDrop = Math.max(1, Math.round(scrapDrop * (1 + getModificationValue('scrap_recycler', recyclerLvl))));
       }
       const xpDrop = getEnemyXpDrop(enemyType, isBoss);
-      if (xpDrop > 0) {
-        this.xpManager.spawnXp(ex, ey, xpDrop);
+
+      this.pendingScrapDrop += scrapDrop;
+      this.pendingXpDrop += xpDrop;
+
+      // Нормализуем число выпадающих фрагментов по секторам:
+      // 1-я фаза ~26 кусочков, 2-я ~34, 3-я ~42 с сохранением суммарного лома и XP
+      const totalEnemies = Math.max(1, this.enemyManager.getMissionTotalEnemies() || 40);
+      const sector = this.currentMission?.sector ?? 1;
+      const targetDrops = Math.min(totalEnemies, sector >= 3 ? 42 : sector === 2 ? 34 : 26);
+      this.lootDropAccumulator += targetDrops;
+
+      const isFinalEnemy = this.killsCount >= totalEnemies;
+      if (isBoss || isFinalEnemy || this.lootDropAccumulator >= totalEnemies) {
+        if (this.lootDropAccumulator >= totalEnemies) {
+          this.lootDropAccumulator -= totalEnemies;
+        }
+        if (this.pendingScrapDrop > 0) {
+          this.scrapManager.spawnScrap(ex, ey, this.pendingScrapDrop, isBoss ? 3 : 1);
+          this.pendingScrapDrop = 0;
+        }
+        if (this.pendingXpDrop > 0) {
+          this.xpManager.spawnXp(ex, ey, this.pendingXpDrop, isBoss ? 2 : 1);
+          this.pendingXpDrop = 0;
+        }
       }
     }
     if (isBoss) {
