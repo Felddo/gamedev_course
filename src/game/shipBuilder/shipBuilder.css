@@ -15,26 +15,13 @@
   justify-content: center;
   padding: 24px;
   box-sizing: border-box;
-  transition: opacity 0.25s ease, visibility 0.25s;
 }
 
 .shipyard-backdrop.hidden {
+  display: none;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-}
-
-.shipyard-backdrop.is-launching-out {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.19s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
-}
-
-.shipyard-backdrop.is-launching-out .shipyard-window {
-  transform: scale(0.975);
-  opacity: 0;
-  transition: transform 0.21s cubic-bezier(0.22, 1, 0.36, 1) 0.06s,
-              opacity 0.19s cubic-bezier(0.22, 1, 0.36, 1) 0.06s;
 }
 
 /* Расширенное окно конструктора */
@@ -2900,32 +2887,6 @@ body.is-phone .part-remove-btn {
   100% {
     opacity: 0.98;
     transform: translateX(-50%) scaleY(1.12) scaleX(1.05);
-  }
-}
-
-/* Анимация запуска реакторов при нажатии «В БОЙ // ЗАПУСК» */
-.shipyard-center-bay.is-launching {
-  border-color: #34d399 !important;
-  box-shadow: inset 0 0 42px rgba(52, 211, 153, 0.45), 0 0 28px rgba(52, 211, 153, 0.55) !important;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.shipyard-center-bay.is-launching .hangar-drop-surface {
-  animation: shipyardLaunchPulse 0.25s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-@keyframes shipyardLaunchPulse {
-  0% {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-  28% {
-    transform: translateY(4px) scale(0.985);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(-64px) scale(1.04);
-    opacity: 0;
   }
 }
 

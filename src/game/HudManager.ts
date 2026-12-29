@@ -861,13 +861,9 @@ export class HudManager {
       this.dom.bossGhost.style.width = ghostPct;
     }
 
-    const percent = Math.ceil(bossRatio * 100);
-    const phaseTag = boss.bossPhase && boss.bossPhase > 1 ? ` [Ф${boss.bossPhase}]` : '';
-    const shieldTag = isShielded ? ' // ЩИТ' : '';
-    this.setDomTextCached(
-      this.dom.bossText,
-      `⚠ ${boss.bossName || 'БОСС'}${phaseTag}${shieldTag} // ${Math.ceil(boss.hp)} / ${boss.maxHp} (${percent}%)`,
-    );
+    const remainingHp = Math.max(0, Math.ceil(boss.hp));
+    const percent = Math.max(0, Math.min(100, Math.ceil(bossRatio * 100)));
+    this.setDomTextCached(this.dom.bossText, `${remainingHp} (${percent}%)`);
   }
 
   private renderBossOffscreenIndicator(

@@ -1421,15 +1421,10 @@ export class ShipBuilderModal {
     this.finishShipBuilderSession();
     const assembly = this.getShipAssembly();
 
-    this.isLaunching = true;
-    this.centerBayEl?.classList.add('is-launching');
-    this.modalEl.classList.add('is-launching-out');
-    window.setTimeout(() => {
-      this.close();
-      if (this.onLaunch) {
-        this.onLaunch(assembly);
-      }
-    }, 270);
+    this.close();
+    if (this.onLaunch) {
+      this.onLaunch(assembly);
+    }
     return true;
   }
 
@@ -1438,8 +1433,6 @@ export class ShipBuilderModal {
    */
   public open(): void {
     this.isLaunching = false;
-    this.centerBayEl?.classList.remove('is-launching');
-    this.modalEl.classList.remove('is-launching-out');
     if (this.shipBuilderStartTime === null) {
       this.shipBuilderStartTime = Date.now();
     }
