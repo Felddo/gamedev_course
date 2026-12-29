@@ -172,6 +172,56 @@ function getDroppedPartDimensions(part: PartItem): { w: number; h: number } {
   };
 }
 
+const smoothPartSpriteCache = new Map<string, { dataUrl: string; w: number; h: number }>();
+
+/**
+ * Сглаживает растровые спрайты модулей (2x high-quality canvas) для устранения пикселизации в конструкторе,
+ * сохраняя исходные CSS-размеры на экране.
+ */
+function applySmoothPartSprite(imgEl: HTMLImageElement | null, url: string, maxDisplayPx?: number): void {
+  if (!imgEl || !url) return;
+
+  const applyEntry = (entry: { dataUrl: string; w: number; h: number }) => {
+    if (imgEl.dataset.smoothBound !== url) return;
+    const maxDim = Math.max(entry.w, entry.h);
+    const scale = maxDisplayPx && maxDim > maxDisplayPx ? maxDisplayPx / maxDim : 1;
+    imgEl.style.width = `${entry.w * scale}px`;
+    imgEl.style.height = `${entry.h * scale}px`;
+    if (imgEl.src !== entry.dataUrl) {
+      imgEl.src = entry.dataUrl;
+    }
+  };
+
+  imgEl.dataset.smoothBound = url;
+  const cached = smoothPartSpriteCache.get(url);
+  if (cached) {
+    applyEntry(cached);
+    return;
+  }
+
+  const probe = new Image();
+  probe.onload = () => {
+    const w = probe.naturalWidth;
+    const h = probe.naturalHeight;
+    if (w <= 0 || h <= 0) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = w * 2;
+    canvas.height = h * 2;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(probe, 0, 0, canvas.width, canvas.height);
+
+    const entry = { dataUrl: canvas.toDataURL('image/png'), w, h };
+    smoothPartSpriteCache.set(url, entry);
+    applyEntry(entry);
+  };
+  probe.src = url;
+}
+
 interface Point2D {
   x: number;
   y: number;
@@ -1821,6 +1871,8 @@ export class ShipBuilderModal {
       });
     }
 
+    applySmoothPartSprite(card.querySelector<HTMLImageElement>('.part-preview-img'), part.url, 58);
+
     return card;
   }
 
@@ -1930,6 +1982,7 @@ export class ShipBuilderModal {
     const ghost = document.createElement('div');
     ghost.className = 'shipyard-drag-ghost';
     ghost.innerHTML = `<img src="${part.url}" alt="${part.name}" />`;
+    applySmoothPartSprite(ghost.querySelector<HTMLImageElement>('img'), part.url, 52);
     ghost.style.left = `${clientX}px`;
     ghost.style.top = `${clientY}px`;
 
@@ -2428,11 +2481,12 @@ export class ShipBuilderModal {
       el.innerHTML = `
         <div class="dropped-part-wrap" style="transform: ${transformStr};">
           ${engineFlameHtml}
-          <img src="${inst.part.url}" alt="${inst.part.name}" draggable="false" />
+          <img class="dropped-part-img" src="${inst.part.url}" alt="${inst.part.name}" draggable="false" />
           <button class="part-remove-btn" type="button" title="Удалить деталь">✕</button>
         </div>
         <div class="dropped-part-selection-ring"></div>
       `;
+      applySmoothPartSprite(el.querySelector<HTMLImageElement>('.dropped-part-wrap > img.dropped-part-img'), inst.part.url, 66);
 
       // Кнопка удаления
       const removeBtn = el.querySelector('.part-remove-btn') as HTMLButtonElement;
