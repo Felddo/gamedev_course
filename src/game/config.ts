@@ -15,14 +15,14 @@ export function createGame(parent: string): Phaser.Game {
     parent,
     backgroundColor: '#02040a',
     antialias: true,
-    antialiasGL: false,
+    antialiasGL: true,
     roundPixels: false,
     fps: {
       limit: 60,
     },
     render: {
       antialias: true,
-      antialiasGL: false,
+      antialiasGL: true,
       roundPixels: false,
       powerPreference: 'default',
       mipmapFilter: 'LINEAR',
